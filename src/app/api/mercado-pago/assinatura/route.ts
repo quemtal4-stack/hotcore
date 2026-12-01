@@ -131,7 +131,9 @@ function extrairDetalheErro(error: unknown) {
 }
 
 function normalizarBaseUrl(url: string | undefined): string {
-  const padrao = "http://localhost:3000";
+  // Fallback correto: localhost só em desenvolvimento, domínio oficial em produção.
+  const isDev = process.env.NODE_ENV === "development";
+  const padrao = isDev ? "http://localhost:3000" : "https://hotdogueres.com.br";
 
   if (!url || typeof url !== "string") {
     return padrao;
