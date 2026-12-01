@@ -398,21 +398,19 @@ export async function GET() {
 
         if (eternizado) {
           const qtdEternizados = quantidade || 1;
-          const kgFinal = kgInformado || qtdEternizados * 3;
+          const kgEternizados = kgInformado > 0 ? kgInformado : qtdEternizados * 3;
 
           ingressosVendidosBruto += qtdEternizados;
           ingressosEternizadosVendidosBruto += qtdEternizados;
-          kgOutros += Math.max(kgFinal, qtdEternizados * 3);
 
           continue;
         }
 
         const qtdComuns = obterQuantidadeIngressosComuns(pedido) || quantidade;
-        const kgFinal = kgInformado || qtdComuns;
+        const kgComuns = kgInformado > 0 ? kgInformado : qtdComuns;
 
         ingressosVendidosBruto += qtdComuns;
         ingressosComunsVendidosBruto += qtdComuns;
-        kgOutros += Math.max(kgFinal, qtdComuns);
 
         continue;
       }

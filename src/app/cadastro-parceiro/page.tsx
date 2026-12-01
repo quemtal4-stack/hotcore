@@ -101,16 +101,16 @@ const beneficios = [
 export default function CadastroParceiroPage() {
   return (
     <main className="min-h-screen bg-[#FFF8E7] px-6 py-12 text-[#111827] md:px-10 lg:px-16">
-       <SetasNavegacao
-  anterior="/parceiros-empresas"
-  proxima="/calendario-2027"
-  labelAnterior="Voltar para parceiros empresas"
-  labelProxima="Ir para o Calendário 2027"
-/>
+      <SetasNavegacao
+        anterior="/parceiros-empresas"
+        proxima="/calendario-2027"
+        labelAnterior="Voltar para parceiros empresas"
+        labelProxima="Ir para o Calendário 2027"
+      />
 
       <section className="mx-auto max-w-6xl rounded-[2rem] border border-red-200 bg-white p-8 shadow-2xl md:p-12">
         <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <div>
+          <header>
             <p className="inline-flex rounded-full bg-[#E11D2E] px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
               Cadastro empresarial
             </p>
@@ -138,9 +138,9 @@ export default function CadastroParceiroPage() {
                 Contrato e análise
               </span>
             </div>
-          </div>
+          </header>
 
-          <div className="rounded-[2rem] border border-red-100 bg-[#FFF8E7] p-5 shadow-xl">
+          <aside className="rounded-[2rem] border border-red-100 bg-[#FFF8E7] p-5 shadow-xl">
             <div className="overflow-hidden rounded-[1.5rem] bg-white">
               <Image
                 src="/images/contrato-de-parceria.png"
@@ -166,11 +166,11 @@ export default function CadastroParceiroPage() {
                 impacto direto na comunidade.
               </p>
             </div>
-          </div>
+          </aside>
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl bg-[#E11D2E] p-6 text-white shadow-lg">
+        <section className="mt-8 grid gap-4 md:grid-cols-3">
+          <article className="rounded-3xl bg-[#E11D2E] p-6 text-white shadow-lg">
             <p className="text-sm font-black uppercase tracking-wide">
               Etapa 1
             </p>
@@ -181,9 +181,9 @@ export default function CadastroParceiroPage() {
               A empresa informa seus dados, interesse de modalidade e contato
               responsável.
             </p>
-          </div>
+          </article>
 
-          <div className="rounded-3xl bg-[#FFF1B8] p-6 shadow-lg">
+          <article className="rounded-3xl bg-[#FFF1B8] p-6 shadow-lg">
             <p className="text-sm font-black uppercase tracking-wide text-[#E11D2E]">
               Etapa 2
             </p>
@@ -194,9 +194,9 @@ export default function CadastroParceiroPage() {
               A equipe Hot Dogueres avalia a disponibilidade de vaga,
               enquadramento e proposta comercial.
             </p>
-          </div>
+          </article>
 
-          <div className="rounded-3xl bg-gray-950 p-6 text-white shadow-lg">
+          <article className="rounded-3xl bg-gray-950 p-6 text-white shadow-lg">
             <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
               Etapa 3
             </p>
@@ -207,8 +207,8 @@ export default function CadastroParceiroPage() {
               Após aprovação, a parceria é formalizada por contrato e a empresa
               entra no programa.
             </p>
-          </div>
-        </div>
+          </article>
+        </section>
 
         <section className="mt-12">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -224,7 +224,7 @@ export default function CadastroParceiroPage() {
 
             <p className="max-w-xl text-sm font-semibold leading-relaxed text-gray-600">
               As regras abaixo ajudam a manter previsibilidade, organização dos
-              eventos e segurança para todos os parceiros envolvidos.
+              eventos e segurança para todos os parceiros envolvido.
             </p>
           </div>
 
@@ -393,7 +393,7 @@ export default function CadastroParceiroPage() {
           </div>
         </section>
 
-        <div className="mt-10 flex flex-col gap-4 sm:flex-row">
+        <nav className="mt-10 flex flex-col gap-4 sm:flex-row">
           <Link
             href="/parceiros-empresas"
             className="rounded-full bg-gray-950 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:bg-gray-800"
@@ -407,7 +407,7 @@ export default function CadastroParceiroPage() {
           >
             Ver impacto social
           </Link>
-        </div>
+        </nav>
       </section>
     </main>
   );

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { verificarAdmin } from "@/app/admin/lib/auth";
 import { AdminHeader } from "@/app/admin/_components/AdminHeader";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+
+export const dynamic = "force-dynamic";
 
 type MembroComPessoa = {
   id: string;
@@ -12,7 +13,7 @@ type MembroComPessoa = {
   status: string;
   mercado_pago_preapproval_id: string | null;
   external_reference: string | null;
-  created_at: string;
+  created_at: string | null;
   pessoas: {
     nome: string | null;
     email: string | null;
@@ -21,14 +22,37 @@ type MembroComPessoa = {
 };
 
 function badgeStatus(status: string) {
-  const classes = {
+  const classes: Record<string, string> = {
     ativo: "bg-green-100 text-green-800",
     pendente: "bg-yellow-100 text-yellow-800",
     cancelado: "bg-red-100 text-red-800",
     iniciando: "bg-gray-100 text-gray-800",
-  } as Record<string, string>;
+  };
 
   return classes[status] || "bg-gray-100 text-gray-800";
+}
+
+function formatarValor(valor: number | null) {
+  if (typeof valor !== "number" || !Number.isFinite(valor)) {
+    return "—";
+  }
+
+  return valor.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+function formatarData(data: string | null) {
+  if (!data) {
+    return "—";
+  }
+
+  try {
+    return new Date(data).toLocaleDateString("pt-BR");
+  } catch {
+    return data;
+  }
 }
 
 export default async function AdminClubeMembrosPage() {
@@ -55,6 +79,12 @@ export default async function AdminClubeMembrosPage() {
     )
     .order("created_at", { ascending: false });
 
+  const listaMembros = (membros as MembroComPessoa[] | null) || [];
+
+  const totalMembros = listaMembros.length;
+  const ativos = listaMembros.filter((m) => m.status === "ativo").length;
+  const pendentes = listaMembros.filter((m) => m.status === "pendente").length;
+
   return (
     <div className="min-h-screen bg-gray-50 p-6 md:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -64,6 +94,35 @@ export default async function AdminClubeMembrosPage() {
           usuario={usuario}
         />
 
+        <section className="grid gap-4 md:grid-cols-3">
+          <article className="rounded-2xl bg-white p-5 shadow-xl">
+            <p className="text-xs font-black uppercase text-gray-500">
+              Total de membros
+            </p>
+            <p className="mt-2 text-3xl font-black text-gray-950">
+              {totalMembros}
+            </p>
+          </article>
+
+          <article className="rounded-2xl bg-white p-5 shadow-xl">
+            <p className="text-xs font-black uppercase text-gray-500">
+              Ativos
+            </p>
+            <p className="mt-2 text-3xl font-black text-green-700">
+              {ativos}
+            </p>
+          </article>
+
+          <article className="rounded-2xl bg-white p-5 shadow-xl">
+            <p className="text-xs font-black uppercase text-gray-500">
+              Pendentes
+            </p>
+            <p className="mt-2 text-3xl font-black text-yellow-600">
+              {pendentes}
+            </p>
+          </article>
+        </section>
+
         <section className="rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
           {error && (
             <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-800">
@@ -71,7 +130,8 @@ export default async function AdminClubeMembrosPage() {
             </div>
           )}
 
-          <div className="overflow-x-auto">
+          {/* Tabela desktop */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-950 text-left text-white">
@@ -88,7 +148,7 @@ export default async function AdminClubeMembrosPage() {
               </thead>
 
               <tbody>
-                {(membros as MembroComPessoa[] | null)?.map((membro) => {
+                {listaMembros.map((membro) => {
                   const pessoa = membro.pessoas;
 
                   return (
@@ -96,21 +156,20 @@ export default async function AdminClubeMembrosPage() {
                       key={membro.id}
                       className="border-b border-gray-100 last:border-b-0 hover:bg-gray-50"
                     >
-                      <td className="p-4 font-bold">{pessoa?.nome || "-"}</td>
-                      <td className="p-4 text-gray-600">
-                        {pessoa?.email || "-"}
+                      <td className="p-4 font-bold">
+                        {pessoa?.nome || "—"}
                       </td>
                       <td className="p-4 text-gray-600">
-                        {pessoa?.whatsapp || "-"}
+                        {pessoa?.email || "—"}
+                      </td>
+                      <td className="p-4 text-gray-600">
+                        {pessoa?.whatsapp || "—"}
                       </td>
                       <td className="p-4 font-black capitalize">
                         {membro.plano}
                       </td>
                       <td className="p-4 font-black">
-                        {Number(membro.valor).toLocaleString("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        })}
+                        {formatarValor(membro.valor)}
                       </td>
                       <td className="p-4 capitalize">
                         {membro.periodicidade}
@@ -133,13 +192,11 @@ export default async function AdminClubeMembrosPage() {
                             {membro.mercado_pago_preapproval_id}
                           </Link>
                         ) : (
-                          "-"
+                          "—"
                         )}
                       </td>
                       <td className="p-4 text-gray-600">
-                        {new Date(membro.created_at).toLocaleDateString(
-                          "pt-BR",
-                        )}
+                        {formatarData(membro.created_at)}
                       </td>
                     </tr>
                   );
@@ -148,7 +205,76 @@ export default async function AdminClubeMembrosPage() {
             </table>
           </div>
 
-          {(!membros || membros.length === 0) && !error && (
+          {/* Cards mobile */}
+          <div className="grid gap-4 md:hidden">
+            {listaMembros.map((membro) => {
+              const pessoa = membro.pessoas;
+
+              return (
+                <article
+                  key={membro.id}
+                  className="rounded-2xl border border-gray-100 bg-gray-50 p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-black text-gray-950">
+                      {pessoa?.nome || "Sem nome"}
+                    </h3>
+                    <span
+                      className={`inline-block rounded-full px-3 py-1 text-xs font-black ${badgeStatus(membro.status)}`}
+                    >
+                      {membro.status}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm text-gray-600">
+                    {pessoa?.email || "—"}
+                  </p>
+
+                  <div className="mt-4 grid gap-2 text-sm">
+                    <p>
+                      <strong className="text-gray-800">Plano:</strong>{" "}
+                      <span className="capitalize">{membro.plano}</span>
+                    </p>
+                    <p>
+                      <strong className="text-gray-800">Valor:</strong>{" "}
+                      {formatarValor(membro.valor)}
+                    </p>
+                    <p>
+                      <strong className="text-gray-800">Período:</strong>{" "}
+                      <span className="capitalize">
+                        {membro.periodicidade}
+                      </span>
+                    </p>
+                    <p>
+                      <strong className="text-gray-800">WhatsApp:</strong>{" "}
+                      {pessoa?.whatsapp || "—"}
+                    </p>
+                    <p>
+                      <strong className="text-gray-800">Data:</strong>{" "}
+                      {formatarData(membro.created_at)}
+                    </p>
+                    <p>
+                      <strong className="text-gray-800">Mercado Pago:</strong>{" "}
+                      {membro.mercado_pago_preapproval_id ? (
+                        <Link
+                          href={`https://www.mercadopago.com.br/subscriptions/${membro.mercado_pago_preapproval_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline"
+                        >
+                          Ver assinatura
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {listaMembros.length === 0 && !error && (
             <p className="mt-6 text-center font-bold text-gray-500">
               Nenhum membro cadastrado ainda.
             </p>

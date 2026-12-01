@@ -1,22 +1,57 @@
 import Link from "next/link";
-import SetasNavegacao from "@/components/SetasNavegacao";
 import Image from "next/image";
+import type { Metadata } from "next";
+import SetasNavegacao from "@/components/SetasNavegacao";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Projeto Hot Dogueres Revela | Instituto Hot Dogueres",
   description:
     "Projeto Hot Dogueres Revela — Adote um Talento. Aulas gratuitas de judô, dança e pintura para crianças de escolas públicas em Aracaju.",
 };
 
-const modalidades = [
+type Modalidade = {
+  nome: string;
+  subtitulo: string;
+  descricao: string;
+  vagasGratuitas: number;
+  gradiente: string;
+  emoji: string;
+  imagem: string;
+};
+
+type Cota = {
+  nome: string;
+  valor: number;
+  impacto: string;
+  destaque: boolean;
+};
+
+type Ingresso = {
+  nome: string;
+  slug: string;
+  modalidade: string;
+  descricao: string;
+  emoji: string;
+  imagem: string;
+};
+
+const META_INICIAL = 60000;
+const META_MENSAL_RECORRENTE = 25000;
+const CUSTO_POR_ALUNO = 650;
+const ALUNOS_GRATUITOS = 30;
+const ALUNOS_PAGANTES = 60;
+const VALOR_ALUNO_PAGANTE = 90;
+
+const MODALIDADES: Modalidade[] = [
   {
     nome: "Judô",
     subtitulo: "Disciplina, respeito e superação",
     descricao:
       "Aulas para desenvolver autocontrole, coordenação motora, confiança, respeito e espírito de equipe.",
     vagasGratuitas: 10,
-    cor: "from-orange-500 to-red-500",
+    gradiente: "from-orange-500 to-red-500",
     emoji: "🥋",
+    imagem: "/projeto-revela/judo.png",
   },
   {
     nome: "Dança",
@@ -24,8 +59,9 @@ const modalidades = [
     descricao:
       "Atividades de expressão corporal, ritmo, criatividade, apresentações culturais e integração.",
     vagasGratuitas: 10,
-    cor: "from-pink-500 to-purple-500",
+    gradiente: "from-pink-500 to-purple-500",
     emoji: "💃",
+    imagem: "/projeto-revela/danca.png",
   },
   {
     nome: "Pintura",
@@ -33,12 +69,13 @@ const modalidades = [
     descricao:
       "Oficinas de pintura e artes visuais para estimular imaginação, expressão individual e produção artística.",
     vagasGratuitas: 10,
-    cor: "from-blue-500 to-emerald-500",
+    gradiente: "from-blue-500 to-emerald-500",
     emoji: "🎨",
+    imagem: "/projeto-revela/pintura.png",
   },
 ];
 
-const cotas = [
+const COTAS: Cota[] = [
   {
     nome: "Semente de Talento",
     valor: 100,
@@ -65,7 +102,7 @@ const cotas = [
   },
 ];
 
-const ingressos = [
+const INGRESSOS: Ingresso[] = [
   {
     nome: "Projeto Hot Dogueres Revela — Judô 2027",
     slug: "projeto-hot-dogueres-revela-judo-2027",
@@ -95,8 +132,7 @@ const ingressos = [
   },
 ];
 
-
-const despesas = [
+const DESPESAS: [string, string][] = [
   ["Transporte das crianças", "R$ 4.800 a R$ 7.200/mês"],
   ["Professores de judô, dança e pintura", "R$ 3.900 a R$ 5.700/mês"],
   ["Monitores e equipe de apoio", "R$ 2.100 a R$ 3.100/mês"],
@@ -104,6 +140,44 @@ const despesas = [
   ["Alimentação e hidratação", "R$ 1.500 a R$ 2.600/mês"],
   ["Reposição de materiais", "R$ 700 a R$ 1.200/mês"],
   ["Seguro, primeiros socorros e administração", "R$ 500 a R$ 1.000/mês"],
+];
+
+const ITENS_IMPLANTACAO = [
+  "Tatames para as aulas de judô",
+  "Kimonos para as crianças",
+  "Duas camisas personalizadas por criança",
+  "Tripés, tintas, pincéis e quadros",
+  "Cadeiras e caixas para armazenamento",
+  "Tablado para a equipe de dança",
+  "Caixa de som para as aulas e ensaios",
+  "Aluguel, professores, lanches e primeiros custos",
+];
+
+const PASSOS_FUNCIONAMENTO = [
+  {
+    numero: "2027",
+    titulo: "Início previsto",
+    descricao:
+      "Março de 2027, com aulas inaugurais e implantação progressiva das modalidades.",
+  },
+  {
+    numero: "Terças e quintas",
+    titulo: "Aulas regulares",
+    descricao:
+      "Aulas no período da tarde, com turmas organizadas por modalidade e faixa etária.",
+  },
+  {
+    numero: "30 crianças",
+    titulo: "Vagas gratuitas",
+    descricao:
+      "10 vagas gratuitas no judô, 10 na dança e 10 na pintura e artes visuais.",
+  },
+  {
+    numero: "Parque",
+    titulo: "Espaço aberto",
+    descricao:
+      "Atividades em espaço público, mediante autorização dos órgãos responsáveis.",
+  },
 ];
 
 function formatarReal(valor: number) {
@@ -140,14 +214,181 @@ function linkIngresso(nome: string, slug: string, colecionar = false) {
   return `/cadastro?${params.toString()}`;
 }
 
+function SectionHeader({
+  label,
+  title,
+  description,
+}: {
+  label: string;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="mb-8">
+      <span className="mb-3 inline-block text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+        {label}
+      </span>
+      <h2 className="font-display text-3xl font-black leading-tight text-hotcore-dark md:text-4xl">
+        {title}
+      </h2>
+      {description && (
+        <p className="mt-4 max-w-3xl text-base font-bold leading-relaxed text-hotcore-gray">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ModalidadeCard({ modalidade }: { modalidade: Modalidade }) {
+  return (
+    <article className="group overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:shadow-hotcore">
+      <div
+        className={`relative h-44 bg-gradient-to-br ${modalidade.gradiente} p-6`}
+      >
+        <div className="text-5xl">{modalidade.emoji}</div>
+
+        <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-white/90">
+          {modalidade.vagasGratuitas} vagas gratuitas
+        </p>
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+      </div>
+
+      <div className="p-6">
+        <h3 className="font-display text-2xl font-black text-hotcore-dark">
+          {modalidade.nome}
+        </h3>
+
+        <p className="mt-1 text-sm font-black text-hotcore-red">
+          {modalidade.subtitulo}
+        </p>
+
+        <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray">
+          {modalidade.descricao}
+        </p>
+
+        <div className="relative mt-5 h-44 overflow-hidden rounded-2xl bg-hotcore-light ring-1 ring-hotcore-border">
+          <Image
+            src={modalidade.imagem}
+            alt={`Crianças participando da modalidade ${modalidade.nome}`}
+            fill
+            className="object-cover transition duration-500 group-hover:scale-105"
+            sizes="(max-width: 768px) 100vw, 400px"
+            unoptimized
+          />
+
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <p className="text-center text-xs font-black uppercase tracking-wide text-white">
+              Foto da modalidade {modalidade.nome}
+            </p>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function CotaCard({ cota }: { cota: Cota }) {
+  return (
+    <article
+      className={`flex flex-col rounded-3xl p-6 shadow-soft ${
+        cota.destaque
+          ? "bg-hotcore-dark text-white ring-2 ring-hotcore-yellow"
+          : "bg-white text-hotcore-dark ring-1 ring-hotcore-border"
+      }`}
+    >
+      <p
+        className={`text-xs font-black uppercase tracking-[0.2em] ${
+          cota.destaque ? "text-hotcore-yellow" : "text-hotcore-red"
+        }`}
+      >
+        Cota mensal
+      </p>
+
+      <h3 className="mt-3 font-display text-2xl font-black">{cota.nome}</h3>
+
+      <p className="mt-4 font-display text-4xl font-black">
+        {formatarReal(cota.valor)}
+      </p>
+
+      <p
+        className={`mt-4 text-sm font-bold leading-relaxed ${
+          cota.destaque ? "text-white/75" : "text-hotcore-gray"
+        }`}
+      >
+        {cota.impacto}
+      </p>
+
+      <Link
+        href={linkCota(cota.valor, cota.nome)}
+        className={`mt-auto rounded-full px-5 py-3 text-center text-xs font-black uppercase tracking-wide transition hover:-translate-y-0.5 ${
+          cota.destaque
+            ? "bg-hotcore-yellow text-hotcore-dark hover:bg-hotcore-yellowDark"
+            : "bg-hotcore-dark text-white hover:bg-black"
+        }`}
+      >
+        Apoiar mensalmente
+      </Link>
+    </article>
+  );
+}
+
+function IngressoCard({ ingresso }: { ingresso: Ingresso }) {
+  return (
+    <article className="flex flex-col rounded-3xl bg-white p-5 shadow-soft ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:shadow-hotcore">
+      <div className="relative h-52 overflow-hidden rounded-2xl bg-hotcore-light">
+        <Image
+          src={ingresso.imagem}
+          alt={ingresso.nome}
+          fill
+          className="object-cover"
+          sizes="(max-width: 768px) 100vw, 400px"
+          unoptimized
+        />
+
+        <div className="absolute left-3 top-3 rounded-full bg-hotcore-dark px-3 py-1 text-xs font-black uppercase text-white shadow-md">
+          {ingresso.modalidade}
+        </div>
+      </div>
+
+      <h3 className="mt-5 font-display text-xl font-black leading-tight text-hotcore-dark">
+        {ingresso.nome}
+      </h3>
+
+      <p className="mt-3 text-sm font-bold leading-relaxed text-hotcore-gray">
+        {ingresso.descricao}
+      </p>
+
+      <p className="mt-5 font-display text-3xl font-black text-hotcore-red">
+        R$ 100
+      </p>
+
+      <div className="mt-5 grid gap-3">
+        <Link
+          href={linkIngresso(ingresso.nome, ingresso.slug, false)}
+          className="rounded-full bg-hotcore-dark px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-black"
+        >
+          Comprar para apoiar
+        </Link>
+
+        <Link
+          href={linkIngresso(
+            `${ingresso.nome} — Colecionador`,
+            `${ingresso.slug}-colecionador`,
+            true,
+          )}
+          className="rounded-full bg-hotcore-yellow px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-hotcore-dark transition hover:-translate-y-0.5 hover:bg-hotcore-yellowDark"
+        >
+          Quero colecionar
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 export default function ProjetoRevelaPage() {
-const metaInicial = 60000;
-const metaMensalRecorrente = 25000;
-const custoPorAluno = 650;
-const alunosGratuitos = 30;
-const alunosPagantes = 60;
-const valorAlunoPagante = 90;
-const receitaPagantes = alunosPagantes * valorAlunoPagante;
+  const receitaPagantes = ALUNOS_PAGANTES * VALOR_ALUNO_PAGANTE;
 
   return (
     <>
@@ -158,647 +399,489 @@ const receitaPagantes = alunosPagantes * valorAlunoPagante;
         labelProxima="Ir para Ranking do Bem"
       />
 
-      <main className="min-h-screen bg-[#fff7e8] text-gray-950">
-      <section className="relative overflow-hidden bg-gradient-to-br from-yellow-300 via-orange-200 to-amber-100 px-3 py-10 sm:px-4 md:py-20">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-white blur-3xl" />
-          <div className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-orange-500 blur-3xl" />
-        </div>
+      <main className="min-h-screen bg-hotcore-light text-hotcore-dark">
+        <section className="relative overflow-hidden px-4 py-10 md:px-8 md:py-16">
+          <div className="absolute left-[-120px] top-[-120px] h-80 w-80 rounded-full bg-hotcore-yellow/40 blur-3xl" />
+          <div className="absolute right-[-120px] top-[240px] h-96 w-96 rounded-full bg-hotcore-red/25 blur-3xl" />
+          <div className="absolute bottom-[-160px] left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-hotcore-success/20 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-
-          <div>
-            <p className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-black uppercase tracking-[0.2em] text-orange-700 shadow-sm">
-              Instituto Hot Dogueres de Ação Social e Cultural
-            </p>
-
-            <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight text-gray-950 sm:text-4xl md:text-6xl">
-
-              Projeto Hot Dogueres Revela
-            </h1>
-
-            <p className="mt-3 text-2xl font-black text-orange-700 md:text-3xl">
-              Adote um Talento
-            </p>
-
-            <p className="mt-5 max-w-3xl text-lg leading-relaxed text-gray-800">
-              Um projeto social para revelar talentos de crianças de escolas
-              públicas por meio de aulas gratuitas de judô, dança e pintura,
-              com transporte, fardamento, equipamentos, acompanhamento e lanche.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="container relative">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
               <Link
-                href="#apoie"
-                className="rounded-full bg-gray-950 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-gray-800"
+                href="/"
+                className="inline-flex rounded-full bg-white px-5 py-3 text-sm font-black text-hotcore-dark shadow-card ring-1 ring-hotcore-border transition hover:-translate-y-0.5 hover:bg-hotcore-light"
               >
-                Apoiar o projeto
+                ← Voltar ao início
               </Link>
 
               <Link
-                href="#ingressos"
-                className="rounded-full bg-white px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-xl ring-1 ring-orange-200 transition hover:-translate-y-0.5 hover:bg-orange-50"
+                href="/ranking-do-bem"
+                className="inline-flex rounded-full bg-hotcore-dark px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-black"
               >
-                Ver ingressos comemorativos
+                Ver Ranking do Bem →
               </Link>
             </div>
-          </div>
 
-          <div className="w-full min-w-0 rounded-[1.5rem] bg-white/85 p-3 shadow-2xl ring-1 ring-white/70 backdrop-blur sm:rounded-[2rem] sm:p-5">
+            <section className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-hotcore-border">
+              <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="p-6 md:p-10 lg:p-12">
+                  <span className="mb-4 inline-flex rounded-full bg-red-100 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-hotcore-red">
+                    Instituto Hot Dogueres de Ação Social e Cultural
+                  </span>
 
-            <div className="min-w-0 rounded-[1.25rem] bg-gray-950 p-4 text-white sm:rounded-[1.5rem] sm:p-6">
+                  <h1 className="font-display text-4xl font-black leading-tight text-hotcore-dark md:text-6xl">
+                    Projeto Hot Dogueres Revela
+                  </h1>
 
-         <p className="text-sm font-bold uppercase tracking-[0.2em] text-yellow-300">
-  Primeira meta de implantação
-</p>
-
-<p className="mt-3 break-words text-4xl font-black sm:text-5xl">
-
-  {formatarReal(metaInicial)}
-</p>
-
-<p className="mt-4 text-sm leading-relaxed text-gray-200">
-  A primeira meta precisa ser maior porque será usada para colocar o
-  projeto de pé: compra de tatames, kimonos, camisas personalizadas para
-  as crianças, materiais de pintura, estrutura para dança, caixa de som,
-  armazenamento, além de ajudar nos primeiros custos com espaço,
-  professores, lanche e organização.
-</p>
-
-<p className="mt-4 rounded-2xl bg-yellow-300/15 p-4 text-sm font-bold leading-relaxed text-yellow-100 ring-1 ring-yellow-300/30">
-  Depois da implantação inicial, a meta pública passa a ser de{" "}
-  <span className="text-yellow-300">
-    {formatarReal(metaMensalRecorrente)} por mês
-  </span>{" "}
-  para manter transporte, professores, alimentação, reposição de materiais,
-  coordenação e acompanhamento das crianças.
-</p>
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-  <div className="rounded-2xl bg-white/10 p-4">
-    <p className="text-3xl font-black">{alunosGratuitos}</p>
-    <p className="mt-1 text-xs font-bold uppercase text-gray-300">
-      crianças gratuitas
-    </p>
-  </div>
-
-  <div className="rounded-2xl bg-white/10 p-4">
-    <p className="text-3xl font-black">
-      {formatarReal(metaMensalRecorrente)}
-    </p>
-    <p className="mt-1 text-xs font-bold uppercase text-gray-300">
-      meta mensal após implantação
-    </p>
-  </div>
-</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-5 md:grid-cols-3">
-            {modalidades.map((modalidade) => (
-              <article
-                key={modalidade.nome}
-                className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-orange-100"
-              >
-                <div
-                  className={`h-36 bg-gradient-to-br ${modalidade.cor} p-5 text-white`}
-                >
-                  <div className="text-5xl">{modalidade.emoji}</div>
-                  <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-white/80">
-                    {modalidade.vagasGratuitas} vagas gratuitas
-                  </p>
-                </div>
-
-                <div className="p-6">
-                  <h2 className="text-2xl font-black">{modalidade.nome}</h2>
-                  <p className="mt-1 text-sm font-bold text-orange-700">
-                    {modalidade.subtitulo}
-                  </p>
-                  <p className="mt-4 text-sm leading-relaxed text-gray-700">
-                    {modalidade.descricao}
+                  <p className="mt-3 font-display text-2xl font-black text-hotcore-red md:text-3xl">
+                    Adote um Talento
                   </p>
 
-                  <div className="mt-5 rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50 p-5 text-center">
-                    <p className="text-sm font-black uppercase text-orange-700">
-                      Espaço para imagem
-                    </p>
-                    <p className="mt-2 text-xs text-gray-600">
-                      Aqui poderá entrar uma foto autorizada das crianças da
-                      modalidade {modalidade.nome}.
-                    </p>
+                  <p className="mt-6 max-w-3xl text-base font-bold leading-relaxed text-hotcore-gray md:text-lg">
+                    Um projeto social para revelar talentos de crianças de
+                    escolas públicas por meio de aulas gratuitas de judô, dança
+                    e pintura, com transporte, fardamento, equipamentos,
+                    acompanhamento e lanche.
+                  </p>
+
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <Link
+                      href="#apoie"
+                      className="inline-flex justify-center rounded-full bg-hotcore-dark px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-button transition hover:-translate-y-1 hover:bg-black"
+                    >
+                      Apoiar o projeto
+                    </Link>
+
+                    <Link
+                      href="#ingressos"
+                      className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-card ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:bg-hotcore-light"
+                    >
+                      Ver ingressos comemorativos
+                    </Link>
                   </div>
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      <section className="bg-white px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-              Como vai funcionar
-            </p>
+                <div className="bg-hotcore-gradient p-6 text-white md:p-10 lg:p-12">
+                  <div className="flex h-full flex-col justify-between rounded-2xl bg-black/20 p-6 shadow-2xl backdrop-blur-sm">
+                    <div>
+                      <p className="text-sm font-black uppercase tracking-[0.25em] text-yellow-100">
+                        Primeira meta de implantação
+                      </p>
 
-            <h2 className="mt-3 text-3xl font-black md:text-4xl">
-              Aulas gratuitas, transporte, lanche e acompanhamento
-            </h2>
+                      <p className="mt-3 font-display text-5xl font-black">
+                        {formatarReal(META_INICIAL)}
+                      </p>
 
-            <p className="mt-4 text-base leading-relaxed text-gray-700">
-              A primeira etapa atenderá crianças de 7 a 10 anos, estudantes da
-              rede pública, preferencialmente em situação de vulnerabilidade
-              social. As atividades acontecerão às terças e quintas-feiras, no
-              período da tarde, com proposta inicial para o Parque da Sementeira,
-              em Aracaju.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[1.5rem] bg-yellow-50 p-5 ring-1 ring-yellow-200">
-              <p className="text-3xl font-black">2027</p>
-              <p className="mt-2 text-sm font-bold text-gray-700">
-                Início previsto em março, com aulas inaugurais e implantação
-                progressiva.
-              </p>
-            </div>
-
-            <div className="rounded-[1.5rem] bg-orange-50 p-5 ring-1 ring-orange-200">
-              <p className="text-3xl font-black">Terças e quintas</p>
-              <p className="mt-2 text-sm font-bold text-gray-700">
-                Aulas regulares no período da tarde, com turmas organizadas por
-                modalidade.
-              </p>
-            </div>
-
-            <div className="rounded-[1.5rem] bg-emerald-50 p-5 ring-1 ring-emerald-200">
-              <p className="text-3xl font-black">30 crianças</p>
-              <p className="mt-2 text-sm font-bold text-gray-700">
-                10 no judô, 10 na dança e 10 na pintura e artes visuais.
-              </p>
-            </div>
-
-            <div className="rounded-[1.5rem] bg-blue-50 p-5 ring-1 ring-blue-200">
-              <p className="text-3xl font-black">Parque</p>
-              <p className="mt-2 text-sm font-bold text-gray-700">
-                Atividades em espaço aberto, mediante autorização dos órgãos
-                responsáveis.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-            <div className="rounded-[2rem] bg-gray-950 p-6 text-white shadow-xl">
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-300">
-                Histórias reais
-              </p>
-
-              <h2 className="mt-3 text-3xl font-black">
-                Espaço para vídeos das crianças
-              </h2>
-
-              <p className="mt-4 text-sm leading-relaxed text-gray-300">
-                A página poderá destacar 3 vídeos, um de cada área, com crianças
-                participantes falando sobre seus sonhos, sempre mediante
-                autorização formal dos responsáveis.
-              </p>
-
-              <div className="mt-6 rounded-2xl bg-white/10 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-gray-300">
-                  Importante
-                </p>
-                <p className="mt-2 text-sm leading-relaxed text-gray-200">
-                  O uso de imagem deve ser feito com autorização dos
-                  responsáveis, respeitando privacidade, dignidade e segurança
-                  das crianças.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-3">
-              {modalidades.map((modalidade) => (
-                <div
-                  key={`video-${modalidade.nome}`}
-                  className="rounded-[2rem] bg-white p-4 shadow-xl ring-1 ring-orange-100"
-                >
-                  <div className="flex aspect-video items-center justify-center rounded-[1.5rem] bg-gradient-to-br from-gray-900 to-gray-700 text-white">
-                    <div className="text-center">
-                      <div className="text-4xl">{modalidade.emoji}</div>
-                      <p className="mt-3 text-xs font-black uppercase tracking-wide">
-                        Vídeo {modalidade.nome}
+                      <p className="mt-5 text-base font-bold leading-relaxed text-white/90">
+                        Antes de manter as aulas mensalmente, o projeto precisa
+                        montar a estrutura inicial: tatames, kimonos, camisas
+                        personalizadas, materiais de pintura, estrutura para
+                        dança, caixa de som, armazenamento e primeiros custos.
                       </p>
                     </div>
-                  </div>
 
-                  <p className="mt-4 text-sm font-black">
-                    Sonho de uma criança da {modalidade.nome}
+                    <p className="mt-6 rounded-2xl bg-white/10 p-5 text-sm font-bold leading-relaxed text-yellow-100 ring-1 ring-white/20">
+                      Depois da implantação, a meta pública passa a ser de{" "}
+                      <strong className="text-hotcore-yellow">
+                        {formatarReal(META_MENSAL_RECORRENTE)} por mês
+                      </strong>{" "}
+                      para manter transporte, professores, alimentação,
+                      reposição de materiais, coordenação e acompanhamento.
+                    </p>
+
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-2xl bg-white/95 p-4 text-hotcore-dark shadow-lg">
+                        <p className="font-display text-3xl font-black text-hotcore-red">
+                          {ALUNOS_GRATUITOS}
+                        </p>
+                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                          crianças gratuitas
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl bg-white/95 p-4 text-hotcore-dark shadow-lg">
+                        <p className="font-display text-2xl font-black text-hotcore-red">
+                          {formatarReal(META_MENSAL_RECORRENTE)}
+                        </p>
+                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                          meta mensal
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-10 grid gap-6 md:grid-cols-3">
+              {MODALIDADES.map((modalidade) => (
+                <ModalidadeCard key={modalidade.nome} modalidade={modalidade} />
+              ))}
+            </section>
+
+            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+              <SectionHeader
+                label="Como vai funcionar"
+                title="Aulas gratuitas, transporte, lanche e acompanhamento"
+                description="A primeira etapa atenderá crianças de 7 a 10 anos, estudantes da rede pública, preferencialmente em situação de vulnerabilidade social. As atividades acontecerão às terças e quintas-feiras, no período da tarde, com proposta inicial para o Parque da Sementeira, em Aracaju."
+              />
+
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {PASSOS_FUNCIONAMENTO.map((passo) => (
+                  <article
+                    key={passo.titulo}
+                    className="rounded-2xl bg-hotcore-light p-5 ring-1 ring-hotcore-border"
+                  >
+                    <p className="font-display text-3xl font-black text-hotcore-red">
+                      {passo.numero}
+                    </p>
+
+                    <h3 className="mt-3 font-display text-lg font-black text-hotcore-dark">
+                      {passo.titulo}
+                    </h3>
+
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-hotcore-gray">
+                      {passo.descricao}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section className="mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+              <div className="rounded-3xl bg-hotcore-dark p-6 text-white shadow-soft md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+                  Histórias reais
+                </p>
+
+                <h2 className="mt-3 font-display text-3xl font-black leading-tight">
+                  Espaço para vídeos das crianças
+                </h2>
+
+                <p className="mt-5 text-sm font-bold leading-relaxed text-white/75">
+                  A página poderá destacar 3 vídeos, um de cada área, com
+                  crianças participantes falando sobre seus sonhos, sempre
+                  mediante autorização formal dos responsáveis.
+                </p>
+
+                <div className="mt-6 rounded-2xl bg-white/10 p-5 ring-1 ring-white/10">
+                  <p className="text-xs font-black uppercase tracking-wide text-hotcore-yellow">
+                    Importante
                   </p>
 
-                  <p className="mt-2 text-xs leading-relaxed text-gray-600">
-                    Espaço reservado para depoimento em vídeo.
+                  <p className="mt-2 text-sm font-bold leading-relaxed text-white/75">
+                    O uso de imagem deve ser feito com autorização dos
+                    responsáveis, respeitando privacidade, dignidade e segurança
+                    das crianças.
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-<section className="bg-white px-4 py-12">
-  <div className="mx-auto max-w-6xl">
-    <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-      <div>
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-          Primeira meta do projeto
-        </p>
+              </div>
 
-        <h2 className="mt-3 text-3xl font-black md:text-4xl">
-          Por que a primeira meta será de R$ 60 mil?
-        </h2>
+              <div className="grid gap-4 md:grid-cols-3">
+                {MODALIDADES.map((modalidade) => (
+                  <article
+                    key={`video-${modalidade.nome}`}
+                    className="rounded-3xl bg-white p-4 shadow-soft ring-1 ring-hotcore-border"
+                  >
+                    <div className="flex aspect-video items-center justify-center rounded-2xl bg-gradient-to-br from-hotcore-dark to-[#343434] text-white">
+                      <div className="text-center">
+                        <div className="text-4xl">{modalidade.emoji}</div>
 
-        <p className="mt-4 text-base leading-relaxed text-gray-700">
-          Antes de manter as aulas mensalmente, o Projeto Hot Dogueres Revela
-          precisa montar a estrutura inicial. Essa primeira arrecadação será
-          destinada à compra dos equipamentos, materiais e itens essenciais
-          para que as crianças possam começar as atividades com segurança,
-          identificação e qualidade.
-        </p>
+                        <p className="mt-3 text-xs font-black uppercase tracking-wide">
+                          Vídeo {modalidade.nome}
+                        </p>
+                      </div>
+                    </div>
 
-        <p className="mt-4 text-base leading-relaxed text-gray-700">
-          Depois dessa implantação, a meta volta para{" "}
-          <strong>{formatarReal(metaMensalRecorrente)} por mês</strong>,
-          valor pensado para manter transporte, professores, lanche,
-          reposição de materiais, coordenação e acompanhamento das crianças.
-        </p>
-      </div>
+                    <h3 className="mt-4 text-sm font-black text-hotcore-dark">
+                      Sonho de uma criança da {modalidade.nome}
+                    </h3>
 
-      <div className="rounded-[2rem] bg-[#fff7e8] p-6 shadow-xl ring-1 ring-orange-100">
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-          O que entra nessa primeira etapa
-        </p>
+                    <p className="mt-2 text-xs font-bold leading-relaxed text-hotcore-gray">
+                      Espaço reservado para depoimento em vídeo.
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {[
-            "Tatames para as aulas de judô",
-            "Kimonos para as crianças",
-            "Duas camisas personalizadas por criança",
-            "Tripés, tintas, pincéis e quadros",
-            "Cadeiras e caixas para armazenamento",
-            "Tablado para a equipe de dança",
-            "Caixa de som para as aulas e ensaios",
-            "Aluguel, professores, lanches e primeiros custos",
-          ].map((item) => (
-            <div
-              key={item}
-              className="rounded-2xl bg-white p-4 text-sm font-bold leading-relaxed text-gray-800 shadow-sm ring-1 ring-orange-100"
-            >
-              ✓ {item}
-            </div>
-          ))}
-        </div>
+            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+              <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+                <div>
+                  <SectionHeader
+                    label="Primeira meta do projeto"
+                    title="Por que a primeira meta será de R$ 60 mil?"
+                  />
 
-        <div className="mt-6 rounded-2xl bg-gray-950 p-5 text-white">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-yellow-300">
-            Comunicação transparente
-          </p>
+                  <p className="text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                    Antes de manter as aulas mensalmente, o Projeto Hot Dogueres
+                    Revela precisa montar a estrutura inicial. Essa primeira
+                    arrecadação será destinada à compra dos equipamentos,
+                    materiais e itens essenciais para que as crianças possam
+                    começar as atividades com segurança, identificação e
+                    qualidade.
+                  </p>
 
-          <p className="mt-3 text-sm leading-relaxed text-gray-200">
-            A meta inicial de {formatarReal(metaInicial)} é uma etapa de
-            implantação. Ela não substitui a meta mensal do projeto: ela permite
-            que o projeto comece com estrutura mínima para funcionar.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+                  <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                    Depois dessa implantação, a meta volta para{" "}
+                    <strong className="text-hotcore-red">
+                      {formatarReal(META_MENSAL_RECORRENTE)} por mês
+                    </strong>
+                    , valor pensado para manter transporte, professores, lanche,
+                    reposição de materiais, coordenação e acompanhamento.
+                  </p>
+                </div>
 
-      <section id="apoie" className="bg-white px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-              Plano de cotas mensais
-            </p>
+                <div className="rounded-2xl bg-hotcore-light p-6 ring-1 ring-hotcore-border">
+                  <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+                    O que entra nessa primeira etapa
+                  </p>
 
-            <h2 className="mt-3 text-3xl font-black md:text-4xl">
-              Adote um talento e ajude a manter o projeto vivo
-            </h2>
+                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {ITENS_IMPLANTACAO.map((item) => (
+                      <div
+                        key={item}
+                        className="flex items-start gap-2 rounded-2xl bg-white p-4 text-sm font-bold leading-relaxed text-hotcore-dark shadow-sm ring-1 ring-hotcore-border"
+                      >
+                        <span className="text-hotcore-red">✓</span>
+                        {item}
+                      </div>
+                    ))}
+                  </div>
 
-            <p className="mt-4 text-base leading-relaxed text-gray-700">
-              Pessoas físicas e empresas poderão contribuir mensalmente com o
-              mesmo valor de cota. Cada contribuição ajudará a manter transporte,
-              alimentação, professores, materiais, equipamentos e acompanhamento
-              das crianças.
-            </p>
-          </div>
+                  <div className="mt-6 rounded-2xl bg-hotcore-dark p-5 text-white">
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+                      Comunicação transparente
+                    </p>
 
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {cotas.map((cota) => (
-              <article
-                key={cota.nome}
-                className={`rounded-[2rem] p-6 shadow-xl ${
-                  cota.destaque
-                    ? "bg-gray-950 text-white ring-4 ring-yellow-300"
-                    : "bg-[#fff7e8] text-gray-950 ring-1 ring-orange-100"
-                }`}
-              >
-                <p
-                  className={`text-xs font-black uppercase tracking-[0.2em] ${
-                    cota.destaque ? "text-yellow-300" : "text-orange-700"
-                  }`}
-                >
-                  Cota mensal
+                    <p className="mt-3 text-sm font-bold leading-relaxed text-white/75">
+                      A meta inicial de {formatarReal(META_INICIAL)} é uma
+                      etapa de implantação. Ela não substitui a meta mensal: ela
+                      permite que o projeto comece com estrutura mínima para
+                      funcionar.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="apoie" className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+              <SectionHeader
+                label="Plano de cotas mensais"
+                title="Adote um talento e ajude a manter o projeto vivo"
+                description="Pessoas físicas e empresas poderão contribuir mensalmente com o mesmo valor de cota. Cada contribuição ajudará a manter transporte, alimentação, professores, materiais, equipamentos e acompanhamento das crianças."
+              />
+
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+                {COTAS.map((cota) => (
+                  <CotaCard key={cota.nome} cota={cota} />
+                ))}
+              </div>
+            </section>
+
+            <section id="ingressos" className="mt-10 rounded-3xl bg-hotcore-light p-6 ring-1 ring-hotcore-border md:p-10">
+              <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+                <div>
+                  <SectionHeader
+                    label="Ingressos comemorativos"
+                    title="Três ingressos para apoiar diretamente a meta mensal"
+                    description="Os ingressos comemorativos do Projeto Hot Dogueres Revela serão separados das metas de alimentos e proteção animal. O valor arrecadado aqui será direcionado para a meta mensal do projeto."
+                  />
+                </div>
+
+                <div className="rounded-2xl bg-hotcore-yellow p-6 shadow-md">
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-hotcore-dark">
+                    Valor sugerido
+                  </p>
+
+                  <p className="mt-2 font-display text-5xl font-black text-hotcore-dark">
+                    R$ 100
+                  </p>
+
+                  <p className="mt-3 text-sm font-bold text-hotcore-dark">
+                    Valor mínimo por ingresso comemorativo, acima dos ingressos
+                    solidários anteriores, por se tratar de apoio direto a um
+                    projeto educacional, esportivo e cultural.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-8 grid gap-5 md:grid-cols-3">
+                {INGRESSOS.map((ingresso) => (
+                  <IngressoCard key={ingresso.slug} ingresso={ingresso} />
+                ))}
+              </div>
+            </section>
+
+            <section className="mt-10 grid gap-6 lg:grid-cols-2">
+              <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+                  Turmas pagantes
                 </p>
 
-                <h3 className="mt-3 text-2xl font-black">{cota.nome}</h3>
+                <h2 className="mt-3 font-display text-3xl font-black leading-tight text-hotcore-dark">
+                  Uma forma de ajudar a sustentar o projeto
+                </h2>
 
-                <p className="mt-4 text-4xl font-black">
-                  {formatarReal(cota.valor)}
+                <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                  Além das vagas gratuitas, o Instituto poderá abrir turmas com
+                  contribuição mensal acessível para crianças e adolescentes,
+                  ajudando a manter parte da estrutura do projeto social.
                 </p>
 
-                <p
-                  className={`mt-4 text-sm leading-relaxed ${
-                    cota.destaque ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  {cota.impacto}
+                <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
+                    <p className="font-display text-3xl font-black text-hotcore-red">
+                      {ALUNOS_PAGANTES}
+                    </p>
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                      vagas pagantes futuras
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
+                    <p className="font-display text-3xl font-black text-hotcore-red">
+                      {formatarReal(VALOR_ALUNO_PAGANTE)}
+                    </p>
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                      mensalidade sugerida
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
+                    <p className="font-display text-3xl font-black text-hotcore-red">
+                      {formatarReal(receitaPagantes)}
+                    </p>
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                      receita mensal estimada
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-hotcore-dark p-6 text-white shadow-soft md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+                  Organização das turmas
                 </p>
 
-                <Link
-                  href={linkCota(cota.valor, cota.nome)}
-                  className={`mt-6 flex w-full justify-center rounded-full px-5 py-3 text-center text-xs font-black uppercase tracking-wide transition ${
-                    cota.destaque
-                      ? "bg-yellow-300 text-gray-950 hover:bg-yellow-400"
-                      : "bg-gray-950 text-white hover:bg-gray-800"
-                  }`}
-                >
-                  Apoiar mensalmente
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+                <h2 className="mt-3 font-display text-3xl font-black leading-tight">
+                  Duas faixas etárias
+                </h2>
 
-      <section id="ingressos" className="px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <div>
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-                Ingressos comemorativos
-              </p>
+                <div className="mt-6 space-y-4">
+                  <div className="rounded-2xl bg-white/10 p-5 ring-1 ring-white/10">
+                    <p className="text-xl font-black">7 a 10 anos</p>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-white/75">
+                      Turma infantil, com atividades adaptadas à idade,
+                      segurança, acolhimento e desenvolvimento básico.
+                    </p>
+                  </div>
 
-              <h2 className="mt-3 text-3xl font-black md:text-4xl">
-                Três ingressos para apoiar diretamente a meta mensal
-              </h2>
-
-              <p className="mt-4 text-base leading-relaxed text-gray-700">
-                Os ingressos comemorativos do Projeto Hot Dogueres Revela serão
-                separados das metas de alimentos e proteção animal. O valor
-                arrecadado aqui será direcionado para a meta mensal do projeto.
-              </p>
-            </div>
-
-            <div className="rounded-[2rem] bg-yellow-300 p-6 shadow-xl">
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-gray-800">
-                Valor sugerido
-              </p>
-              <p className="mt-2 text-5xl font-black">R$ 100</p>
-              <p className="mt-3 text-sm font-bold text-gray-800">
-                Valor mínimo por ingresso comemorativo, acima dos ingressos
-                solidários anteriores, por se tratar de apoio direto a um projeto
-                educacional, esportivo e cultural.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {ingressos.map((ingresso) => (
-              <article
-                key={ingresso.slug}
-                className="rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-orange-100"
-              >
-                <div className="flex h-48 items-center justify-center rounded-[1.5rem] bg-gradient-to-br from-orange-100 to-yellow-100">
-                  <div className="text-center">
-                    <div className="text-6xl">{ingresso.emoji}</div>
-                    <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-orange-700">
-                      Arte do ingresso
+                  <div className="rounded-2xl bg-white/10 p-5 ring-1 ring-white/10">
+                    <p className="text-xl font-black">11 a 16 anos</p>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-white/75">
+                      Turma infantojuvenil, permitindo expansão do alcance do
+                      Instituto e continuidade das atividades.
                     </p>
                   </div>
                 </div>
 
-                <h3 className="mt-5 text-xl font-black">{ingresso.nome}</h3>
+                <p className="mt-5 text-sm font-bold leading-relaxed text-white/75">
+                  Planejamento futuro: 20 alunos no judô, 20 na dança e 20 na
+                  pintura, totalizando 60 crianças e adolescentes nas turmas com
+                  contribuição.
+                </p>
+              </div>
+            </section>
 
-                <p className="mt-3 text-sm leading-relaxed text-gray-700">
-                  {ingresso.descricao}
+            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+              <SectionHeader
+                label="Para onde vai o recurso"
+                title="Transparência desde o primeiro passo"
+                description="A arrecadação do projeto será usada para manter as atividades, respeitando a autonomia financeira e contábil do Instituto Hot Dogueres de Ação Social e Cultural."
+              />
+
+              <div className="overflow-hidden rounded-2xl ring-1 ring-hotcore-border">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-hotcore-dark text-left text-white">
+                      <th className="p-5 text-xs font-black uppercase tracking-wide">
+                        Despesa
+                      </th>
+                      <th className="p-5 text-xs font-black uppercase tracking-wide">
+                        Estimativa
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-hotcore-border">
+                    {DESPESAS.map(([despesa, valor]) => (
+                      <tr key={despesa} className="bg-hotcore-light">
+                        <td className="p-5 text-sm font-bold text-hotcore-dark">
+                          {despesa}
+                        </td>
+                        <td className="p-5 text-sm font-black text-hotcore-red">
+                          {valor}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-6 rounded-2xl bg-yellow-50 p-6 ring-1 ring-yellow-100">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-800">
+                  Referência do projeto
                 </p>
 
-                <p className="mt-4 text-3xl font-black">R$ 100</p>
+                <p className="mt-3 text-sm font-bold leading-relaxed text-hotcore-dark">
+                  O planejamento financeiro prevê uma primeira meta de
+                  implantação de {formatarReal(META_INICIAL)} para compra de
+                  equipamentos, materiais, uniformes, estrutura inicial e
+                  primeiros custos de funcionamento. Após essa etapa inicial, a
+                  meta mensal pública será de {formatarReal(
+                    META_MENSAL_RECORRENTE,
+                  )}{" "}
+                  para manter transporte, professores, alimentação, reposição de
+                  materiais, coordenação e acompanhamento das crianças.
+                </p>
+              </div>
+            </section>
 
-                <div className="mt-5 grid gap-3">
-                  <Link
-  
-                href={linkIngresso(ingresso.nome, ingresso.slug, false)}
-                className="flex justify-center rounded-full bg-gray-950 px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:bg-gray-800"
->
-  Comprar para apoiar
-</Link>
-
-<Link
-  href={linkIngresso(
-    `${ingresso.nome} — Colecionador`,
-    `${ingresso.slug}-colecionador`,
-    true,
-  )}
-  className="flex justify-center rounded-full bg-yellow-300 px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-gray-950 transition hover:bg-yellow-400"
->
-  Quero colecionar
-</Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-white px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-[2rem] bg-[#fff7e8] p-6 shadow-xl ring-1 ring-orange-100">
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-                Turmas pagantes
+            <section className="mt-10 rounded-3xl bg-hotcore-dark p-8 text-center text-white shadow-soft md:p-12">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-hotcore-yellow">
+                Uma oportunidade pode mudar uma história
               </p>
 
-              <h2 className="mt-3 text-3xl font-black">
-                Uma forma de ajudar a sustentar o projeto
+              <h2 className="mx-auto mt-4 max-w-4xl font-display text-3xl font-black leading-tight md:text-5xl">
+                Ajude o Instituto Hot Dogueres a revelar talentos e construir um
+                amanhã melhor.
               </h2>
 
-              <p className="mt-4 text-sm leading-relaxed text-gray-700">
-                Além das vagas gratuitas, o Instituto poderá abrir turmas com
-                contribuição mensal acessível para crianças e adolescentes,
-                ajudando a manter parte da estrutura do projeto social.
+              <p className="mx-auto mt-5 max-w-3xl text-sm font-bold leading-relaxed text-white/75 md:text-base">
+                O Projeto Hot Dogueres Revela nasce para transformar
+                solidariedade em oportunidade, unindo esporte, arte, cultura,
+                educação e desenvolvimento humano.
               </p>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl bg-white p-4">
-                  <p className="text-3xl font-black">{alunosPagantes}</p>
-                  <p className="mt-1 text-xs font-bold uppercase text-gray-600">
-                    vagas pagantes futuras
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-white p-4">
-                  <p className="text-3xl font-black">
-                    {formatarReal(valorAlunoPagante)}
-                  </p>
-                  <p className="mt-1 text-xs font-bold uppercase text-gray-600">
-                    mensalidade sugerida
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-white p-4">
-                  <p className="text-3xl font-black">
-                    {formatarReal(receitaPagantes)}
-                  </p>
-                  <p className="mt-1 text-xs font-bold uppercase text-gray-600">
-                    receita mensal estimada
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] bg-gray-950 p-6 text-white shadow-xl">
-              <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-300">
-                Organização das turmas
-              </p>
-
-              <h2 className="mt-3 text-3xl font-black">
-                Duas faixas etárias
-              </h2>
-
-              <div className="mt-6 space-y-4">
-                <div className="rounded-2xl bg-white/10 p-5">
-                  <p className="text-xl font-black">7 a 10 anos</p>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-300">
-                    Turma infantil, com atividades adaptadas à idade,
-                    segurança, acolhimento e desenvolvimento básico.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-white/10 p-5">
-                  <p className="text-xl font-black">11 a 16 anos</p>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-300">
-                    Turma infantojuvenil, permitindo expansão do alcance do
-                    Instituto e continuidade das atividades.
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-5 text-sm leading-relaxed text-gray-300">
-                Planejamento futuro: 20 alunos no judô, 20 na dança e 20 na
-                pintura, totalizando 60 crianças e adolescentes nas turmas com
-                contribuição.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-orange-700">
-              Para onde vai o recurso
-            </p>
-
-            <h2 className="mt-3 text-3xl font-black md:text-4xl">
-              Transparência desde o primeiro passo
-            </h2>
-
-            <p className="mt-4 text-base leading-relaxed text-gray-700">
-              A arrecadação do projeto será usada para manter as atividades,
-              respeitando a autonomia financeira e contábil do Instituto
-              Hot Dogueres de Ação Social e Cultural.
-            </p>
-          </div>
-
-          <div className="mt-8 overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-orange-100">
-            <div className="grid bg-gray-950 px-5 py-4 text-sm font-black uppercase tracking-wide text-white md:grid-cols-2">
-              <p>Despesa</p>
-              <p className="hidden md:block">Estimativa</p>
-            </div>
-
-            <div className="divide-y divide-orange-100">
-              {despesas.map(([despesa, valor]) => (
-                <div
-                  key={despesa}
-                  className="grid gap-2 px-5 py-4 text-sm md:grid-cols-2"
+              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link
+                  href="#apoie"
+                  className="inline-flex justify-center rounded-full bg-hotcore-yellow px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-lg transition hover:-translate-y-1 hover:bg-hotcore-yellowDark"
                 >
-                  <p className="font-bold text-gray-950">{despesa}</p>
-                  <p className="font-black text-orange-700">{valor}</p>
-                </div>
-              ))}
-            </div>
+                  Escolher uma cota
+                </Link>
+
+                <Link
+                  href="#ingressos"
+                  className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-lg transition hover:-translate-y-1 hover:bg-hotcore-light"
+                >
+                  Comprar ingresso comemorativo
+                </Link>
+              </div>
+            </section>
           </div>
-
-          <div className="mt-6 rounded-[2rem] bg-yellow-100 p-6 ring-1 ring-yellow-300">
-            <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-800">
-              Referência do projeto
-            </p>
-
-            <p className="mt-3 text-sm leading-relaxed text-gray-800">
-             O planejamento financeiro prevê uma primeira meta de implantação de
-R$ 60.000 para compra de equipamentos, materiais, uniformes, estrutura
-inicial e primeiros custos de funcionamento. Após essa etapa inicial, a
-meta mensal pública será de R$ 25.000 para manter transporte, professores,
-alimentação, reposição de materiais, coordenação e acompanhamento das
-crianças.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-gray-950 px-4 py-14 text-white">
-        <div className="mx-auto max-w-6xl text-center">
-          <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-300">
-            Uma oportunidade pode mudar uma história
-          </p>
-
-          <h2 className="mx-auto mt-4 max-w-4xl text-3xl font-black leading-tight md:text-5xl">
-            Ajude o Instituto Hot Dogueres a revelar talentos e construir um
-            amanhã melhor.
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-gray-300">
-            O Projeto Hot Dogueres Revela nasce para transformar solidariedade
-            em oportunidade, unindo esporte, arte, cultura, educação e
-            desenvolvimento humano.
-          </p>
-
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="#apoie"
-              className="rounded-full bg-yellow-300 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-gray-950 transition hover:bg-yellow-400"
-            >
-              Escolher uma cota
-            </Link>
-
-            <Link
-              href="#ingressos"
-              className="rounded-full bg-white px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-gray-950 transition hover:bg-gray-100"
-            >
-              Comprar ingresso comemorativo
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
       </main>
     </>
   );

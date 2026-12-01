@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { criarPreferenciaMercadoPago } from "@/lib/mercado-pago";
 
 export const runtime = "nodejs";
@@ -97,20 +98,77 @@ export default async function CheckoutAlimentosPage({
 
   const kit = kitsAlimentos[kitSelecionado];
 
-  const linkPagamento = await criarPreferenciaMercadoPago({
-    kit,
-    quantidade,
-    valorUnitario: kit.valorNumero,
-    metadata: {
-      tipo: "kit-alimento",
-      kit: kitSelecionado,
-      quantidade,
-      kgPorKit: kit.kg,
-      kgTotal: kit.kg * quantidade,
-      admin: modoTeste,
-      teste: modoTeste,
-    },
-  });
+  let linkPagamento: string | null = null;
 
-  redirect(linkPagamento);
+  try {
+    const resposta = await criarPreferenciaMercadoPago({
+      kit,
+      quantidade,
+      valorUnitario: kit.valorNumero,
+      metadata: {
+        tipo: "kit-alimento",
+        kit: kitSelecionado,
+        quantidade,
+        kgPorKit: kit.kg,
+        kgTotal: kit.kg * quantidade,
+        admin: modoTeste,
+        teste: modoTeste,
+      },
+    });
+
+    if (typeof resposta === "string") {
+      linkPagamento = resposta;
+    } else if (
+      resposta !== null &&
+      typeof resposta === "object" &&
+      "init_point" in resposta
+    ) {
+      const initPoint = (resposta as Record<string, unknown>).init_point;
+
+      if (typeof initPoint === "string") {
+        linkPagamento = initPoint;
+      }
+    }
+  } catch (erro) {
+    console.error("Erro ao criar preferência de pagamento:", erro);
+  }
+
+  if (linkPagamento) {
+    redirect(linkPagamento);
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#FFF8E7] px-4 py-12">
+      <div className="mx-auto max-w-lg rounded-[2rem] bg-white p-8 text-center shadow-xl ring-1 ring-red-100">
+        <p className="inline-flex rounded-full bg-red-600 px-4 py-1 text-xs font-black uppercase tracking-wide text-white">
+          Erro no pagamento
+        </p>
+
+        <h1 className="mt-4 text-2xl font-black text-gray-950">
+          Não foi possível gerar o link de pagamento
+        </h1>
+
+        <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
+          Tente novamente em alguns instantes. Se o problema persistir, entre em
+          contato com a gente.
+        </p>
+
+        <div className="mt-6 flex flex-col gap-3">
+          <Link
+            href="/loja-solidaria"
+            className="rounded-full bg-yellow-400 px-6 py-3 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
+          >
+            Voltar para a loja solidária
+          </Link>
+
+          <Link
+            href="/"
+            className="rounded-full bg-red-600 px-6 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-700"
+          >
+            Ir para o início
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
 }

@@ -23,6 +23,10 @@ function limparCep(cep: string) {
   return cep.replace(/\D/g, "");
 }
 
+function limparWhatsApp(numero: string) {
+  return numero.replace(/\D/g, "");
+}
+
 function formatarMoeda(valor: number) {
   const valorSeguro = Number.isFinite(valor) ? valor : 0;
 
@@ -32,6 +36,9 @@ function formatarMoeda(valor: number) {
   });
 }
 
+function emailValido(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
 
 function calcularFreteEstimado(
   cep: string,
@@ -78,13 +85,27 @@ function calcularFreteEstimado(
   };
 }
 
+function gerarItemId(produto: string) {
+  return `camisa-${produto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")}`;
+}
+
 function CheckoutConteudo() {
   const searchParams = useSearchParams();
 
-  const produto = searchParams.get("produto") || "Produto não informado";
-  const tamanho = searchParams.get("tamanho") || "";
-  const cep = searchParams.get("cep") || "";
-  const valor = Number(searchParams.get("valor") || 0);
+  const produtoInicial = searchParams.get("produto") || "Produto não informado";
+  const tamanhoInicial = searchParams.get("tamanho") || "";
+  const cepInicial = searchParams.get("cep") || "";
+  const valorBruto = Number(searchParams.get("valor") || 0);
+  const valorProduto = Number.isFinite(valorBruto) && valorBruto > 0 ? valorBruto : 0;
+
+  const [produto] = useState(produtoInicial);
+  const [tamanho] = useState(tamanhoInicial);
+  const [cep, setCep] = useState(cepInicial);
 
   const [tipoEntrega, setTipoEntrega] = useState<"retirada" | "entrega">(
     "entrega",
@@ -101,8 +122,7 @@ function CheckoutConteudo() {
     [cep, tipoEntrega],
   );
 
-  const totalPedido =
-    valor + (frete.valorNumero !== null ? frete.valorNumero : 0);
+  const totalPedido = valorProduto + (frete.valorNumero ?? 0);
 
   const mensagemPedido = `
 Olá! Quero finalizar meu pedido na Loja Solidária Hot Dogueres.
@@ -112,14 +132,12 @@ Tamanho: ${tamanho || "Não informado"}
 CEP: ${cep || "Não informado"}
 Forma de recebimento: ${tipoEntrega === "retirada" ? "Retirada no local" : "Entrega"}
 
-Valor do produto: ${formatarMoeda(valor)}
+Valor do produto: ${formatarMoeda(valorProduto)}
 Frete: ${frete.titulo}
 Valor do frete: ${frete.valorTexto}
 Prazo: ${frete.prazo}
 
-Total estimado: ${
-    frete.valorNumero !== null ? formatarMoeda(totalPedido) : "A confirmar"
-  }
+Total estimado: ${frete.valorNumero !== null ? formatarMoeda(totalPedido) : "A confirmar"}
 
 Nome: ${nomeComprador || "Não informado"}
 E-mail: ${emailComprador || "Não informado"}
@@ -142,12 +160,28 @@ Aguardo as orientações para pagamento e confirmação.
         return;
       }
 
+      if (!emailValido(emailComprador)) {
+        setErro("Informe um e-mail válido.");
+        return;
+      }
+
+      if (!whatsappComprador.trim()) {
+        setErro("Informe seu WhatsApp antes de continuar.");
+        return;
+      }
+
+      const whatsappLimpo = limparWhatsApp(whatsappComprador);
+      if (whatsappLimpo.length < 10) {
+        setErro("Informe um WhatsApp válido com DDD e número.");
+        return;
+      }
+
       if (!tamanho) {
         setErro("Tamanho da camisa não informado.");
         return;
       }
 
-      if (!valor || valor <= 0) {
+      if (!valorProduto) {
         setErro(
           "Este produto ainda não possui preço configurado para pagamento online.",
         );
@@ -163,8 +197,7 @@ Aguardo as orientações para pagamento e confirmação.
 
       setCarregando(true);
 
-    const resposta = await fetch("/api/mercado-pago/checkout", {
-
+      const resposta = await fetch("/api/mercado-pago/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -175,15 +208,15 @@ Aguardo as orientações para pagamento e confirmação.
           title: produto,
           descricao: `Camisa Hot Dogueres - Tamanho ${tamanho} - ${frete.titulo}`,
           description: `Camisa Hot Dogueres - Tamanho ${tamanho} - ${frete.titulo}`,
-          itemId: `camisa-${produto.toLowerCase().replace(/\s+/g, "-")}`,
+          itemId: gerarItemId(produto),
           quantidade: 1,
           valor: totalPedido,
           total: totalPedido,
           nomeComprador,
           emailComprador,
-          whatsapp: whatsappComprador,
+          whatsapp: whatsappLimpo,
           tamanho,
-          cep,
+          cep: limparCep(cep),
           tipoEntrega,
           frete: {
             tipo: frete.titulo,
@@ -214,6 +247,11 @@ Aguardo as orientações para pagamento e confirmação.
     } finally {
       setCarregando(false);
     }
+  }
+
+  function handleWhatsAppChange(valor: string) {
+    setWhatsappComprador(valor);
+    setErro("");
   }
 
   return (
@@ -255,10 +293,24 @@ Aguardo as orientações para pagamento e confirmação.
             )}
 
             <div>
-              <p className="text-sm font-black text-gray-600">CEP</p>
-              <p className="mt-1 text-lg font-black text-gray-900">
-                {cep || "Não informado"}
-              </p>
+              <label
+                htmlFor="cep"
+                className="text-sm font-black text-gray-600"
+              >
+                CEP
+              </label>
+
+              <input
+                id="cep"
+                value={cep}
+                onChange={(event) => {
+                  setCep(event.target.value);
+                  setErro("");
+                }}
+                placeholder="00000-000"
+                inputMode="numeric"
+                className="mt-1 w-full rounded-full border border-gray-300 px-5 py-3 text-lg font-black text-gray-900 outline-none focus:border-red-500"
+              />
             </div>
 
             <div>
@@ -266,7 +318,7 @@ Aguardo as orientações para pagamento e confirmação.
                 Valor do produto
               </p>
               <p className="mt-1 text-lg font-black text-gray-900">
-                {formatarMoeda(valor)}
+                {formatarMoeda(valorProduto)}
               </p>
             </div>
           </div>
@@ -279,7 +331,11 @@ Aguardo as orientações para pagamento e confirmação.
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setTipoEntrega("entrega")}
+                aria-pressed={tipoEntrega === "entrega"}
+                onClick={() => {
+                  setTipoEntrega("entrega");
+                  setErro("");
+                }}
                 className={`rounded-2xl px-5 py-4 text-sm font-black transition ${
                   tipoEntrega === "entrega"
                     ? "bg-red-600 text-white"
@@ -291,7 +347,11 @@ Aguardo as orientações para pagamento e confirmação.
 
               <button
                 type="button"
-                onClick={() => setTipoEntrega("retirada")}
+                aria-pressed={tipoEntrega === "retirada"}
+                onClick={() => {
+                  setTipoEntrega("retirada");
+                  setErro("");
+                }}
                 className={`rounded-2xl px-5 py-4 text-sm font-black transition ${
                   tipoEntrega === "retirada"
                     ? "bg-green-600 text-white"
@@ -357,27 +417,67 @@ Aguardo as orientações para pagamento e confirmação.
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <input
-              value={nomeComprador}
-              onChange={(event) => setNomeComprador(event.target.value)}
-              placeholder="Seu nome"
-              className="rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
-            />
+            <div>
+              <label
+                htmlFor="nome"
+                className="mb-1 block text-sm font-black text-gray-600"
+              >
+                Nome
+              </label>
 
-            <input
-              value={emailComprador}
-              onChange={(event) => setEmailComprador(event.target.value)}
-              placeholder="Seu e-mail"
-              type="email"
-              className="rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
-            />
+              <input
+                id="nome"
+                value={nomeComprador}
+                onChange={(event) => {
+                  setNomeComprador(event.target.value);
+                  setErro("");
+                }}
+                placeholder="Seu nome"
+                className="w-full rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
+              />
+            </div>
 
-            <input
-              value={whatsappComprador}
-              onChange={(event) => setWhatsappComprador(event.target.value)}
-              placeholder="WhatsApp"
-              className="rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
-            />
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1 block text-sm font-black text-gray-600"
+              >
+                E-mail
+              </label>
+
+              <input
+                id="email"
+                value={emailComprador}
+                onChange={(event) => {
+                  setEmailComprador(event.target.value);
+                  setErro("");
+                }}
+                placeholder="Seu e-mail"
+                type="email"
+                autoComplete="email"
+                className="w-full rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="whatsapp"
+                className="mb-1 block text-sm font-black text-gray-600"
+              >
+                WhatsApp
+              </label>
+
+              <input
+                id="whatsapp"
+                value={whatsappComprador}
+                onChange={(event) => handleWhatsAppChange(event.target.value)}
+                placeholder="(79) 9 9999-9999"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                className="w-full rounded-full border border-gray-300 px-5 py-3 text-sm font-bold outline-none focus:border-red-500"
+              />
+            </div>
           </div>
 
           {erro && (

@@ -38,8 +38,8 @@ const PLANOS_INFO = {
   },
   eternizado: {
     nome: "Eternizados",
-    valorTexto: "R$ 497,00 ao ano",
-    valorNumero: 497.0,
+    valorTexto: "R$ 499,90 ao ano",
+    valorNumero: 499.9,
     descricao: "Plano premium para quem quer ficar marcado na história do Hot Dogueres.",
   },
 } as const;
@@ -79,6 +79,14 @@ export default function PagamentoClubePage() {
   );
 }
 
+function limparNumero(valor: string) {
+  return valor.replace(/\D/g, "");
+}
+
+function emailValido(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
 function PagamentoClubeConteudo() {
   const searchParams = useSearchParams();
 
@@ -87,7 +95,6 @@ function PagamentoClubeConteudo() {
   const email = searchParams.get("email") ?? "";
   const whatsapp = searchParams.get("whatsapp") ?? "";
 
-  // Modo admin de teste: ?admin=true&valor=1
   const modoAdminTeste =
     searchParams.get("admin") === "true" || searchParams.get("teste") === "true";
   const valorAdminParam = Number(searchParams.get("valor"));
@@ -110,8 +117,17 @@ function PagamentoClubeConteudo() {
       setCarregando(true);
       setErro("");
 
-      if (!email) {
-        throw new Error("E-mail do comprador é obrigatório.");
+      if (!nome.trim()) {
+        throw new Error("Nome do comprador é obrigatório.");
+      }
+
+      if (!emailValido(email)) {
+        throw new Error("E-mail do comprador é obrigatório e deve ser válido.");
+      }
+
+      const whatsappLimpo = limparNumero(whatsapp);
+      if (whatsappLimpo.length < 10) {
+        throw new Error("WhatsApp do comprador é obrigatório e deve ser válido.");
       }
 
       const resposta = await fetch("/api/mercado-pago/assinatura", {
@@ -121,23 +137,20 @@ function PagamentoClubeConteudo() {
         },
         body: JSON.stringify({
           tipo: "clube_membro_assinatura",
-          plano,
-          nomeComprador: nome,
-          emailComprador: email,
-          whatsapp,
+          plano: planoChave,
+          nomeComprador: nome.trim(),
+          emailComprador: email.trim(),
+          whatsapp: whatsappLimpo,
           quantidade: 1,
           valor: valorParaCobranca,
           total: valorParaCobranca,
           titulo: `Clube Hot Dogueres - Plano ${dadosPlano.nome}`,
           descricao: dadosPlano.descricao,
-          itemId: `clube-${plano}`,
+          itemId: `clube-${planoChave}`,
         }),
       });
 
       const texto = await resposta.text();
-
-      console.log("STATUS API:", resposta.status);
-      console.log("RESPOSTA BRUTA API:", texto);
 
       let dados: {
         url?: string;
@@ -200,6 +213,7 @@ function PagamentoClubeConteudo() {
     >
       <Link
         href="/clube-de-membros#planos"
+        aria-label="Voltar para a página de planos"
         style={{
           position: "absolute",
           top: "24px",
@@ -227,12 +241,13 @@ function PagamentoClubeConteudo() {
         priority
         style={{
           position: "absolute",
-          left: "120px",
-          bottom: "20px",
-          width: "500px",
-          maxWidth: "34vw",
+          left: "5%",
+          bottom: "5%",
+          width: "30vw",
+          maxWidth: "400px",
           height: "auto",
           zIndex: 1,
+          pointerEvents: "none",
         }}
       />
 
@@ -244,12 +259,13 @@ function PagamentoClubeConteudo() {
         priority
         style={{
           position: "absolute",
-          right: "120px",
-          bottom: "20px",
-          width: "500px",
-          maxWidth: "34vw",
+          right: "5%",
+          bottom: "5%",
+          width: "30vw",
+          maxWidth: "400px",
           height: "auto",
           zIndex: 1,
+          pointerEvents: "none",
         }}
       />
 
@@ -338,6 +354,11 @@ function PagamentoClubeConteudo() {
           </div>
 
           <div style={linhaResumo}>
+            <strong>WhatsApp:</strong>
+            <span>{whatsapp || "Não informado"}</span>
+          </div>
+
+          <div style={linhaResumo}>
             <strong>Plano:</strong>
             <span>{dadosPlano.nome}</span>
           </div>
@@ -355,7 +376,7 @@ function PagamentoClubeConteudo() {
               color: "#ea580c",
             }}
           >
-            <strong>{plano === "eternizado" ? "Anuidade:" : "Mensalidade:"}</strong>
+            <strong>{planoChave === "eternizado" ? "Anuidade:" : "Mensalidade:"}</strong>
             <span>
               {modoAdminTeste
                 ? `R$ ${valorParaCobranca.toFixed(2)}`
@@ -409,7 +430,8 @@ function PagamentoClubeConteudo() {
         </button>
 
         <Link
-          href={`/cadastro?plano=${plano}`}
+          href={`/clube/cadastro?plano=${planoChave}`}
+          aria-label="Corrigir dados de cadastro"
           style={{
             display: "block",
             width: "100%",
@@ -430,6 +452,7 @@ function PagamentoClubeConteudo() {
 
         <Link
           href="/clube-de-membros#planos"
+          aria-label="Escolher outro plano"
           style={{
             display: "block",
             textAlign: "center",

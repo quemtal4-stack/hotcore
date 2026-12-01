@@ -16,6 +16,12 @@ type DadosCadastro = {
   nomeProduto: string;
 };
 
+const WHATSAPP = "5579981314109";
+
+function linkWhatsapp(texto: string) {
+  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+}
+
 function formatarMoeda(valor: number) {
   const valorSeguro = Number.isFinite(valor) ? valor : 0;
 
@@ -29,12 +35,27 @@ function gerarCodigoIngresso() {
   return `HDG-${Date.now().toString().slice(-8)}`;
 }
 
+function anoAtual() {
+  return new Date().getFullYear();
+}
+
 export default function ConfirmacaoPage() {
   const [dados, setDados] = useState<DadosCadastro | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [codigoIngresso, setCodigoIngresso] = useState("");
 
   useEffect(() => {
+    // Atualiza título e meta description no cliente
+    document.title = "Confirmação de ingresso - Hot Dogueres";
+
+    const metaDescription = document.querySelector("meta[name='description']");
+    if (metaDescription) {
+      metaDescription.setAttribute(
+        "content",
+        "Confirme seu ingresso para o Festival Cultural Hot Dogueres. Acompanhe os dados do seu pedido e apresente na entrada do evento."
+      );
+    }
+
     const cadastroSalvo = sessionStorage.getItem("hotdogueres_cadastro");
 
     if (cadastroSalvo) {
@@ -56,7 +77,7 @@ export default function ConfirmacaoPage() {
   }, []);
 
   const statusPagamento = useMemo(() => {
-    if (typeof window === "undefined") return "aprovado";
+    if (typeof window === "undefined") return "pendente";
 
     const params = new URLSearchParams(window.location.search);
 
@@ -65,7 +86,7 @@ export default function ConfirmacaoPage() {
       params.get("collection_status") ||
       params.get("payment_status");
 
-    if (!status) return "aprovado";
+    if (!status) return "pendente";
 
     if (status === "approved" || status === "aprovado") {
       return "aprovado";
@@ -115,17 +136,35 @@ export default function ConfirmacaoPage() {
           </h1>
 
           <p className="mt-4 text-gray-700">
-            Não encontramos os dados do cadastro nesta sessão. Volte para a
-            página inicial e refaça o processo de compra.
+            Não encontramos os dados do cadastro nesta sessão. Isso pode
+            acontecer se você atualizou a página ou acessou este link de outro
+            dispositivo.
           </p>
 
-          <button
-            type="button"
-            onClick={voltarParaInicio}
-            className="mt-6 rounded-full bg-red-600 px-6 py-4 font-black text-white shadow-lg hover:bg-red-700"
-          >
-            Voltar para início
-          </button>
+          <p className="mt-4 text-sm font-bold text-gray-600">
+            Verifique seu e-mail. Se precisar de ajuda, fale com o suporte.
+          </p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={voltarParaInicio}
+              className="rounded-full bg-red-600 px-6 py-4 font-black text-white shadow-lg transition hover:bg-red-700"
+            >
+              Voltar para início
+            </button>
+
+            <a
+              href={linkWhatsapp(
+                "Olá! Completei minha compra no site hotdogueres.com.br, mas não encontrei meu ingresso na confirmação. Pode me ajudar?"
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full bg-green-600 px-6 py-4 font-black text-white shadow-lg transition hover:bg-green-700"
+            >
+              Falar com suporte
+            </a>
+          </div>
         </section>
       </main>
     );
@@ -148,13 +187,26 @@ export default function ConfirmacaoPage() {
             Status atual: {statusPagamento}
           </div>
 
-          <button
-            type="button"
-            onClick={voltarParaCheckout}
-            className="mt-6 rounded-full bg-red-600 px-6 py-4 font-black text-white shadow-lg hover:bg-red-700"
-          >
-            Voltar para pagamento
-          </button>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={voltarParaCheckout}
+              className="rounded-full bg-red-600 px-6 py-4 font-black text-white shadow-lg transition hover:bg-red-700"
+            >
+              Voltar para pagamento
+            </button>
+
+            <a
+              href={linkWhatsapp(
+                "Olá! Meu pagamento no site hotdogueres.com.br ainda não foi aprovado. Pode verificar?"
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full bg-green-600 px-6 py-4 font-black text-white shadow-lg transition hover:bg-green-700"
+            >
+              Falar com suporte
+            </a>
+          </div>
         </section>
       </main>
     );
@@ -229,7 +281,9 @@ export default function ConfirmacaoPage() {
 
             <div className="flex justify-between gap-4 border-b border-gray-200 pb-3">
               <span className="text-gray-600">Valor pago</span>
-              <strong className="text-right">{formatarMoeda(dados.total)}</strong>
+              <strong className="text-right">
+                {formatarMoeda(dados.total)}
+              </strong>
             </div>
 
             <div className="flex justify-between gap-4 border-b border-gray-200 pb-3">
@@ -251,16 +305,24 @@ export default function ConfirmacaoPage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-green-50 p-4 text-sm font-bold text-green-700">
-          Apresente este ingresso na entrada do evento. Futuramente, este QR
-          Code será validado automaticamente.
+        <div className="mt-6 space-y-3">
+          <div className="rounded-2xl bg-green-50 p-4 text-sm font-bold text-green-700">
+            Apresente este ingresso na entrada do evento. Futuramente, este QR
+            Code será validado automaticamente.
+          </div>
+
+          <div className="rounded-2xl border border-yellow-400 bg-yellow-50 p-4 text-sm font-bold text-yellow-800">
+            ⚠️ A validação por QR Code ainda não está disponível. Na entrada do
+            evento, apresente este comprovante com seu código{" "}
+            <strong>{codigoIngresso}</strong> e um documento com foto.
+          </div>
         </div>
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row print:hidden">
           <button
             type="button"
             onClick={imprimirIngresso}
-            className="flex-1 rounded-2xl bg-red-600 px-6 py-4 font-black text-white shadow-lg hover:bg-red-700"
+            className="flex-1 rounded-2xl bg-red-600 px-6 py-4 font-black text-white shadow-lg transition hover:bg-red-700"
           >
             Imprimir ingresso
           </button>
@@ -268,7 +330,7 @@ export default function ConfirmacaoPage() {
           <button
             type="button"
             onClick={voltarParaInicio}
-            className="flex-1 rounded-2xl bg-yellow-400 px-6 py-4 font-black text-gray-950 shadow-lg hover:bg-yellow-500"
+            className="flex-1 rounded-2xl bg-yellow-400 px-6 py-4 font-black text-gray-950 shadow-lg transition hover:bg-yellow-500"
           >
             Voltar para início
           </button>
@@ -276,7 +338,7 @@ export default function ConfirmacaoPage() {
       </section>
 
       <footer className="mt-8 text-center text-sm text-gray-600 print:hidden">
-        © 2026 Hot Dogueres. Todos os direitos reservados.
+        © {anoAtual()} Hot Dogueres. Todos os direitos reservados.
       </footer>
     </main>
   );

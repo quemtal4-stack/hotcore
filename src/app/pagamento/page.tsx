@@ -8,14 +8,7 @@ export const metadata: Metadata = {
     "Finalize seu plano do Clube Hot Dogueres via PIX orientado pelo WhatsApp com segurança e praticidade.",
 };
 
-type PagamentoSearchParams = {
-  plano?: string | string[];
-  nome?: string | string[];
-  email?: string | string[];
-  whatsapp?: string | string[];
-  telefone?: string | string[];
-  cpf?: string | string[];
-};
+export const dynamic = "force-dynamic";
 
 type Plano = {
   id: string;
@@ -94,7 +87,7 @@ const PLANOS: Record<string, Plano> = {
     impacto: "1 kg de alimento por pagamento aprovado",
     beneficios: [
       "Participação como membro colecionador",
-      "Conexão com o universo dos colecionáveis Hot Dogueres",
+      "Conexão com o universo dos coolecionáveis Hot Dogueres",
       "Reconhecimento especial dentro do clube",
       "Apoio recorrente ao crescimento da campanha",
     ],
@@ -135,7 +128,9 @@ const PLANOS: Record<string, Plano> = {
   },
 };
 
-function pegarTexto(valor?: string | string[]) {
+type SearchParamValue = string | string[] | undefined;
+
+function pegarTexto(valor?: SearchParamValue) {
   if (Array.isArray(valor)) {
     return valor[0] || "";
   }
@@ -143,44 +138,38 @@ function pegarTexto(valor?: string | string[]) {
   return valor || "";
 }
 
-function normalizarTexto(valor?: string | string[]) {
+function normalizarTexto(valor?: SearchParamValue) {
   return pegarTexto(valor)
     .trim()
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/_/g, "-");
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-function normalizarPlano(plano?: string | string[]) {
+function normalizarPlano(plano?: SearchParamValue) {
   const planoRecebido = normalizarTexto(plano);
 
-  if (planoRecebido === "lendario" || planoRecebido === "lenda") {
-    return PLANOS.lendario;
+  switch (planoRecebido) {
+    case "lendario":
+    case "lenda":
+      return PLANOS.lendario;
+    case "fundador":
+      return PLANOS.fundador;
+    case "colecionador":
+      return PLANOS.colecionador;
+    case "guardiao":
+      return PLANOS.guardiao;
+    case "anual":
+    case "eternizado":
+    case "eternizados":
+      return PLANOS.eternizados;
+    case "apoiador":
+    default:
+      return PLANOS.apoiador;
   }
-
-  if (planoRecebido === "fundador") {
-    return PLANOS.fundador;
-  }
-
-  if (planoRecebido === "colecionador") {
-    return PLANOS.colecionador;
-  }
-
-  if (planoRecebido === "guardiao") {
-    return PLANOS.guardiao;
-  }
-
-  if (
-    planoRecebido === "anual" ||
-    planoRecebido === "eternizado" ||
-    planoRecebido === "eternizados"
-  ) {
-    return PLANOS.eternizados;
-  }
-
-  return PLANOS.apoiador;
 }
 
 function limparNumero(valor: string) {
@@ -207,7 +196,7 @@ function formatarCampo(valor: string) {
 }
 
 type PagamentoClubePageProps = {
-  searchParams?: Promise<PagamentoSearchParams>;
+  searchParams?: Promise<Record<string, SearchParamValue>>;
 };
 
 export default async function PagamentoClubePage({
@@ -223,18 +212,15 @@ export default async function PagamentoClubePage({
   const cpf = pegarTexto(params.cpf);
 
   const mensagemWhatsApp = encodeURIComponent(
-    `Olá! Acabei de fazer meu cadastro no Clube Hot Dogueres.
-
-Nome: ${formatarCampo(nome)}
-E-mail: ${formatarCampo(email)}
-WhatsApp: ${formatarCampo(whatsapp)}
-CPF: ${cpf ? formatarCpf(cpf) : "Não informado"}
-
-Plano: ${plano.nome}
-Valor: ${plano.valor} ${plano.recorrencia}
-Impacto: ${plano.impacto}
-
-Quero finalizar meu pagamento e receber a chave PIX ou QR Code.`,
+    `Olá! Acabei de fazer meu cadastro no Clube Hot Dogueres.\n\n` +
+      `Nome: ${formatarCampo(nome)}\n` +
+      `E-mail: ${formatarCampo(email)}\n` +
+      `WhatsApp: ${formatarCampo(whatsapp)}\n` +
+      `CPF: ${cpf ? formatarCpf(cpf) : "Não informado"}\n\n` +
+      `Plano: ${plano.nome}\n` +
+      `Valor: ${plano.valor} ${plano.recorrencia}\n` +
+      `Impacto: ${plano.impacto}\n\n` +
+      `Quero finalizar meu pagamento e receber a chave PIX ou QR Code.`,
   );
 
   const linkWhatsApp = `https://wa.me/${WHATSAPP_HOT_DOGUERES}?text=${mensagemWhatsApp}`;
@@ -338,6 +324,7 @@ Quero finalizar meu pagamento e receber a chave PIX ou QR Code.`,
               </p>
 
               <p className="mt-2 text-lg font-black">{plano.recorrencia}</p>
+
             </div>
           </div>
 

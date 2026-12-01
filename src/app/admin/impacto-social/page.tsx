@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { verificarAdmin } from "../lib/auth";
 import { AdminHeader } from "../_components/AdminHeader";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 
 type DadosCadastro = {
   nome: string;
@@ -23,6 +23,17 @@ type DadosCadastro = {
   modoAdminTeste?: boolean;
   plano?: string;
   projeto?: string;
+};
+
+type ResultadoPagamento = {
+  init_point?: string;
+  sandbox_init_point?: string;
+  url?: string;
+  checkoutUrl?: string;
+  external_reference?: string;
+  externalReference?: string;
+  erro?: string;
+  error?: string;
 };
 
 function formatarMoeda(valor: number) {
@@ -141,6 +152,46 @@ function valorPadraoProjetoRevela(tipo: string, plano?: string): number {
   return 0;
 }
 
+function extrairUrlPagamento(resultado: ResultadoPagamento): string | null {
+  const url =
+    resultado.init_point ||
+    resultado.sandbox_init_point ||
+    resultado.url ||
+    resultado.checkoutUrl;
+
+  return typeof url === "string" && url.trim().length > 0 ? url : null;
+}
+
+function lerDadosSessionStorage(): DadosCadastro | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const dadosSalvos = sessionStorage.getItem("hotdogueres_cadastro");
+
+    if (!dadosSalvos) return null;
+
+    return JSON.parse(dadosSalvos) as DadosCadastro;
+  } catch {
+    return null;
+  }
+}
+
+function lerPedidosLocalStorage(): unknown[] {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const dados = localStorage.getItem("hotdogueres_colecao_pedidos");
+
+    if (!dados) return [];
+
+    const parsed = JSON.parse(dados);
+
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function CheckoutIngressosPage() {
   const [dadosCadastro, setDadosCadastro] = useState<DadosCadastro | null>(null);
   const [erro, setErro] = useState("");
@@ -149,8 +200,12 @@ export default function CheckoutIngressosPage() {
 
   useEffect(() => {
     try {
+      if (typeof window === "undefined") {
+        setCarregando(false);
+        return;
+      }
+
       const params = new URLSearchParams(window.location.search);
-      const dadosSalvos = sessionStorage.getItem("hotdogueres_cadastro");
 
       const modoAdminTeste =
         parametroAtivo(params, "admin") || parametroAtivo(params, "teste");
@@ -169,8 +224,6 @@ export default function CheckoutIngressosPage() {
       const projetoParam = params.get("projeto") || "";
 
       const ehRevela = ehProjetoRevela(tipo) || projetoParam === "hot-dogueres-revela";
-      const ehCotaRevelaUrl = ehCotaProjetoRevela(tipo);
-      const ehIngressoRevelaUrl = ehIngressoProjetoRevela(tipo);
 
       const produtoId =
         params.get("produto") ||
@@ -187,7 +240,6 @@ export default function CheckoutIngressosPage() {
             ? "Ingresso comemorativo — Projeto Hot Dogueres Revela"
             : "Ingresso Solidário");
 
-      // Valor da URL é a fonte da verdade, mas tem fallback por plano se falhar
       let valorDaUrl = obterNumeroParametro(params, "valor", 0);
 
       if (valorDaUrl <= 0 && ehRevela) {
@@ -198,26 +250,26 @@ export default function CheckoutIngressosPage() {
         ? 1
         : obterNumeroParametro(params, "quantidadeTotal", 1);
 
-      if (dadosSalvos) {
-        const dados = JSON.parse(dadosSalvos) as DadosCadastro;
+      const dadosSalvos = lerDadosSessionStorage();
 
+      if (dadosSalvos) {
         const valorFinal =
-          valorDaUrl > 0 ? valorDaUrl : dados.total > 0 ? dados.total : 20;
+          valorDaUrl > 0 ? valorDaUrl : dadosSalvos.total > 0 ? dadosSalvos.total : 20;
 
         setDadosCadastro({
-          ...dados,
+          ...dadosSalvos,
           total: valorFinal,
           quantidadeTotal:
-            quantidadeUrl > 0 ? quantidadeUrl : dados.quantidadeTotal || 1,
+            quantidadeUrl > 0 ? quantidadeUrl : dadosSalvos.quantidadeTotal || 1,
           kgAlimentos: ehRevela
             ? 0
-            : obterNumeroParametro(params, "kgAlimentos", dados.kgAlimentos),
+            : obterNumeroParametro(params, "kgAlimentos", dadosSalvos.kgAlimentos),
           ingressosSelecionados:
             params.get("ingressosSelecionados") ||
-            dados.ingressosSelecionados ||
+            dadosSalvos.ingressosSelecionados ||
             null,
           nomeIngressoEternizado:
-            dados.nomeIngressoEternizado ||
+            dadosSalvos.nomeIngressoEternizado ||
             params.get("nomeIngressoEternizado") ||
             "",
           tipo,
@@ -226,22 +278,21 @@ export default function CheckoutIngressosPage() {
           eventoId:
             params.get("evento") ||
             params.get("eventoId") ||
-            dados.eventoId ||
+            dadosSalvos.eventoId ||
             "",
-          municipio: params.get("municipio") || dados.municipio || "",
+          municipio: params.get("municipio") || dadosSalvos.municipio || "",
           colecionarIngresso:
             colecionarParametro !== null
               ? colecionarParametro
-              : dados.colecionarIngresso ?? null,
+              : dadosSalvos.colecionarIngresso ?? null,
           modoAdminTeste,
-          plano: planoParam || dados.plano || "",
-          projeto: projetoParam || dados.projeto || "",
+          plano: planoParam || dadosSalvos.plano || "",
+          projeto: projetoParam || dadosSalvos.projeto || "",
         });
 
         return;
       }
 
-      // Sem dados salvos: usa URL
       const ingressos = ehRevela
         ? 1
         : obterNumeroParametro(params, "ingressos", 1);
@@ -304,20 +355,20 @@ export default function CheckoutIngressosPage() {
       );
     }
 
-    if (ehHotDogDay) return "Ingresso Hot Dog Day";
+    if (dadosCadastro.tipo === "hot-dog-day") return "Ingresso Hot Dog Day";
     if (dadosCadastro.eventoId || dadosCadastro.tipo === "ingresso-evento") {
       return dadosCadastro.nomeProduto || "Ingresso de Evento Hot Dogueres";
     }
     return dadosCadastro.sextoIngresso
       ? "Ingresso Solidário Colecionável + 6º Especial"
       : "Ingresso Solidário Colecionável";
-  }, [dadosCadastro, ehHotDogDay]);
+  }, [dadosCadastro]);
 
-  function voltarParaCadastro() {
+  const voltarParaCadastro = useCallback(() => {
     window.history.back();
-  }
+  }, []);
 
-  function atualizarColecionarIngresso(valor: boolean) {
+  const atualizarColecionarIngresso = useCallback((valor: boolean) => {
     setDadosCadastro((dadosAtuais) => {
       if (!dadosAtuais) {
         return dadosAtuais;
@@ -328,9 +379,9 @@ export default function CheckoutIngressosPage() {
         colecionarIngresso: valor,
       };
     });
-  }
+  }, []);
 
-  function validarDadosAntesDoPagamento() {
+  const validarDadosAntesDoPagamento = useCallback(() => {
     if (!dadosCadastro) {
       return "Dados do pedido não encontrados.";
     }
@@ -368,9 +419,9 @@ export default function CheckoutIngressosPage() {
     }
 
     return "";
-  }
+  }, [dadosCadastro, ehCotaRevela, ehHotDogDay]);
 
-  async function iniciarPagamento() {
+  const iniciarPagamento = useCallback(async () => {
     if (!dadosCadastro) {
       setErro("Dados do pedido não encontrados.");
       return;
@@ -432,34 +483,28 @@ export default function CheckoutIngressosPage() {
         );
       }
 
-      const resultado = await resposta.json();
+      const resultado = (await resposta.json()) as ResultadoPagamento;
 
       if (!resposta.ok) {
         throw new Error(
-          resultado?.erro ||
-            resultado?.error ||
+          resultado.erro ||
+            resultado.error ||
             "Não foi possível iniciar o pagamento.",
         );
       }
 
-      const urlPagamento =
-        resultado?.init_point ||
-        resultado?.sandbox_init_point ||
-        resultado?.url ||
-        resultado?.checkoutUrl;
+      const urlPagamento = extrairUrlPagamento(resultado);
 
       if (!urlPagamento) {
         throw new Error("A API não retornou o link de pagamento.");
       }
 
-      const pedidosAtuais = JSON.parse(
-        localStorage.getItem("hotdogueres_colecao_pedidos") || "[]",
-      );
+      const pedidosAtuais = lerPedidosLocalStorage();
 
       const novoPedido = {
         id: `pedido-${Date.now()}`,
         externalReference:
-          resultado?.external_reference || resultado?.externalReference || "",
+          resultado.external_reference || resultado.externalReference || "",
         nome: dadosCadastro.nome,
         email: dadosCadastro.email,
         telefone: dadosCadastro.telefone,
@@ -498,7 +543,13 @@ export default function CheckoutIngressosPage() {
       setErro(mensagem);
       setProcessandoPagamento(false);
     }
-  }
+  }, [
+    dadosCadastro,
+    ehCotaRevela,
+    ehIngressoRevela,
+    resumoProduto,
+    validarDadosAntesDoPagamento,
+  ]);
 
   if (carregando) {
     return (

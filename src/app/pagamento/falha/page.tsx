@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 const WHATSAPP = "5579981314109";
@@ -85,7 +85,7 @@ function obterMensagemStatus(status?: string | null) {
   };
 }
 
-function obterContextoPagamento(params: URLSearchParams): ContextoPagamento {
+function obterContextoPagamento(params: ReturnType<typeof useSearchParams>): ContextoPagamento {
   const tipo = normalizarTexto(params.get("tipo"));
   const produto = normalizarTexto(params.get("produto"));
   const origem = normalizarTexto(params.get("origem"));
@@ -131,6 +131,16 @@ function obterContextoPagamento(params: URLSearchParams): ContextoPagamento {
 function PagamentoFalhaConteudo() {
   const searchParams = useSearchParams();
   const [copiado, setCopiado] = useState(false);
+  const [erroCopia, setErroCopia] = useState(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   const contextoPagamento = useMemo(() => {
     return obterContextoPagamento(searchParams);
@@ -141,10 +151,12 @@ function PagamentoFalhaConteudo() {
     searchParams.get("collection_id") ||
     searchParams.get("id");
 
-  const status =
+  const statusRaw =
     searchParams.get("status") ||
     searchParams.get("collection_status") ||
     searchParams.get("payment_status");
+
+  const status = statusRaw || null;
 
   const preferenceId = searchParams.get("preference_id");
   const merchantOrderId = searchParams.get("merchant_order_id");
@@ -209,18 +221,42 @@ function PagamentoFalhaConteudo() {
       .join("\n");
 
     if (!texto || !navigator.clipboard) {
+      setErroCopia(true);
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        setErroCopia(false);
+      }, 2500);
+
       return;
     }
 
     try {
       await navigator.clipboard.writeText(texto);
       setCopiado(true);
+      setErroCopia(false);
 
-      window.setTimeout(() => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
         setCopiado(false);
       }, 2500);
     } catch {
       setCopiado(false);
+      setErroCopia(true);
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        setErroCopia(false);
+      }, 2500);
     }
   }
 
@@ -240,7 +276,10 @@ function PagamentoFalhaConteudo() {
 
           <div className="mt-8 overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-1 ring-red-100">
             <div className="bg-gradient-to-br from-red-600 via-red-500 to-yellow-400 px-6 py-10 text-center text-white md:px-10">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-xl">
+              <div
+                className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-xl"
+                aria-hidden="true"
+              >
                 ❌
               </div>
 
@@ -283,8 +322,14 @@ function PagamentoFalhaConteudo() {
                     type="button"
                     onClick={copiarDadosTentativa}
                     className="rounded-full bg-gray-950 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-md transition hover:bg-gray-800"
+                    aria-live="polite"
+                    aria-atomic="true"
                   >
-                    {copiado ? "Dados copiados" : "Copiar dados"}
+                    {erroCopia
+                      ? "Não foi possível copiar"
+                      : copiado
+                        ? "Dados copiados"
+                        : "Copiar dados"}
                   </button>
                 </div>
 

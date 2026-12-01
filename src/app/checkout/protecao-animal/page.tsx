@@ -33,6 +33,35 @@ function textoSeguro(valor: string | undefined, padrao = "") {
   return valor.trim();
 }
 
+function extrairLinkPagamento(
+  resposta: unknown,
+): string | null {
+  if (typeof resposta === "string") {
+    return resposta;
+  }
+
+  if (typeof resposta !== "object" || resposta === null) {
+    return null;
+  }
+
+  const objeto = resposta as Record<string, unknown>;
+
+  const candidatos = [
+    objeto.init_point,
+    objeto.sandbox_init_point,
+    objeto.url,
+    objeto.checkoutUrl,
+  ];
+
+  for (const candidato of candidatos) {
+    if (typeof candidato === "string" && candidato.trim().length > 0) {
+      return candidato;
+    }
+  }
+
+  return null;
+}
+
 export default async function CheckoutProtecaoAnimalPage({
   searchParams,
 }: PageProps) {
@@ -69,7 +98,7 @@ export default async function CheckoutProtecaoAnimalPage({
     valorNumero: valorPagamento,
   };
 
-  const linkPagamento = await criarPreferenciaMercadoPago({
+  const resposta = await criarPreferenciaMercadoPago({
     kit: kitPagamento,
     quantidade,
     valorUnitario: valorPagamento,
@@ -86,6 +115,12 @@ export default async function CheckoutProtecaoAnimalPage({
       teste: modoTeste,
     },
   });
+
+  const linkPagamento = extrairLinkPagamento(resposta);
+
+  if (!linkPagamento) {
+    redirect("/?erro=link-pagamento-nao-gerado#kits-racao");
+  }
 
   redirect(linkPagamento);
 }

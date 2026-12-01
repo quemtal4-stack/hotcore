@@ -10,10 +10,6 @@ datasource db {
   schemas   = ["public"]
 }
 
-
-
-
-
 model usuarios {
   id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   auth_id                 String?                   @unique @db.Uuid
@@ -505,40 +501,53 @@ model clube_membros {
   @@index([pessoa_id], map: "idx_clube_membros_pessoa_id")
   @@index([plano], map: "idx_clube_membros_plano")
   @@index([status], map: "idx_clube_membros_status")
+  @@index([mercado_pago_preapproval_id], map: "idx_clube_membros_preapproval")
   @@schema("public")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model pedidos {
-  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference    String    @unique
-  preference_id         String?
-  payment_id            String?
-  status                String    @default("aguardando_pagamento")
-  tipo                  String?
-  produto               String?
-  categoria             String?
-  tamanho               String?
-  nome_comprador        String?
-  email_comprador       String?
-  whatsapp              String?
-  quantidade            Int       @default(1)
-  valor_unitario        Decimal   @default(0) @db.Decimal
-  valor_frete           Decimal   @default(0) @db.Decimal
-  total_produtos        Decimal   @default(0) @db.Decimal
-  total_pedido          Decimal   @default(0) @db.Decimal
-  forma_entrega         String?   @default("retirada")
-  cep                   String?
-  servico_frete         String?
-  prazo_frete           String?
-  endereco_entrega      Json?
-  mercado_pago_metadata Json?
-  created_at            DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference        String    @unique
+  preference_id             String?
+  mercado_pago_preference_id String?
+  mercado_pago_init_point   String?
+  payment_id                String?
+  mercado_pago_payment_id   String?
+  status                    String    @default("aguardando_pagamento")
+  tipo                      String?
+  categoria                 String?
+  plano                     String?
+  produto                   String?
+  nome_comprador            String?
+  email_comprador           String?
+  whatsapp                  String?
+  cpf                       String?
+  cpf_comprador             String?
+  quantidade                Int       @default(1)
+  valor_unitario            Decimal   @default(0) @db.Decimal
+  valor_frete               Decimal   @default(0) @db.Decimal
+  total_produtos            Decimal   @default(0) @db.Decimal
+  total_pedido              Decimal   @default(0) @db.Decimal
+  tamanho                   String?
+  cep                       String?
+  modalidade_entrega        String?
+  retirada_no_local         Boolean?  @default(false)
+  servico_frete             String?
+  prazo_frete               String?
+  forma_entrega             String?   @default("retirada")
+  endereco_entrega          Json?
+  metadata                  Json?
+  mercado_pago_metadata     Json?
+  created_at                DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([created_at(sort: Desc)])
   @@index([external_reference])
   @@index([status])
+  @@index([payment_id], map: "idx_pedidos_payment_id")
+  @@index([mercado_pago_payment_id], map: "idx_pedidos_mercado_pago_payment_id")
+  @@index([email_comprador], map: "idx_pedidos_email_comprador")
   @@schema("public")
 }
 
@@ -553,6 +562,43 @@ model pessoas {
   updated_at    DateTime?       @default(now()) @db.Timestamptz(6)
   clube_membros clube_membros[]
 
+  @@schema("public")
+}
+
+model colecionador_pastas {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cpf        String    @unique
+  nome       String
+  email      String?
+  telefone   String?
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  colecionador_ingressos colecionador_ingressos[]
+
+  @@index([email], map: "colecionador_pastas_email_idx")
+  @@schema("public")
+}
+
+model colecionador_ingressos {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pasta_id        String    @db.Uuid
+  ingresso_id     String
+  titulo          String
+  descricao       String?
+  imagem          String?
+  tag             String?
+  especial        Boolean?  @default(false)
+  quantidade      Int?      @default(1)
+  status          String?   @default("aprovado")
+  nome_eternizado String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  pasta colecionador_pastas @relation(fields: [pasta_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([pasta_id], map: "colecionador_ingressos_pasta_idx")
+  @@index([ingresso_id], map: "colecionador_ingressos_ingresso_idx")
   @@schema("public")
 }
 

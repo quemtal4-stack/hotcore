@@ -23,8 +23,14 @@ type DadosComprador = {
 
 const FRETE_ENTREGA_CASA = 20;
 
+type ResultadoPagamento =
+  | { init_point?: unknown; sandbox_init_point?: unknown; url?: unknown; checkoutUrl?: unknown }
+  | string;
+
 function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", {
+  const valorSeguro = Number.isFinite(valor) ? valor : 0;
+
+  return valorSeguro.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
@@ -69,15 +75,42 @@ function obterTextoFormaEntrega(formaEntrega: FormaEntrega) {
   return "Receber em casa";
 }
 
+function validarEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function extrairUrlPagamento(resultado: ResultadoPagamento): string | null {
+  if (typeof resultado === "string" && resultado.startsWith("http")) {
+    return resultado;
+  }
+
+  if (typeof resultado !== "object" || resultado === null) {
+    return null;
+  }
+
+  const candidatos = [
+    resultado.init_point,
+    resultado.sandbox_init_point,
+    resultado.url,
+    resultado.checkoutUrl,
+  ];
+
+  const url = candidatos.find(
+    (item): item is string => typeof item === "string" && item.startsWith("http"),
+  );
+
+  return url || null;
+}
+
 function CheckoutLivrosConteudo() {
   const searchParams = useSearchParams();
 
-  const produto = searchParams.get("produto") || "";
-  const titulo = searchParams.get("titulo") || "Livro Hot Dogueres";
-  const valor = Number(searchParams.get("valor") || 0);
-  const tipoPreco = searchParams.get("tipoPreco") || "";
-  const livro = searchParams.get("livro") || "";
-  const entrega = searchParams.get("entrega") || "";
+  const produto = searchParams?.get("produto") || "";
+  const titulo = searchParams?.get("titulo") || "Livro Hot Dogueres";
+  const valor = Number(searchParams?.get("valor") || 0);
+  const tipoPreco = searchParams?.get("tipoPreco") || "";
+  const livro = searchParams?.get("livro") || "";
+  const entrega = searchParams?.get("entrega") || "";
 
   const [dados, setDados] = useState<DadosComprador>({
     nome: "",
@@ -150,7 +183,7 @@ function CheckoutLivrosConteudo() {
   }
 
   function validarFormulario() {
-    if (!produto || !titulo || !valor) {
+    if (!produto || !titulo || valor <= 0) {
       return "Produto inválido. Volte para a Loja Solidária e escolha o livro novamente.";
     }
 
@@ -162,7 +195,7 @@ function CheckoutLivrosConteudo() {
       return "Informe um CPF válido com 11 números.";
     }
 
-    if (!dados.email.includes("@")) {
+    if (!validarEmail(dados.email)) {
       return "Informe um e-mail válido.";
     }
 
@@ -244,26 +277,19 @@ function CheckoutLivrosConteudo() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          // Tipo e identificação do produto
           tipo: "livro-pre-venda",
           produto,
           titulo,
           quantidade: 1,
-
-          // Valores — a API espera no nível superior
-          valor: valor,
+          valor,
           valorUnitario: valor,
-          valorFrete: valorFrete,
+          valorFrete,
           total: valorTotal,
           totalPedido: valorTotal,
-
-          // Dados do comprador — a API espera no nível superior
           nomeComprador: dados.nome.trim(),
           emailComprador: dados.email.trim().toLowerCase(),
           cpfComprador: cpfLimpo,
           whatsappComprador: telefoneLimpo,
-
-          // Entrega
           entrega,
           modalidadeEntrega: formaEntrega,
           formaEntrega,
@@ -271,8 +297,6 @@ function CheckoutLivrosConteudo() {
           retiradaNoLocal:
             formaEntrega === "retirada-local" ||
             formaEntrega === "retirada-evento",
-
-          // Metadados extras específicos do livro
           metadataExtra: {
             tipoPreco,
             livro,
@@ -283,8 +307,6 @@ function CheckoutLivrosConteudo() {
             observacaoPedido,
             enderecoEntrega,
           },
-
-          // Mantém também o formato aninhado como fallback
           comprador: {
             nome: dados.nome.trim(),
             cpf: cpfLimpo,
@@ -295,32 +317,31 @@ function CheckoutLivrosConteudo() {
         }),
       });
 
-      // Se a resposta não for JSON, mostra o erro de forma amigável
       const contentType = resposta.headers.get("content-type") || "";
 
       if (!contentType.includes("application/json")) {
         const texto = await resposta.text();
         console.error("Resposta não-JSON da API:", resposta.status, texto);
         throw new Error(
-          `A API de pagamento retornou uma resposta inesperada (status ${resposta.status}). Verifique se a rota /api/mercado-pago/preference existe.`
+          `A API de pagamento retornou uma resposta inesperada (status ${resposta.status}). Verifique se a rota /api/mercado-pago/preference existe.`,
         );
       }
 
-      const resultado = await resposta.json();
+      const resultado = (await resposta.json()) as ResultadoPagamento;
 
       if (!resposta.ok) {
         throw new Error(
-          resultado?.error ||
-            resultado?.message ||
+          (typeof resultado === "object" &&
+            resultado !== null &&
+            String((resultado as Record<string, unknown>).error || "")) ||
+            (typeof resultado === "object" &&
+              resultado !== null &&
+              String((resultado as Record<string, unknown>).message || "")) ||
             "Não foi possível iniciar o pagamento.",
         );
       }
 
-      const urlPagamento =
-        resultado?.init_point ||
-        resultado?.sandbox_init_point ||
-        resultado?.url ||
-        resultado?.checkoutUrl;
+      const urlPagamento = extrairUrlPagamento(resultado);
 
       if (!urlPagamento) {
         throw new Error(

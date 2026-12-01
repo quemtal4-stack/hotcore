@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
 
+const TITULO = "Criar nova senha";
+const SUBTITULO = "Digite sua nova senha nos campos abaixo para continuar.";
+
 export default function AtualizarSenhaPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,7 +23,6 @@ export default function AtualizarSenhaPage() {
     );
 
     async function validarSessaoRecuperacao() {
-      // O Supabase pode enviar o token na hash (#) ou na query string (?)
       const hash = window.location.hash.substring(1);
       const search = window.location.search.substring(1);
 
@@ -34,11 +36,20 @@ export default function AtualizarSenhaPage() {
       const type =
         hashParams.get("type") || searchParams.get("type");
 
-      // Se já houver uma sessão ativa de recuperação, podemos usar ela diretamente
+      // Tipo esperado para recuperação de senha
+      if (type && type !== "recovery") {
+        setError("Link de recuperação inválido.");
+        return;
+      }
+
       const {
         data: { session },
         error: sessionError,
       } = await supabase.auth.getSession();
+
+      if (sessionError) {
+        console.error("Erro ao obter sessão:", sessionError);
+      }
 
       if (session) {
         setAccessToken(session.access_token);
@@ -46,13 +57,11 @@ export default function AtualizarSenhaPage() {
         return;
       }
 
-      // Se não houver sessão, exige o token na URL
       if (!token) {
         setError("Link de recuperação inválido ou expirado.");
         return;
       }
 
-      // Tenta estabelecer a sessão a partir do token da URL
       const { error: setSessionError } = await supabase.auth.setSession({
         access_token: token,
         refresh_token: refresh || "",
@@ -95,7 +104,6 @@ export default function AtualizarSenhaPage() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
       );
 
-      // Se não houver sessão ativa, tenta estabelecer com o token salvo
       if (accessToken) {
         await supabase.auth.setSession({
           access_token: accessToken,
@@ -103,7 +111,6 @@ export default function AtualizarSenhaPage() {
         });
       }
 
-      // Atualiza a senha do usuário
       const { error: updateError } = await supabase.auth.updateUser({
         password,
       });
@@ -115,7 +122,6 @@ export default function AtualizarSenhaPage() {
 
       setSuccess(true);
 
-      // Encerra a sessão temporária de recuperação e redireciona para o login
       await supabase.auth.signOut();
 
       setTimeout(() => {
@@ -129,28 +135,38 @@ export default function AtualizarSenhaPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FFF8E7] p-4">
-      <div className="w-full max-w-md rounded-[2rem] bg-white p-8 shadow-xl">
-        <p className="text-center text-sm font-black uppercase tracking-[0.2em] text-red-700">
-          Redefinição de Senha
-        </p>
+    <main className="flex min-h-screen items-center justify-center bg-hotcore-light p-4">
+      <section className="w-full max-w-md rounded-hotcore-card bg-white p-8 shadow-soft ring-1 ring-hotcore-border">
+        <header className="text-center">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-hotcore-red">
+            Redefinição de Senha
+          </p>
 
-        <h1 className="mt-4 text-center text-3xl font-black text-gray-950">
-          Criar nova senha
-        </h1>
+          <h1 className="mt-4 text-3xl font-black text-hotcore-dark">
+            {TITULO}
+          </h1>
 
-        <p className="mt-3 text-center text-sm font-bold text-gray-600">
-          Digite sua nova senha nos campos abaixo.
-        </p>
+          <p className="mt-3 text-sm font-bold text-hotcore-gray">
+            {SUBTITULO}
+          </p>
+        </header>
 
         {error && (
-          <div className="mt-5 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-700">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mt-5 rounded-xl bg-red-50 p-4 text-sm font-bold text-hotcore-danger ring-1 ring-red-100"
+          >
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mt-5 rounded-xl bg-green-50 p-4 text-sm font-bold text-green-700">
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 rounded-xl bg-green-50 p-4 text-sm font-bold text-hotcore-success ring-1 ring-green-100"
+          >
             Senha atualizada com sucesso! Redirecionando para o login...
           </div>
         )}
@@ -160,47 +176,55 @@ export default function AtualizarSenhaPage() {
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-black text-gray-950"
+                className="block text-sm font-black text-hotcore-dark"
               >
                 Nova senha
               </label>
 
               <input
                 id="password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
+                autoComplete="new-password"
                 placeholder="Digite a nova senha"
-                className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-950 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
+                className="mt-2 w-full rounded-xl border border-hotcore-border px-4 py-3 text-hotcore-dark outline-none transition focus:border-hotcore-red focus:ring-2 focus:ring-hotcore-red/20"
               />
+
+              <p className="mt-2 text-xs font-semibold text-hotcore-gray">
+                Mínimo de 6 caracteres.
+              </p>
             </div>
 
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="block text-sm font-black text-gray-950"
+                className="block text-sm font-black text-hotcore-dark"
               >
                 Confirmar nova senha
               </label>
 
               <input
                 id="confirmPassword"
+                name="confirmPassword"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={6}
+                autoComplete="new-password"
                 placeholder="Confirme a nova senha"
-                className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-950 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-700/20"
+                className="mt-2 w-full rounded-xl border border-hotcore-border px-4 py-3 text-hotcore-dark outline-none transition focus:border-hotcore-red focus:ring-2 focus:ring-hotcore-red/20"
               />
             </div>
 
             <button
               type="submit"
-              disabled={loading || (!accessToken && !success)}
-              className="w-full rounded-xl bg-red-700 px-4 py-3 font-black text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={loading || !accessToken}
+              className="w-full rounded-hotcore-button bg-hotcore-red px-4 py-3 font-black text-white shadow-button transition hover:bg-hotcore-redDark disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Atualizando..." : "Atualizar senha"}
             </button>
@@ -210,12 +234,12 @@ export default function AtualizarSenhaPage() {
         <div className="mt-6 text-center">
           <Link
             href="/admin/login"
-            className="text-sm font-bold text-red-700 hover:text-red-900"
+            className="text-sm font-bold text-hotcore-red transition hover:text-hotcore-redDark hover:underline"
           >
             Voltar para o login
           </Link>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

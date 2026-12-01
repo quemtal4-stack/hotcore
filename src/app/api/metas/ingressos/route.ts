@@ -89,8 +89,7 @@ function ehPedidoDeRacao(pedido: PedidoMeta) {
   );
 }
 
-// Agora só considera ingresso quando o próprio produto for um ingresso.
-// Camisas de eventos (HEMOSE, City Quest, etc.) não entram mais aqui.
+// Considera apenas pedidos cujo produto seja efetivamente um ingresso.
 function ehPedidoDeIngresso(pedido: PedidoMeta) {
   const metadata = pedido.metadata || {};
 
@@ -142,64 +141,6 @@ function ehIngressoEternizado(pedido: PedidoMeta) {
       Boolean(metadata.nome_ingresso_eternizado) ||
       Boolean(metadata.nomeIngressoEternizado))
   );
-}
-
-function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return false;
-  }
-
-  const metadata = pedido.metadata || {};
-
-  const temKit =
-    contem(pedido.tipo, ["kit", "combo"]) ||
-    contem(pedido.categoria, ["kit", "combo"]) ||
-    contem(pedido.produto, ["kit", "combo"]) ||
-    contem(metadata.tipo, ["kit", "combo"]) ||
-    contem(metadata.categoria, ["kit", "combo"]) ||
-    contem(metadata.produto, ["kit", "combo"]) ||
-    contem(metadata.titulo, ["kit", "combo"]);
-
-  const temAlimento =
-    contem(pedido.tipo, ["alimento", "alimentacao", "alimentação", "cesta"]) ||
-    contem(pedido.categoria, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(pedido.produto, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.tipo, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.categoria, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.produto, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.titulo, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]);
-
-  return temKit && temAlimento;
 }
 
 function obterQuantidade(pedido: PedidoMeta) {
@@ -264,37 +205,6 @@ function obterKgAlimentosInformado(pedido: PedidoMeta) {
   );
 }
 
-function calcularKgMembro(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return 0;
-  }
-
-  const metadata = pedido.metadata || {};
-  const tipo = normalizarTexto(pedido.tipo || metadata.tipo);
-
-  if (tipo !== "clube_membro" && tipo !== "clube-membro") {
-    return 0;
-  }
-
-  const plano = normalizarTexto(
-    pedido.plano ||
-      metadata.plano ||
-      metadata.produto ||
-      metadata.titulo ||
-      metadata.nome,
-  );
-
-  if (plano.includes("guardiao")) {
-    return 3;
-  }
-
-  if (plano.includes("eternizado")) {
-    return 14;
-  }
-
-  return 1;
-}
-
 export async function GET() {
   try {
     const { data, error } = await supabaseAdmin
@@ -303,11 +213,11 @@ export async function GET() {
       .in("status", ["pago", "approved", "aprovado", "accredited"]);
 
     if (error) {
-      console.error("ERRO AO BUSCAR PEDIDOS PARA META DE IMPACTO:", error);
+      console.error("ERRO AO BUSCAR PEDIDOS PARA META DE INGRESSOS:", error);
 
       return NextResponse.json(
         {
-          error: "Erro ao buscar dados da meta de impacto.",
+          error: "Erro ao buscar dados da meta de ingressos.",
           detalhe: error.message,
         },
         { status: 500 },
@@ -318,17 +228,12 @@ export async function GET() {
       ehStatusPago(pedido.status),
     );
 
-    let ingressosVendidosBruto = 0;
     let ingressosComunsVendidosBruto = 0;
     let ingressosEternizadosVendidosBruto = 0;
 
-    let kgPorIngressosInformado = 0; // kg_alimentos explícito em pedidos de ingresso
-    let kgPorIngressosPadraoComuns = 0; // qtd comuns * 1 kg
-    let kgPorIngressosPadraoEternizados = 0; // qtd eternizados * 3 kg
-
-    let kgPorKits = 0;
-    let kgPorMembros = 0;
-    let kgOutros = 0;
+    let kgIngressosInformado = 0;
+    let kgIngressosPadraoComuns = 0;
+    let kgIngressosPadraoEternizados = 0;
 
     for (const pedido of pedidos) {
       if (ehPedidoDeRacao(pedido)) {
@@ -342,17 +247,14 @@ export async function GET() {
         const eternizado = ehIngressoEternizado(pedido);
 
         if (eternizado) {
-          const qtdEternizados = quantidade || 1;
+          const qtdEternizados = Math.max(1, quantidade || 1);
 
-          ingressosVendidosBruto += qtdEternizados;
           ingressosEternizadosVendidosBruto += qtdEternizados;
 
-          // Se o pedido trouxer kg_alimentos explicitamente, usa ele.
-          // Senão aplica a regra padrão: 3 kg por ingresso eternizado.
           if (kgInformado > 0) {
-            kgPorIngressosInformado += kgInformado;
+            kgIngressosInformado += kgInformado;
           } else {
-            kgPorIngressosPadraoEternizados += qtdEternizados * 3;
+            kgIngressosPadraoEternizados += qtdEternizados * 3;
           }
 
           continue;
@@ -360,15 +262,12 @@ export async function GET() {
 
         const qtdComuns = obterQuantidadeIngressosComuns(pedido) || quantidade;
 
-        ingressosVendidosBruto += qtdComuns;
         ingressosComunsVendidosBruto += qtdComuns;
 
-        // Se o pedido trouxer kg_alimentos explicitamente, usa ele.
-        // Senão aplica a regra padrão: 1 kg por ingresso comum.
         if (kgInformado > 0) {
-          kgPorIngressosInformado += kgInformado;
+          kgIngressosInformado += kgInformado;
         } else {
-          kgPorIngressosPadraoComuns += qtdComuns;
+          kgIngressosPadraoComuns += qtdComuns;
         }
 
         continue;
@@ -377,33 +276,15 @@ export async function GET() {
       const ingressosSimbolicos = obterIngressosSimbolicos(pedido);
 
       if (ingressosSimbolicos > 0) {
-        ingressosVendidosBruto += ingressosSimbolicos;
         ingressosComunsVendidosBruto += ingressosSimbolicos;
 
         if (kgInformado > 0) {
-          kgPorIngressosInformado += kgInformado;
+          kgIngressosInformado += kgInformado;
         } else {
-          kgPorIngressosPadraoComuns += ingressosSimbolicos;
+          kgIngressosPadraoComuns += ingressosSimbolicos;
         }
 
         continue;
-      }
-
-      const kgMembro = calcularKgMembro(pedido);
-
-      if (kgMembro > 0) {
-        kgPorMembros += Math.max(kgMembro, kgInformado);
-        continue;
-      }
-
-      if (ehPedidoDeKitAlimentacao(pedido)) {
-        kgPorKits += kgInformado || quantidade;
-        continue;
-      }
-
-      // Camisas de evento e demais produtos caem aqui.
-      if (kgInformado > 0) {
-        kgOutros += kgInformado;
       }
     }
 
@@ -419,6 +300,9 @@ export async function GET() {
 
     const ingressosVendidosContabilizados =
       ingressosComunsContabilizados + ingressosEternizadosContabilizados;
+
+    const ingressosVendidosBruto =
+      ingressosComunsVendidosBruto + ingressosEternizadosVendidosBruto;
 
     const ingressosComunsExcedentes = Math.max(
       ingressosComunsVendidosBruto - META_INGRESSOS_COMUNS,
@@ -436,14 +320,13 @@ export async function GET() {
     );
 
     // Kg de ingressos: respeita o kg_alimentos informado e aplica os padrões
-    // apenas sobre os ingressos contabilizados dentro da meta.
+    // apenas quando o kg não foi informado explicitamente.
     const kgPorIngressos =
-      kgPorIngressosInformado +
-      ingressosComunsContabilizados +
-      ingressosEternizadosContabilizados * 3;
+      kgIngressosInformado +
+      kgIngressosPadraoComuns +
+      kgIngressosPadraoEternizados;
 
-    const kgAlimentos = kgPorIngressos + kgPorKits + kgPorMembros + kgOutros;
-    const toneladasAlimentos = kgAlimentos / 1000;
+    const toneladasAlimentos = kgPorIngressos / 1000;
 
     const percentualIngressos = Math.min(
       (ingressosVendidosContabilizados / META_INGRESSOS) * 100,
@@ -451,7 +334,7 @@ export async function GET() {
     );
 
     const percentualAlimentos = Math.min(
-      (kgAlimentos / META_ALIMENTOS_KG) * 100,
+      (kgPorIngressos / META_ALIMENTOS_KG) * 100,
       100,
     );
 
@@ -516,20 +399,19 @@ export async function GET() {
       },
 
       alimentos: {
-        kg: kgAlimentos,
+        kg: kgPorIngressos,
         toneladas: Number(toneladasAlimentos.toFixed(3)),
-        restantes_kg: Math.max(META_ALIMENTOS_KG - kgAlimentos, 0),
+        restantes_kg: Math.max(META_ALIMENTOS_KG - kgPorIngressos, 0),
         restantes_toneladas: Number(
-          (Math.max(META_ALIMENTOS_KG - kgAlimentos, 0) / 1000).toFixed(3),
+          (Math.max(META_ALIMENTOS_KG - kgPorIngressos, 0) / 1000).toFixed(3),
         ),
         percentual: Number(percentualAlimentos.toFixed(2)),
       },
 
-      fontes: {
-        ingressos_kg: kgPorIngressos,
-        kits_kg: kgPorKits,
-        membros_kg: kgPorMembros,
-        outros_kg: kgOutros,
+      fontes_kg: {
+        ingressos_informado: kgIngressosInformado,
+        ingressos_padrao_comuns: kgIngressosPadraoComuns,
+        ingressos_padrao_eternizados: kgIngressosPadraoEternizados,
       },
 
       regra: {
@@ -537,24 +419,18 @@ export async function GET() {
           "Cada ingresso comum pago conta 1 ingresso e 1 kg de alimento.",
         ingressos_eternizados:
           "Cada ingresso Eternizados pago conta 1 ingresso e 3 kg de alimento.",
-        ingressos_historicos:
-          "Ingressos históricos da Loja Solidária contam quando o pedido estiver com status pago.",
         camisas_evento:
           "Camisas de evento NÃO contam como ingressos. Entram no termômetro de alimentos apenas se tiverem kg_alimentos informado.",
-        kits_alimentacao:
-          "Kits de alimentação contam somente em alimentos, não em ingressos.",
-        kits_racao:
-          "Kits de ração não entram neste termômetro; entram apenas no termômetro de ração.",
-        nao_membro:
-          "O valor de R$ 85,00 para não membro não altera a regra do termômetro; o que conta é quantidade e kg_alimentos.",
+        kg_informado:
+          "Quando o pedido informa kg_alimentos explicitamente, esse valor é usado no lugar da regra padrão (evita dupla contagem).",
       },
     });
   } catch (error) {
-    console.error("ERRO GERAL NA META DE IMPACTO:", error);
+    console.error("ERRO GERAL NA META DE INGRESSOS:", error);
 
     return NextResponse.json(
       {
-        error: "Erro interno ao calcular meta de impacto.",
+        error: "Erro interno ao calcular meta de ingressos.",
       },
       { status: 500 },
     );

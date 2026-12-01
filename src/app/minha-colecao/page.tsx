@@ -63,6 +63,47 @@ function carregarPedidosLocal() {
   }
 }
 
+function MiniIngresso({
+  pedido,
+  numero,
+}: {
+  pedido: PedidoColecao;
+  numero: number;
+}) {
+  const ehEternizado =
+    pedido.sextoIngresso && numero === pedido.quantidadeTotal;
+
+  return (
+    <div
+      className={`rounded-2xl p-3 text-center shadow-sm transition ${
+        ehEternizado
+          ? "bg-yellow-100 ring-2 ring-yellow-400"
+          : "bg-white ring-1 ring-black/5"
+      }`}
+    >
+      <div className="text-3xl">{ehEternizado ? "✨" : "🎟️"}</div>
+
+      <p className="mt-2 truncate text-[11px] font-black text-black/80">
+        {pedido.produto}
+      </p>
+
+      <p className="mt-1 text-[10px] font-bold text-black/50">
+        {String(numero).padStart(2, "0")} /{" "}
+        {String(pedido.quantidadeTotal).padStart(2, "0")}
+      </p>
+
+      {ehEternizado && pedido.nomeIngressoEternizado && (
+        <p
+          className="mt-1 truncate text-[10px] font-black text-yellow-700"
+          title={pedido.nomeIngressoEternizado}
+        >
+          {pedido.nomeIngressoEternizado}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function MinhaColecaoPage() {
   const [cpfBusca, setCpfBusca] = useState("");
   const [buscou, setBuscou] = useState(false);
@@ -294,7 +335,7 @@ export default function MinhaColecaoPage() {
             )}
 
             {pedidosFiltrados.length > 0 && (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                 {pedidosFiltrados.map((pedido) => (
                   <article
                     key={pedido.id}
@@ -304,44 +345,49 @@ export default function MinhaColecaoPage() {
                     <div className="absolute bottom-[-50px] right-[-50px] h-36 w-36 rounded-full bg-[#E11D2E]/20 blur-2xl" />
 
                     <div className="relative z-10">
-                      <span
-                        className={`inline-flex rounded-full px-4 py-2 text-xs font-black uppercase tracking-wide ${
-                          pedido.status === "aprovado"
-                            ? "bg-green-600 text-white"
-                            : "bg-yellow-400 text-black"
-                        }`}
-                      >
-                        {pedido.status === "aprovado"
-                          ? "Aprovado"
-                          : "Aguardando pagamento"}
-                      </span>
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className={`inline-flex rounded-full px-4 py-2 text-xs font-black uppercase tracking-wide ${
+                            pedido.status === "aprovado"
+                              ? "bg-green-600 text-white"
+                              : "bg-yellow-400 text-black"
+                          }`}
+                        >
+                          {pedido.status === "aprovado"
+                            ? "Aprovado"
+                            : "Aguardando pagamento"}
+                        </span>
+                      </div>
 
-                      <div className="mt-6 rounded-[1.5rem] border border-black/10 bg-white p-6 text-center shadow-inner">
-                        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF1B8] text-5xl shadow-lg">
-                          🎟️
-                        </div>
-
-                        <h3 className="mt-5 text-2xl font-black">
+                      <div className="mt-5 rounded-[1.5rem] border border-black/10 bg-white p-5 text-center shadow-inner">
+                        <h3 className="text-xl font-black text-[#E11D2E]">
                           {pedido.produto}
                         </h3>
 
-                        <p className="mt-2 text-sm font-bold text-black/60">
-                          CPF: {pedido.cpf}
+                        <p className="mt-1 text-xs font-bold text-black/50">
+                          Pedido {pedido.id.slice(0, 8)}
                         </p>
-
-                        {pedido.nomeIngressoEternizado && (
-                          <div className="mt-4 rounded-2xl bg-[#FFF1B8] p-4">
-                            <p className="text-xs font-black uppercase tracking-wide text-[#E11D2E]">
-                              Nome eternizado
-                            </p>
-                            <p className="mt-1 text-lg font-black">
-                              {pedido.nomeIngressoEternizado}
-                            </p>
-                          </div>
-                        )}
                       </div>
 
-                      <div className="mt-5 space-y-3 text-sm font-bold text-black/75">
+                      <div className="mt-5">
+                        <p className="mb-2 text-xs font-black uppercase tracking-wide text-black/60">
+                          Ingressos deste pedido
+                        </p>
+
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {Array.from({
+                            length: Math.max(pedido.quantidadeTotal || 0, 0),
+                          }).map((_, index) => (
+                            <MiniIngresso
+                              key={`${pedido.id}-${index}`}
+                              pedido={pedido}
+                              numero={index + 1}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-5 space-y-2 text-sm font-bold text-black/75">
                         <div className="flex justify-between gap-4">
                           <span>Quantidade total</span>
                           <strong>{pedido.quantidadeTotal}</strong>
@@ -354,7 +400,9 @@ export default function MinhaColecaoPage() {
 
                         <div className="flex justify-between gap-4">
                           <span>Ingresso especial</span>
-                          <strong>{pedido.sextoIngresso ? "Sim" : "Não"}</strong>
+                          <strong>
+                            {pedido.sextoIngresso ? "Sim" : "Não"}
+                          </strong>
                         </div>
 
                         <div className="flex justify-between gap-4">

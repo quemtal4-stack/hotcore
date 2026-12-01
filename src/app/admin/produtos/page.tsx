@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import AdminHeader from "../_components/AdminHeader";
 import { verificarAdmin } from "@/app/admin/lib/auth";
 
@@ -68,7 +70,7 @@ const produtos = [
 ];
 
 export default async function AdminProdutosPage() {
-  await verificarAdmin("/admin/produtos");
+  const usuario = await verificarAdmin("/admin/produtos");
 
   return (
     <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
@@ -76,6 +78,7 @@ export default async function AdminProdutosPage() {
         <AdminHeader
           titulo="Produtos"
           descricao="Gerencie produtos da loja, livros, ingressos, kits solidários, clube de membros, projeto ração e programa de parceiros."
+          usuario={usuario}
         />
 
         <section className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">

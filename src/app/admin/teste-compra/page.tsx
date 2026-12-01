@@ -1,11 +1,14 @@
+export const dynamic = "force-dynamic";
+
 import Image from "next/image";
 import Link from "next/link";
+import AdminHeader from "@/app/admin/_components/AdminHeader";
 import { produtos } from "@/data/produtos";
 import { gerarUrlCheckout } from "@/lib/checkout";
 import { verificarAdmin } from "@/app/admin/lib/auth";
 
 export default async function TestesCompraAdminPage() {
-  await verificarAdmin("/admin/teste-compra");
+  const usuario = await verificarAdmin("/admin/teste-compra");
 
   const produtosTesteAdmin = produtos.map((produto) => ({
     ...produto,
@@ -16,29 +19,22 @@ export default async function TestesCompraAdminPage() {
   return (
     <main className="min-h-screen bg-zinc-950 px-6 py-10 text-white">
       <section className="mx-auto max-w-6xl">
-        <div className="mb-8 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5">
-          <h1 className="mb-3 text-3xl font-bold text-yellow-400">
-            Modo Teste/Admin de Compras
-          </h1>
+        <AdminHeader
+          titulo="Teste de Compra"
+          descricao="Área exclusiva para testar compras no site. Todos os produtos nesta tela estão com valor de teste de R$ 1,00."
+          usuario={usuario}
+        />
 
+        <div className="mb-8 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5">
           <p className="text-zinc-300">
-            Área exclusiva para testar compras no site. Todos os produtos nesta
-            tela estão com valor de teste de <strong>R$ 1,00</strong>.
+            Todos os produtos abaixo estão com valor de teste de{" "}
+            <strong>R$ 1,00</strong>.
           </p>
 
           <p className="mt-2 text-sm text-zinc-400">
             Essa alteração vale somente para esta página administrativa e não
             altera os valores reais exibidos no site.
           </p>
-
-          <div className="mt-5">
-            <Link
-              href="/"
-              className="inline-flex rounded-xl bg-white px-4 py-3 text-sm font-bold text-black transition hover:bg-zinc-200"
-            >
-              Voltar para o site
-            </Link>
-          </div>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">

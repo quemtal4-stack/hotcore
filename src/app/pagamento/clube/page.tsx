@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 type DadosClube = {
@@ -129,7 +130,8 @@ function obterPlanoClube(dadosClube: DadosClube | null): PlanoClube {
     );
   });
 
-  if (planoPorTexto) {
+  // Se achou por texto, valida se o valor bate (evita plano Fundador com total R$ 19,90)
+  if (planoPorTexto && valoresProximos(planoPorTexto.valor, Number(dadosClube.total))) {
     return planoPorTexto;
   }
 
@@ -175,7 +177,23 @@ function mascararTelefone(telefone: string) {
   return telefone;
 }
 
+function emailValido(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function cpfValido(cpf: string) {
+  return cpf.replace(/\D/g, "").length === 11;
+}
+
+function telefoneValido(telefone: string) {
+  const apenasNumeros = telefone.replace(/\D/g, "");
+  return apenasNumeros.length >= 10 && apenasNumeros.length <= 11;
+}
+
+const STORAGE_KEY = "hotdogueres_clube_cadastro";
+
 export default function PagamentoClubePage() {
+  const router = useRouter();
   const [dadosClube, setDadosClube] = useState<DadosClube | null>(null);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -183,7 +201,7 @@ export default function PagamentoClubePage() {
 
   useEffect(() => {
     try {
-      const dadosSalvos = sessionStorage.getItem("hotdogueres_clube_cadastro");
+      const dadosSalvos = sessionStorage.getItem(STORAGE_KEY);
 
       if (!dadosSalvos) {
         setErro(
@@ -196,10 +214,10 @@ export default function PagamentoClubePage() {
       const dados = JSON.parse(dadosSalvos) as DadosClube;
 
       if (
-        !dados.nome ||
-        !dados.email ||
-        !dados.telefone ||
-        !dados.cpf ||
+        !dados.nome?.trim() ||
+        !dados.email?.trim() ||
+        !dados.telefone?.trim() ||
+        !dados.cpf?.trim() ||
         !Number.isFinite(Number(dados.total))
       ) {
         setErro(
@@ -209,9 +227,11 @@ export default function PagamentoClubePage() {
         return;
       }
 
+      const totalNumerico = Number(dados.total);
+
       setDadosClube({
         ...dados,
-        total: Number(dados.total),
+        total: totalNumerico,
       });
     } catch (error) {
       console.error("Erro ao carregar dados do clube:", error);
@@ -225,21 +245,52 @@ export default function PagamentoClubePage() {
     return obterPlanoClube(dadosClube);
   }, [dadosClube]);
 
+  // Sempre cobra o valor oficial do plano identificado, nunca um total divergente
+  const totalCobranca = useMemo(() => {
+    return planoSelecionado.valor;
+  }, [planoSelecionado]);
+
   const nomeProduto = useMemo(() => {
     return `Clube Hot Dogueres - ${planoSelecionado.nome}`;
   }, [planoSelecionado]);
 
   function voltarParaCadastroClube() {
-    window.location.href = "/clube-de-membros";
+    router.push("/clube-de-membros");
+  }
+
+  function validarDados(): string | null {
+    if (!dadosClube) {
+      return "Dados do cadastro do clube não encontrados.";
+    }
+
+    if (!dadosClube.nome.trim()) {
+      return "Informe o nome completo.";
+    }
+
+    if (!emailValido(dadosClube.email)) {
+      return "Informe um e-mail válido.";
+    }
+
+    if (!telefoneValido(dadosClube.telefone)) {
+      return "Informe um telefone válido com DDD.";
+    }
+
+    if (!cpfValido(dadosClube.cpf)) {
+      return "Informe um CPF válido com 11 dígitos.";
+    }
+
+    return null;
   }
 
   async function finalizarPagamentoClube() {
-    if (!dadosClube) {
-      setErro("Dados do cadastro do clube não encontrados.");
+    const mensagemValidacao = validarDados();
+
+    if (mensagemValidacao) {
+      setErro(mensagemValidacao);
       return;
     }
 
-    if (dadosClube.total <= 0) {
+    if (totalCobranca <= 0) {
       setErro("O valor da assinatura está inválido.");
       return;
     }
@@ -255,21 +306,21 @@ export default function PagamentoClubePage() {
         },
         body: JSON.stringify({
           title: `Hot Dogueres - ${planoSelecionado.nome}`,
-          price: dadosClube.total,
+          price: totalCobranca,
           quantidade: 1,
 
-          nome: dadosClube.nome,
-          nomeComprador: dadosClube.nome,
+          nome: dadosClube!.nome,
+          nomeComprador: dadosClube!.nome,
 
-          email: dadosClube.email,
-          emailComprador: dadosClube.email,
+          email: dadosClube!.email,
+          emailComprador: dadosClube!.email,
 
-          telefone: dadosClube.telefone,
-          whatsapp: dadosClube.telefone,
-          telefoneComprador: dadosClube.telefone,
+          telefone: dadosClube!.telefone,
+          whatsapp: dadosClube!.telefone,
+          telefoneComprador: dadosClube!.telefone,
 
-          cpf: dadosClube.cpf,
-          cpfComprador: dadosClube.cpf,
+          cpf: dadosClube!.cpf,
+          cpfComprador: dadosClube!.cpf,
 
           tipo: "clube-membros",
           produto: "clube-membros",
@@ -309,7 +360,7 @@ export default function PagamentoClubePage() {
       window.location.href = checkoutUrl;
     } catch (error) {
       console.error("Erro ao conectar com Mercado Pago:", error);
-      setErro("Erro ao conectar com o Mercado Pago.");
+      setErro("Erro ao conectar com o Mercado Pago. Tente novamente.");
       setCarregando(false);
     }
   }
@@ -514,7 +565,7 @@ export default function PagamentoClubePage() {
                         <span className="text-lg font-black">Total</span>
 
                         <strong className="text-2xl font-black text-yellow-300">
-                          {formatarMoeda(dadosClube.total)}
+                          {formatarMoeda(totalCobranca)}
                         </strong>
                       </div>
                     </div>

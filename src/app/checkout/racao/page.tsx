@@ -14,6 +14,31 @@ type PageProps = {
   }>;
 };
 
+function extrairLinkPagamento(resposta: unknown): string {
+  if (typeof resposta === "string" && resposta.trim().length > 0) {
+    return resposta;
+  }
+
+  if (typeof resposta === "object" && resposta !== null) {
+    const obj = resposta as Record<string, unknown>;
+
+    const candidatos = [
+      obj.init_point,
+      obj.sandbox_init_point,
+      obj.url,
+      obj.checkoutUrl,
+    ];
+
+    for (const candidato of candidatos) {
+      if (typeof candidato === "string" && candidato.trim().length > 0) {
+        return candidato;
+      }
+    }
+  }
+
+  return "";
+}
+
 export default async function CheckoutRacaoPage({ searchParams }: PageProps) {
   const params = await searchParams;
 
@@ -52,10 +77,16 @@ export default async function CheckoutRacaoPage({ searchParams }: PageProps) {
     kg: kit.kg,
   };
 
-  const linkPagamento = await criarPreferenciaMercadoPago({
+  const resposta = await criarPreferenciaMercadoPago({
     kit: kitPagamento,
     quantidade,
   });
+
+  const linkPagamento = extrairLinkPagamento(resposta);
+
+  if (!linkPagamento) {
+    redirect("/?erro=link-pagamento-nao-gerado#kits-racao");
+  }
 
   redirect(linkPagamento);
 }

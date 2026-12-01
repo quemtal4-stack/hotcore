@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 const WHATSAPP = "5579981314109";
@@ -11,10 +11,6 @@ type ContextoPagamento = {
   tituloOrigem: string;
   hrefRetorno: string;
   textoRetorno: string;
-};
-
-type ParametrosBusca = {
-  get: (name: string) => string | null;
 };
 
 function linkWhatsapp(texto: string) {
@@ -104,7 +100,7 @@ function obterMensagemStatus(status?: string | null) {
   };
 }
 
-function obterContextoPagamento(params: ParametrosBusca): ContextoPagamento {
+function obterContextoPagamento(params: URLSearchParams): ContextoPagamento {
   const tipo = normalizarTexto(params.get("tipo"));
   const produto = normalizarTexto(params.get("produto"));
   const origem = normalizarTexto(params.get("origem"));
@@ -150,6 +146,7 @@ function obterContextoPagamento(params: ParametrosBusca): ContextoPagamento {
 function PagamentoPendenteConteudo() {
   const searchParams = useSearchParams();
   const [copiado, setCopiado] = useState(false);
+  const [erroCopia, setErroCopia] = useState(false);
 
   const contextoPagamento = useMemo(() => {
     return obterContextoPagamento(searchParams);
@@ -171,6 +168,8 @@ function PagamentoPendenteConteudo() {
 
   const statusInfo = obterMensagemStatus(status);
 
+  const statusExibicao = status || "Pendente";
+
   const dadosTentativa = useMemo(
     () => [
       {
@@ -179,7 +178,7 @@ function PagamentoPendenteConteudo() {
       },
       {
         label: "Status",
-        value: status || "Pendente",
+        value: statusExibicao,
       },
       {
         label: "Pagamento",
@@ -200,7 +199,7 @@ function PagamentoPendenteConteudo() {
     ],
     [
       contextoPagamento.tituloOrigem,
-      status,
+      statusExibicao,
       paymentId,
       preferenceId,
       merchantOrderId,
@@ -212,7 +211,7 @@ function PagamentoPendenteConteudo() {
     "Olá! Meu pagamento na Hot Dogueres está pendente ou aguardando confirmação.",
     "",
     `Origem: ${contextoPagamento.tituloOrigem}`,
-    `Status: ${status || "Pendente"}`,
+    `Status: ${statusExibicao}`,
     paymentId ? `Pagamento: ${paymentId}` : "",
     preferenceId ? `Preferência: ${preferenceId}` : "",
     merchantOrderId ? `Pedido Mercado Pago: ${merchantOrderId}` : "",
@@ -221,6 +220,21 @@ function PagamentoPendenteConteudo() {
     .filter(Boolean)
     .join("\n");
 
+  useEffect(() => {
+    if (!copiado && !erroCopia) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setCopiado(false);
+      setErroCopia(false);
+    }, 2500);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [copiado, erroCopia]);
+
   async function copiarDadosTentativa() {
     const texto = dadosTentativa
       .filter((item) => item.value)
@@ -228,18 +242,17 @@ function PagamentoPendenteConteudo() {
       .join("\n");
 
     if (!texto || !navigator.clipboard) {
+      setErroCopia(true);
       return;
     }
 
     try {
       await navigator.clipboard.writeText(texto);
       setCopiado(true);
-
-      window.setTimeout(() => {
-        setCopiado(false);
-      }, 2500);
+      setErroCopia(false);
     } catch {
       setCopiado(false);
+      setErroCopia(true);
     }
   }
 
@@ -259,7 +272,10 @@ function PagamentoPendenteConteudo() {
 
           <div className="mt-8 overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-1 ring-yellow-200">
             <div className="bg-gradient-to-br from-yellow-400 via-orange-400 to-red-500 px-6 py-10 text-center text-white md:px-10">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-xl">
+              <div
+                className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-xl"
+                aria-hidden="true"
+              >
                 ⏳
               </div>
 
@@ -301,9 +317,14 @@ function PagamentoPendenteConteudo() {
                   <button
                     type="button"
                     onClick={copiarDadosTentativa}
+                    aria-live="polite"
                     className="rounded-full bg-gray-950 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-md transition hover:bg-gray-800"
                   >
-                    {copiado ? "Dados copiados" : "Copiar dados"}
+                    {erroCopia
+                      ? "Não foi possível copiar"
+                      : copiado
+                        ? "Dados copiados"
+                        : "Copiar dados"}
                   </button>
                 </div>
 

@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -36,6 +38,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Apoiador",
       href: "/clube/cadastro?plano=apoiador",
+      label: "Escolher o plano Apoiador do Clube Hot Dogueres",
     },
     {
       nome: "Lenda Solidária",
@@ -60,6 +63,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Lenda Solidária",
       href: "/clube/cadastro?plano=lendario",
+      label: "Escolher o plano Lenda Solidária do Clube Hot Dogueres",
     },
     {
       nome: "Fundador",
@@ -86,6 +90,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Fundador",
       href: "/clube/cadastro?plano=fundador",
+      label: "Escolher o plano Fundador do Clube Hot Dogueres",
     },
     {
       nome: "Colecionador",
@@ -114,6 +119,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Colecionador",
       href: "/clube/cadastro?plano=colecionador",
+      label: "Escolher o plano Colecionador do Clube Hot Dogueres",
     },
     {
       nome: "Guardião",
@@ -141,6 +147,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Guardião",
       href: "/clube/cadastro?plano=guardiao",
+      label: "Escolher o plano Guardião do Clube Hot Dogueres",
     },
     {
       nome: "Eternizado",
@@ -169,6 +176,7 @@ export default function ClubeDeMembrosPage() {
       ],
       botao: "Quero ser Eternizado",
       href: "/clube/cadastro?plano=eternizado",
+      label: "Escolher o plano Eternizado do Clube Hot Dogueres",
     },
   ];
 
@@ -412,10 +420,11 @@ export default function ClubeDeMembrosPage() {
           <div className="relative mx-auto max-w-[1500px]">
             <div className="relative mt-10 min-h-[1000px] md:min-h-[940px] lg:min-h-[850px]">
               <div className="pointer-events-auto absolute left-[-70px] top-[500px] z-10 hidden sm:block sm:left-[-50px] sm:top-[440px] md:left-[-20px] md:top-[360px] lg:left-[-60px] lg:top-[170px] xl:left-[-80px]">
-                <button
-                  type="button"
-                  aria-label="Ampliar herói Hot Dogueres"
+                <div
+                  role="img"
+                  aria-label="Herói aventureiro da Hot Dogueres"
                   className="group relative cursor-pointer rounded-[2rem] outline-none transition duration-300 hover:scale-110 focus:scale-110 active:scale-110"
+                  tabIndex={0}
                 >
                   <div className="absolute inset-x-8 bottom-6 h-16 rounded-full bg-black/40 blur-xl transition group-hover:bg-black/50" />
 
@@ -432,14 +441,15 @@ export default function ClubeDeMembrosPage() {
                   <span className="absolute -bottom-4 left-1/2 z-20 w-max -translate-x-1/2 rounded-full bg-[#FFF1B8] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#000000] shadow-lg opacity-0 transition group-hover:opacity-100 group-focus:opacity-100">
                     Guardião do sabor
                   </span>
-                </button>
+                </div>
               </div>
 
               <div className="pointer-events-auto absolute right-[-120px] top-[560px] z-10 hidden sm:block sm:right-[-140px] sm:top-[470px] md:right-[-150px] md:top-[380px] lg:right-[-250px] lg:top-[150px] xl:right-[-330px] xl:top-[150px] 2xl:right-[-390px]">
-                <button
-                  type="button"
-                  aria-label="Ampliar vilão robô Hot Dogueres"
+                <div
+                  role="img"
+                  aria-label="Vilão robótico da Hot Dogueres"
                   className="group relative cursor-pointer rounded-[2rem] outline-none transition duration-300 hover:scale-110 focus:scale-110 active:scale-110"
+                  tabIndex={0}
                 >
                   <div className="absolute inset-x-6 bottom-6 h-24 rounded-full bg-black/75 blur-2xl transition group-hover:bg-black/85" />
 
@@ -458,7 +468,7 @@ export default function ClubeDeMembrosPage() {
                   <span className="absolute -bottom-4 left-1/2 z-20 w-max -translate-x-1/2 rounded-full bg-[#11142E] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#FFE99A] shadow-lg opacity-0 transition group-hover:opacity-100 group-focus:opacity-100">
                     Parece invencível, mas esconde solidão
                   </span>
-                </button>
+                </div>
               </div>
 
               <div className="relative z-20 mx-auto max-w-2xl pt-4 text-center lg:pt-8">
@@ -565,10 +575,6 @@ export default function ClubeDeMembrosPage() {
                     </a>
                   </div>
                 </div>
-
-                <p className="mx-auto mt-5 max-w-2xl text-sm font-bold text-white/90">
-                  Toque nos personagens para ampliar.
-                </p>
               </div>
             </div>
           </div>
@@ -779,6 +785,7 @@ export default function ClubeDeMembrosPage() {
 
                   <Link
                     href={plano.href}
+                    aria-label={plano.label}
                     className={`mt-8 rounded-full px-6 py-3 text-center text-sm font-black uppercase tracking-wide shadow-lg transition hover:scale-105 ${
                       plano.destaque
                         ? "bg-[#FFE99A] text-[#000000] hover:bg-[#FFE27A]"

@@ -1,6 +1,8 @@
 import { verificarAdmin } from "../lib/auth";
 import { AdminHeader } from "../_components/AdminHeader";
 
+export const dynamic = "force-dynamic";
+
 const proximasLives = [
   {
     titulo: "Live de lançamento do Ecossistema",

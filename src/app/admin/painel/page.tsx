@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+export const dynamic = "force-dynamic";
+
 import Link from "next/link";
 import AdminHeader from "../_components/AdminHeader";
 import { verificarAdmin } from "../lib/auth";

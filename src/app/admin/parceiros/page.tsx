@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import AdminHeader from "../_components/AdminHeader";
 import { verificarAdmin } from "@/app/admin/lib/auth";
 
@@ -222,7 +224,7 @@ const documentos = [
 ];
 
 export default async function AdminParceirosPage() {
-  await verificarAdmin("/admin/parceiros");
+  const usuario = await verificarAdmin("/admin/parceiros");
 
   return (
     <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
@@ -230,6 +232,7 @@ export default async function AdminParceirosPage() {
         <AdminHeader
           titulo="Parceiros Empresariais"
           descricao="Gerencie o Programa de Parcerias Hot Dogueres 2027, planos anuais, patrocínios por evento, permutas, contratos, notas fiscais e programa de pontos."
+          usuario={usuario}
         />
 
         <section className="grid gap-6 md:grid-cols-4">

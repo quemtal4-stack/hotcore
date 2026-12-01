@@ -1,7 +1,6 @@
 import Link from "next/link";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
-
 type ItemCalendario = {
   mes: string;
   acao: string;
@@ -609,326 +608,358 @@ const RESUMO_ANUAL = [
   },
 ];
 
+function CheckIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-current text-xs text-white"
+    >
+      ✓
+    </span>
+  );
+}
+
+function SecaoResumo() {
+  return (
+    <section id="resumo-anual" className="scroll-mt-28 px-4 pb-10">
+      <div className="mx-auto max-w-7xl rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
+        <div className="text-center">
+          <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+            Visão geral
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+            Resumo previsto do calendário 2027
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
+            As datas finais ainda dependerão de autorizações, parceiros,
+            estrutura, patrocínios e confirmação dos locais. Esta é uma
+            previsão estratégica para organização anual do ecossistema.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {RESUMO_ANUAL.map((item) => (
+            <article
+              key={item.mes}
+              className="rounded-[1.5rem] bg-gray-50 p-5 shadow-sm ring-1 ring-gray-100"
+            >
+              <p className="text-xs font-black uppercase tracking-wide text-red-600">
+                {item.mes}
+              </p>
+
+              <p className="mt-2 text-lg font-black leading-tight text-gray-950">
+                {item.evento}
+              </p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EventoCard({ evento }: { evento: EventoCalendario }) {
+  return (
+    <article
+      key={evento.numero}
+      className="overflow-hidden rounded-[2.2rem] bg-white shadow-xl ring-1 ring-gray-100"
+    >
+      <div className="grid gap-0 lg:grid-cols-[0.75fr_1.25fr]">
+        <div className="flex flex-col justify-between bg-gray-950 p-6 text-white md:p-8">
+          <div>
+            <p
+              className={`inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide ${evento.cor}`}
+            >
+              {evento.numero}
+            </p>
+
+            <h3 className="mt-5 text-3xl font-black leading-tight md:text-4xl">
+              {evento.nome}
+            </h3>
+
+            <p className="mt-3 text-lg font-black text-yellow-300">
+              {evento.subtitulo}
+            </p>
+
+            <dl className="mt-6 grid gap-3">
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
+                <dt className="text-[10px] font-black uppercase tracking-wide text-gray-400">
+                  Categoria
+                </dt>
+                <dd className="mt-1 text-sm font-black">
+                  {evento.categoria}
+                </dd>
+              </div>
+
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
+                <dt className="text-[10px] font-black uppercase tracking-wide text-gray-400">
+                  Quantidade
+                </dt>
+                <dd className="mt-1 text-sm font-black">
+                  {evento.quantidade}
+                </dd>
+              </div>
+
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
+                <dt className="text-[10px] font-black uppercase tracking-wide text-gray-400">
+                  Período previsto
+                </dt>
+                <dd className="mt-1 text-sm font-black">
+                  {evento.periodo}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <Link
+            href="/parceiros-empresas#fazer-parte"
+            className="mt-6 flex justify-center rounded-full bg-yellow-400 px-6 py-4 text-xs font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:bg-yellow-500"
+          >
+            Apoiar este projeto
+          </Link>
+        </div>
+
+        <div className="p-6 md:p-8">
+          <div className="rounded-[1.5rem] bg-red-50 p-5 ring-1 ring-red-100">
+            <p className="text-xs font-black uppercase tracking-wide text-red-600">
+              Objetivo
+            </p>
+
+            <p className="mt-2 text-base font-bold leading-relaxed text-gray-700">
+              {evento.objetivo}
+            </p>
+          </div>
+
+          <p className="mt-6 text-base font-bold leading-relaxed text-gray-700">
+            {evento.descricao}
+          </p>
+
+          <div className="mt-6 grid gap-5 xl:grid-cols-2">
+            <div className="rounded-[1.5rem] bg-gray-50 p-5 ring-1 ring-gray-100">
+              <p className="text-xs font-black uppercase tracking-wide text-gray-500">
+                Como funciona
+              </p>
+
+              <ul className="mt-4 space-y-3">
+                {evento.comoFunciona.map((item) => (
+                  <li
+                    key={item}
+                    className="flex gap-3 text-sm font-bold leading-relaxed text-gray-700"
+                  >
+                    <span className="text-red-600">
+                      <CheckIcon />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-[1.5rem] bg-green-50 p-5 ring-1 ring-green-100">
+              <p className="text-xs font-black uppercase tracking-wide text-green-700">
+                Impacto esperado
+              </p>
+
+              <ul className="mt-4 space-y-3">
+                {evento.impacto.map((item) => (
+                  <li
+                    key={item}
+                    className="flex gap-3 text-sm font-bold leading-relaxed text-gray-700"
+                  >
+                    <span className="text-green-600">
+                      <CheckIcon />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-[1.5rem] bg-yellow-50 p-5 ring-1 ring-yellow-200">
+            <p className="text-xs font-black uppercase tracking-wide text-yellow-700">
+              Calendário previsto
+            </p>
+
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {evento.calendario.map((item) => (
+                <div
+                  key={`${evento.numero}-${item.mes}`}
+                  className="rounded-2xl bg-white p-4 shadow-sm"
+                >
+                  <p className="text-xs font-black uppercase tracking-wide text-red-600">
+                    {item.mes}
+                  </p>
+
+                  <p className="mt-1 text-sm font-bold leading-relaxed text-gray-700">
+                    {item.acao}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function SecaoEventos() {
+  return (
+    <section id="eventos" className="scroll-mt-28 px-4 pb-12">
+      <div className="mx-auto max-w-7xl">
+        <div className="text-center">
+          <p className="inline-flex rounded-full bg-gray-950 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+            Projetos e eventos
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+            Conheça cada ação do calendário
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
+            Cada evento foi pensado para gerar impacto real, envolver pessoas,
+            atrair empresas parceiras e transformar gastronomia em movimento
+            social.
+          </p>
+        </div>
+
+        <div className="mt-10 space-y-8">
+          {EVENTOS_2027.map((evento) => (
+            <EventoCard key={evento.numero} evento={evento} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Calendario2027Page() {
   return (
-    <main>
+    <>
       <SetasNavegacao
         anterior="/cadastro-parceiro"
+        proxima="/parceiros-empresas"
         labelAnterior="Voltar para cadastro de parceiro"
+        labelProxima="Ir para parceiros empresas"
       />
 
-      <section className="relative overflow-hidden px-4 pb-10 pt-24 md:pt-28">
-        <div className="absolute left-[-180px] top-[-180px] h-[360px] w-[360px] rounded-full bg-red-200/50 blur-3xl" />
-        <div className="absolute bottom-[-220px] right-[-160px] h-[440px] w-[440px] rounded-full bg-yellow-200/70 blur-3xl" />
+      <main>
+        <section className="relative overflow-hidden px-4 pb-10 pt-24 md:pt-28">
+          <div className="absolute left-[-180px] top-[-180px] h-[360px] w-[360px] rounded-full bg-red-200/50 blur-3xl" />
+          <div className="absolute bottom-[-220px] right-[-160px] h-[440px] w-[440px] rounded-full bg-yellow-200/70 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl">
-          <div className="rounded-[2.5rem] bg-gray-950 p-6 text-center text-white shadow-2xl md:p-10">
-            <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-              Calendário oficial em desenvolvimento
-            </p>
+          <div className="relative mx-auto max-w-7xl">
+            <div className="rounded-[2.5rem] bg-gray-950 p-6 text-center text-white shadow-2xl md:p-10">
+              <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
+                Calendário oficial em desenvolvimento
+              </p>
 
-            <h1 className="mx-auto mt-5 max-w-5xl text-4xl font-black leading-tight md:text-6xl">
-              Calendário Hot Dogueres 2027
-            </h1>
+              <h1 className="mx-auto mt-5 max-w-5xl text-4xl font-black leading-tight md:text-6xl">
+                Calendário Hot Dogueres 2027
+              </h1>
 
-            <p className="mx-auto mt-5 max-w-4xl text-base font-bold leading-relaxed text-gray-300 md:text-lg">
-              Um ano inteiro de eventos, ações sociais, educação, esporte,
-              tecnologia, proteção animal, cultura, meio ambiente e gastronomia
-              solidária.
-            </p>
+              <p className="mx-auto mt-5 max-w-4xl text-base font-bold leading-relaxed text-gray-300 md:text-lg">
+                Um ano inteiro de eventos, ações sociais, educação, esporte,
+                tecnologia, proteção animal, cultura, meio ambiente e gastronomia
+                solidária.
+              </p>
 
-            <div className="mt-8 grid gap-4 md:grid-cols-4">
-              <div className="rounded-[1.5rem] bg-white p-5 text-gray-950">
-                <p className="text-4xl font-black text-red-600">34+</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-600">
-                  ações previstas
-                </p>
+              <div className="mt-8 grid gap-4 md:grid-cols-4">
+                <div className="rounded-[1.5rem] bg-white p-5 text-gray-950">
+                  <p className="text-4xl font-black text-red-600">34+</p>
+                  <p className="mt-1 text-xs font-black uppercase text-gray-600">
+                    ações previstas
+                  </p>
+                </div>
+
+                <div className="rounded-[1.5rem] bg-yellow-400 p-5 text-gray-950">
+                  <p className="text-4xl font-black">14</p>
+                  <p className="mt-1 text-xs font-black uppercase">
+                    formatos de projetos
+                  </p>
+                </div>
+
+                <div className="rounded-[1.5rem] bg-green-600 p-5 text-white">
+                  <p className="text-4xl font-black">2027</p>
+                  <p className="mt-1 text-xs font-black uppercase text-green-100">
+                    ano de impacto
+                  </p>
+                </div>
+
+                <div className="rounded-[1.5rem] bg-red-600 p-5 text-white">
+                  <p className="text-4xl font-black">100t+</p>
+                  <p className="mt-1 text-xs font-black uppercase text-red-100">
+                    meta solidária
+                  </p>
+                </div>
               </div>
 
-              <div className="rounded-[1.5rem] bg-yellow-400 p-5 text-gray-950">
-                <p className="text-4xl font-black">14</p>
-                <p className="mt-1 text-xs font-black uppercase">
-                  formatos de projetos
-                </p>
-              </div>
+              <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+                <Link
+                  href="#eventos"
+                  className="rounded-full bg-yellow-400 px-7 py-4 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
+                >
+                  Ver eventos
+                </Link>
 
-              <div className="rounded-[1.5rem] bg-green-600 p-5 text-white">
-                <p className="text-4xl font-black">2027</p>
-                <p className="mt-1 text-xs font-black uppercase text-green-100">
-                  ano de impacto
-                </p>
-              </div>
+                <Link
+                  href="#resumo-anual"
+                  className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:-translate-y-1 hover:bg-red-50"
+                >
+                  Ver resumo anual
+                </Link>
 
-              <div className="rounded-[1.5rem] bg-red-600 p-5 text-white">
-                <p className="text-4xl font-black">100t+</p>
-                <p className="mt-1 text-xs font-black uppercase text-red-100">
-                  meta solidária
-                </p>
+                <Link
+                  href="/parceiros-empresas#fazer-parte"
+                  className="rounded-full bg-red-600 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-700"
+                >
+                  Quero ser parceiro
+                </Link>
               </div>
             </div>
+          </div>
+        </section>
+
+        <SecaoResumo />
+        <SecaoEventos />
+
+        <section className="px-4 pb-14">
+          <div className="mx-auto max-w-7xl rounded-[2.2rem] bg-red-600 p-6 text-center text-white shadow-xl md:p-10">
+            <p className="inline-flex rounded-full bg-white px-5 py-2 text-xs font-black uppercase tracking-wide text-red-600">
+              Empresas parceiras
+            </p>
+
+            <h2 className="mx-auto mt-5 max-w-5xl text-3xl font-black leading-tight md:text-5xl">
+              Sua marca pode fazer parte de um ano inteiro de impacto social
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-4xl text-base font-bold leading-relaxed text-red-50 md:text-lg">
+              O Calendário Hot Dogueres 2027 foi pensado para conectar marcas,
+              comunidade, escolas, instituições, atletas, famílias, voluntários e
+              causas sociais em uma agenda anual de transformação.
+            </p>
 
             <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
               <Link
-                href="#eventos"
-                className="rounded-full bg-yellow-400 px-7 py-4 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
-              >
-                Ver eventos
-              </Link>
-
-              <Link
-                href="#resumo-anual"
-                className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:-translate-y-1 hover:bg-red-50"
-              >
-                Ver resumo anual
-              </Link>
-
-              <Link
                 href="/parceiros-empresas#fazer-parte"
-                className="rounded-full bg-red-600 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-700"
+                className="rounded-full bg-yellow-400 px-7 py-4 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
               >
                 Quero ser parceiro
               </Link>
+
+              <Link
+                href="/"
+                className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:-translate-y-1 hover:bg-red-50"
+              >
+                Voltar para início
+              </Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section id="resumo-anual" className="scroll-mt-28 px-4 pb-10">
-        <div className="mx-auto max-w-7xl rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-          <div className="text-center">
-            <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-              Visão geral
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
-              Resumo previsto do calendário 2027
-            </h2>
-
-            <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
-              As datas finais ainda dependerão de autorizações, parceiros,
-              estrutura, patrocínios e confirmação dos locais. Esta é uma
-              previsão estratégica para organização anual do ecossistema.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {RESUMO_ANUAL.map((item) => (
-              <div
-                key={item.mes}
-                className="rounded-[1.5rem] bg-gray-50 p-5 shadow-sm ring-1 ring-gray-100"
-              >
-                <p className="text-xs font-black uppercase tracking-wide text-red-600">
-                  {item.mes}
-                </p>
-
-                <p className="mt-2 text-lg font-black leading-tight text-gray-950">
-                  {item.evento}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="eventos" className="scroll-mt-28 px-4 pb-12">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center">
-            <p className="inline-flex rounded-full bg-gray-950 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-              Projetos e eventos
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
-              Conheça cada ação do calendário
-            </h2>
-
-            <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
-              Cada evento foi pensado para gerar impacto real, envolver pessoas,
-              atrair empresas parceiras e transformar gastronomia em movimento
-              social.
-            </p>
-          </div>
-
-          <div className="mt-10 space-y-8">
-            {EVENTOS_2027.map((evento) => (
-              <article
-                key={evento.nome}
-                className="overflow-hidden rounded-[2.2rem] bg-white shadow-xl ring-1 ring-gray-100"
-              >
-                <div className="grid gap-0 lg:grid-cols-[0.75fr_1.25fr]">
-                  <div className="flex flex-col justify-between bg-gray-950 p-6 text-white md:p-8">
-                    <div>
-                      <p
-                        className={`inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide ${evento.cor}`}
-                      >
-                        {evento.numero}
-                      </p>
-
-                      <h3 className="mt-5 text-3xl font-black leading-tight md:text-4xl">
-                        {evento.nome}
-                      </h3>
-
-                      <p className="mt-3 text-lg font-black text-yellow-300">
-                        {evento.subtitulo}
-                      </p>
-
-                      <div className="mt-6 grid gap-3">
-                        <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
-                          <p className="text-[10px] font-black uppercase tracking-wide text-gray-400">
-                            Categoria
-                          </p>
-                          <p className="mt-1 text-sm font-black">
-                            {evento.categoria}
-                          </p>
-                        </div>
-
-                        <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
-                          <p className="text-[10px] font-black uppercase tracking-wide text-gray-400">
-                            Quantidade
-                          </p>
-                          <p className="mt-1 text-sm font-black">
-                            {evento.quantidade}
-                          </p>
-                        </div>
-
-                        <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10">
-                          <p className="text-[10px] font-black uppercase tracking-wide text-gray-400">
-                            Período previsto
-                          </p>
-                          <p className="mt-1 text-sm font-black">
-                            {evento.periodo}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <Link
-                      href="/parceiros-empresas#fazer-parte"
-                      className="mt-6 flex justify-center rounded-full bg-yellow-400 px-6 py-4 text-xs font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:bg-yellow-500"
-                    >
-                      Apoiar este projeto
-                    </Link>
-                  </div>
-
-                  <div className="p-6 md:p-8">
-                    <div className="rounded-[1.5rem] bg-red-50 p-5 ring-1 ring-red-100">
-                      <p className="text-xs font-black uppercase tracking-wide text-red-600">
-                        Objetivo
-                      </p>
-
-                      <p className="mt-2 text-base font-bold leading-relaxed text-gray-700">
-                        {evento.objetivo}
-                      </p>
-                    </div>
-
-                    <p className="mt-6 text-base font-bold leading-relaxed text-gray-700">
-                      {evento.descricao}
-                    </p>
-
-                    <div className="mt-6 grid gap-5 xl:grid-cols-2">
-                      <div className="rounded-[1.5rem] bg-gray-50 p-5 ring-1 ring-gray-100">
-                        <p className="text-xs font-black uppercase tracking-wide text-gray-500">
-                          Como funciona
-                        </p>
-
-                        <ul className="mt-4 space-y-3">
-                          {evento.comoFunciona.map((item) => (
-                            <li
-                              key={item}
-                              className="flex gap-3 text-sm font-bold leading-relaxed text-gray-700"
-                            >
-                              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs text-white">
-                                ✓
-                              </span>
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="rounded-[1.5rem] bg-green-50 p-5 ring-1 ring-green-100">
-                        <p className="text-xs font-black uppercase tracking-wide text-green-700">
-                          Impacto esperado
-                        </p>
-
-                        <ul className="mt-4 space-y-3">
-                          {evento.impacto.map((item) => (
-                            <li
-                              key={item}
-                              className="flex gap-3 text-sm font-bold leading-relaxed text-gray-700"
-                            >
-                              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs text-white">
-                                ✓
-                              </span>
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 rounded-[1.5rem] bg-yellow-50 p-5 ring-1 ring-yellow-200">
-                      <p className="text-xs font-black uppercase tracking-wide text-yellow-700">
-                        Calendário previsto
-                      </p>
-
-                      <div className="mt-4 grid gap-3 md:grid-cols-2">
-                        {evento.calendario.map((item) => (
-                          <div
-                            key={`${evento.nome}-${item.mes}-${item.acao}`}
-                            className="rounded-2xl bg-white p-4 shadow-sm"
-                          >
-                            <p className="text-xs font-black uppercase tracking-wide text-red-600">
-                              {item.mes}
-                            </p>
-
-                            <p className="mt-1 text-sm font-bold leading-relaxed text-gray-700">
-                              {item.acao}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 pb-14">
-        <div className="mx-auto max-w-7xl rounded-[2.2rem] bg-red-600 p-6 text-center text-white shadow-xl md:p-10">
-          <p className="inline-flex rounded-full bg-white px-5 py-2 text-xs font-black uppercase tracking-wide text-red-600">
-            Empresas parceiras
-          </p>
-
-          <h2 className="mx-auto mt-5 max-w-5xl text-3xl font-black leading-tight md:text-5xl">
-            Sua marca pode fazer parte de um ano inteiro de impacto social
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-4xl text-base font-bold leading-relaxed text-red-50 md:text-lg">
-            O Calendário Hot Dogueres 2027 foi pensado para conectar marcas,
-            comunidade, escolas, instituições, atletas, famílias, voluntários e
-            causas sociais em uma agenda anual de transformação.
-          </p>
-
-          <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-            <Link
-              href="/parceiros-empresas#fazer-parte"
-              className="rounded-full bg-yellow-400 px-7 py-4 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
-            >
-              Quero ser parceiro
-            </Link>
-
-            <Link
-              href="/"
-              className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:-translate-y-1 hover:bg-red-50"
-            >
-              Voltar para início
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <footer className="border-t border-red-100 bg-white px-4 py-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 text-center md:flex-row md:items-center md:justify-between md:text-left">
@@ -945,6 +976,6 @@ export default function Calendario2027Page() {
           </div>
         </div>
       </footer>
-    </main>
+    </>
   );
 }

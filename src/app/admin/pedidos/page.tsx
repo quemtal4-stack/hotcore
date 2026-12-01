@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import AdminHeader from "../_components/AdminHeader";
 import { verificarAdmin } from "@/app/admin/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -89,7 +91,7 @@ async function buscarPedidos(): Promise<Pedido[]> {
 }
 
 export default async function AdminPedidosPage() {
-  await verificarAdmin("/admin/pedidos");
+  const usuario = await verificarAdmin("/admin/pedidos");
 
   const pedidos = await buscarPedidos();
 
@@ -99,6 +101,7 @@ export default async function AdminPedidosPage() {
         <AdminHeader
           titulo="Pedidos"
           descricao="Acompanhe os pedidos feitos na loja, pagamentos do Mercado Pago e confirmações do webhook em tempo real."
+          usuario={usuario}
         />
 
         {pedidos.length === 0 ? (

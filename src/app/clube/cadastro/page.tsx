@@ -64,6 +64,8 @@ const NOMES_PLANOS: Record<string, string> = {
   eternizado: "Eternizados",
 };
 
+const PLANOS_VALIDOS = Object.keys(NOMES_PLANOS);
+
 export default function CadastroClubePage() {
   return (
     <Suspense
@@ -80,14 +82,16 @@ export default function CadastroClubePage() {
 
 function CadastroClubeConteudo() {
   const searchParams = useSearchParams();
-  const plano = searchParams.get("plano") || "apoiador";
-  const nomePlano = NOMES_PLANOS[plano] || "Apoiador";
+  const planoRaw = (searchParams.get("plano") || "apoiador").toLowerCase();
+  const plano = PLANOS_VALIDOS.includes(planoRaw) ? planoRaw : "apoiador";
+  const nomePlano = NOMES_PLANOS[plano];
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [cpf, setCpf] = useState("");
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(false);
 
   function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,22 +107,26 @@ function CadastroClubeConteudo() {
       return;
     }
 
-    if (limparNumero(whatsapp).length < 10) {
-      setErro("Informe um WhatsApp válido.");
+    const whatsappLimpo = limparNumero(whatsapp);
+    if (whatsappLimpo.length < 10) {
+      setErro("Informe um WhatsApp válido com DDD e número.");
       return;
     }
 
-    if (!validarCpf(cpf)) {
+    const cpfLimpo = limparNumero(cpf);
+    if (!validarCpf(cpfLimpo)) {
       setErro("Informe um CPF válido.");
       return;
     }
+
+    setCarregando(true);
 
     const params = new URLSearchParams({
       plano,
       nome: nome.trim(),
       email: email.trim(),
-      whatsapp,
-      cpf,
+      whatsapp: whatsappLimpo,
+      cpf: cpfLimpo,
     });
 
     window.location.href = `/clube/pagamento?${params.toString()}`;
@@ -188,45 +196,67 @@ function CadastroClubeConteudo() {
 
         <form onSubmit={continuarParaPagamento}>
           <div style={{ marginBottom: "16px" }}>
-            <label style={labelStyle}>Nome completo</label>
+            <label htmlFor="nome" style={labelStyle}>Nome completo</label>
             <input
+              id="nome"
               type="text"
               value={nome}
-              onChange={(e) => setNome(e.target.value)}
+              onChange={(e) => {
+                setNome(e.target.value);
+                setErro("");
+              }}
               placeholder="Digite seu nome completo"
+              autoComplete="name"
               style={inputStyle}
             />
           </div>
 
           <div style={{ marginBottom: "16px" }}>
-            <label style={labelStyle}>E-mail</label>
+            <label htmlFor="email" style={labelStyle}>E-mail</label>
             <input
+              id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErro("");
+              }}
               placeholder="seuemail@exemplo.com"
+              autoComplete="email"
               style={inputStyle}
             />
           </div>
 
           <div style={{ marginBottom: "16px" }}>
-            <label style={labelStyle}>WhatsApp</label>
+            <label htmlFor="whatsapp" style={labelStyle}>WhatsApp</label>
             <input
+              id="whatsapp"
               type="tel"
+              inputMode="tel"
               value={whatsapp}
-              onChange={(e) => setWhatsapp(formatarTelefone(e.target.value))}
+              onChange={(e) => {
+                setWhatsapp(formatarTelefone(e.target.value));
+                setErro("");
+              }}
               placeholder="(79) 99999-9999"
+              autoComplete="tel"
               style={inputStyle}
             />
           </div>
 
           <div style={{ marginBottom: "22px" }}>
-            <label style={labelStyle}>CPF</label>
+            <label htmlFor="cpf" style={labelStyle}>CPF</label>
             <input
+              id="cpf"
               type="text"
+              inputMode="numeric"
               value={cpf}
-              onChange={(e) => setCpf(formatarCpf(e.target.value))}
+              onChange={(e) => {
+                setCpf(formatarCpf(e.target.value));
+                setErro("");
+              }}
               placeholder="000.000.000-00"
+              autoComplete="off"
               style={inputStyle}
             />
             <p style={{ marginTop: "6px", fontSize: "13px", color: "#71717a" }}>
@@ -254,22 +284,23 @@ function CadastroClubeConteudo() {
 
           <button
             type="submit"
+            disabled={carregando}
             style={{
               display: "block",
               width: "100%",
               boxSizing: "border-box",
               textAlign: "center",
               borderRadius: "12px",
-              background: "#ea580c",
+              background: carregando ? "#9ca3af" : "#ea580c",
               color: "#ffffff",
               padding: "15px 18px",
               fontSize: "16px",
               fontWeight: 900,
               border: "none",
-              cursor: "pointer",
+              cursor: carregando ? "not-allowed" : "pointer",
             }}
           >
-            Continuar para pagamento
+            {carregando ? "Processando..." : "Continuar para pagamento"}
           </button>
         </form>
       </section>

@@ -10,6 +10,13 @@ const QUANTIDADE_PARA_LIBERAR_SEXTO = 5;
 const ANO_COLECAO_PADRAO = 2027;
 const ANOS_COLECAO_SUPORTADOS = [2027, 2028] as const;
 
+const STORAGE_KEYS = {
+  cadastro: "hotdogueres_cadastro",
+  colecao: (cpf: string) => `hotdogueres_colecao_${limparNumero(cpf)}`,
+  rankingParticipantes: "hotdogueres_ranking_participantes",
+  rankingParticipante: "hotdogueres_participante_ranking",
+};
+
 type TipoCompra =
   | "ingresso-solidario-colecionavel"
   | "hot-dog-day"
@@ -225,6 +232,12 @@ function validarEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function validarTelefone(telefone: string) {
+  const numeros = limparNumero(telefone);
+
+  return numeros.length >= 10 && numeros.length <= 11;
+}
+
 function normalizarQuantidadeIngressos(valor: string | number | null) {
   const numero = Number(valor);
 
@@ -269,7 +282,7 @@ function criarIdLocal() {
 }
 
 function chaveColecaoPorCpf(cpf: string) {
-  return `hotdogueres_colecao_${limparNumero(cpf)}`;
+  return STORAGE_KEYS.colecao(cpf);
 }
 
 function montarColecaoPorParametro(
@@ -401,6 +414,7 @@ function obterResumoIngressosSelecionados(
 
 export default function CadastroPage() {
   const [carregouParametros, setCarregouParametros] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
   const [modoCadastro, setModoCadastro] = useState<ModoCadastro>("compra");
   const [perfilRanking, setPerfilRanking] =
@@ -641,8 +655,8 @@ export default function CadastroPage() {
         return;
       }
 
-      if (limparNumero(telefone).length < 10) {
-        setErro("Informe um telefone válido.");
+      if (!validarTelefone(telefone)) {
+        setErro("Informe um telefone válido com DDD.");
         return;
       }
 
@@ -672,16 +686,16 @@ export default function CadastroPage() {
       };
 
       const participantesAtuais = JSON.parse(
-        localStorage.getItem("hotdogueres_ranking_participantes") || "[]",
+        localStorage.getItem(STORAGE_KEYS.rankingParticipantes) || "[]",
       );
 
       localStorage.setItem(
-        "hotdogueres_ranking_participantes",
+        STORAGE_KEYS.rankingParticipantes,
         JSON.stringify([...participantesAtuais, participante]),
       );
 
       sessionStorage.setItem(
-        "hotdogueres_participante_ranking",
+        STORAGE_KEYS.rankingParticipante,
         JSON.stringify(participante),
       );
 
@@ -709,8 +723,8 @@ export default function CadastroPage() {
       return;
     }
 
-    if (limparNumero(telefone).length < 10) {
-      setErro("Informe um telefone válido.");
+    if (!validarTelefone(telefone)) {
+      setErro("Informe um telefone válido com DDD.");
       return;
     }
 
@@ -737,16 +751,16 @@ export default function CadastroPage() {
     };
 
     const participantesAtuais = JSON.parse(
-      localStorage.getItem("hotdogueres_ranking_participantes") || "[]",
+      localStorage.getItem(STORAGE_KEYS.rankingParticipantes) || "[]",
     );
 
     localStorage.setItem(
-      "hotdogueres_ranking_participantes",
+      STORAGE_KEYS.rankingParticipantes,
       JSON.stringify([...participantesAtuais, empresa]),
     );
 
     sessionStorage.setItem(
-      "hotdogueres_participante_ranking",
+      STORAGE_KEYS.rankingParticipante,
       JSON.stringify(empresa),
     );
 
@@ -767,8 +781,8 @@ export default function CadastroPage() {
       return;
     }
 
-    if (limparNumero(telefone).length < 10) {
-      setErro("Informe um telefone válido.");
+    if (!validarTelefone(telefone)) {
+      setErro("Informe um telefone válido com DDD.");
       return;
     }
 
@@ -788,6 +802,8 @@ export default function CadastroPage() {
       );
       return;
     }
+
+    setEnviando(true);
 
     const nomeParaIngressoEternizado =
       !ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso
@@ -840,7 +856,7 @@ export default function CadastroPage() {
     };
 
     sessionStorage.setItem(
-      "hotdogueres_cadastro",
+      STORAGE_KEYS.cadastro,
       JSON.stringify(dadosCadastro),
     );
 
@@ -864,12 +880,14 @@ export default function CadastroPage() {
     params.set("titulo", tituloParametro);
     params.set("valor", String(valorParaCheckout));
 
-    if (paramsOriginais.get("projeto")) {
-      params.set("projeto", paramsOriginais.get("projeto")!);
+    const projetoOriginal = paramsOriginais.get("projeto");
+    if (projetoOriginal) {
+      params.set("projeto", projetoOriginal);
     }
 
-    if (paramsOriginais.get("plano")) {
-      params.set("plano", paramsOriginais.get("plano")!);
+    const planoOriginal = paramsOriginais.get("plano");
+    if (planoOriginal) {
+      params.set("plano", planoOriginal);
     }
 
     if (!ehHotDogDay && !ehProjetoRevela) {
@@ -975,10 +993,11 @@ export default function CadastroPage() {
               {perfilRanking === "pessoa-fisica" ? (
                 <>
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label htmlFor="ranking-nome" className="text-sm font-black uppercase tracking-wide text-gray-600">
                       Nome completo
                     </label>
                     <input
+                      id="ranking-nome"
                       type="text"
                       value={nome}
                       onChange={(event) => setNome(event.target.value)}
@@ -988,10 +1007,11 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label htmlFor="ranking-cpf" className="text-sm font-black uppercase tracking-wide text-gray-600">
                       CPF
                     </label>
                     <input
+                      id="ranking-cpf"
                       type="text"
                       value={cpf}
                       onChange={(event) =>
@@ -1005,10 +1025,11 @@ export default function CadastroPage() {
               ) : (
                 <>
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label htmlFor="ranking-empresa" className="text-sm font-black uppercase tracking-wide text-gray-600">
                       Nome da empresa
                     </label>
                     <input
+                      id="ranking-empresa"
                       type="text"
                       value={nomeEmpresa}
                       onChange={(event) => setNomeEmpresa(event.target.value)}
@@ -1018,10 +1039,11 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label htmlFor="ranking-cnpj" className="text-sm font-black uppercase tracking-wide text-gray-600">
                       CNPJ
                     </label>
                     <input
+                      id="ranking-cnpj"
                       type="text"
                       value={cnpj}
                       onChange={(event) =>
@@ -1033,10 +1055,11 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label htmlFor="ranking-responsavel" className="text-sm font-black uppercase tracking-wide text-gray-600">
                       Responsável
                     </label>
                     <input
+                      id="ranking-responsavel"
                       type="text"
                       value={responsavelEmpresa}
                       onChange={(event) =>
@@ -1050,10 +1073,11 @@ export default function CadastroPage() {
               )}
 
               <div>
-                <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label htmlFor="ranking-email" className="text-sm font-black uppercase tracking-wide text-gray-600">
                   E-mail
                 </label>
                 <input
+                  id="ranking-email"
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
@@ -1063,10 +1087,11 @@ export default function CadastroPage() {
               </div>
 
               <div>
-                <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label htmlFor="ranking-telefone" className="text-sm font-black uppercase tracking-wide text-gray-600">
                   Telefone / WhatsApp
                 </label>
                 <input
+                  id="ranking-telefone"
                   type="tel"
                   value={telefone}
                   onChange={(event) =>
@@ -1078,10 +1103,11 @@ export default function CadastroPage() {
               </div>
 
               <div>
-                <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label htmlFor="ranking-cidade" className="text-sm font-black uppercase tracking-wide text-gray-600">
                   Cidade / Estado
                 </label>
                 <input
+                  id="ranking-cidade"
                   type="text"
                   value={cidade}
                   onChange={(event) => setCidade(event.target.value)}
@@ -1098,9 +1124,10 @@ export default function CadastroPage() {
 
               <button
                 type="submit"
-                className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700"
+                disabled={enviando}
+                className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
               >
-                Cadastrar no Ranking do Bem
+                {enviando ? "Cadastrando..." : "Cadastrar no Ranking do Bem"}
               </button>
             </form>
           </div>
@@ -1203,10 +1230,11 @@ export default function CadastroPage() {
 
           <form onSubmit={continuarParaPagamento} className="mt-8 space-y-5">
             <div>
-              <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label htmlFor="compra-nome" className="text-sm font-black uppercase tracking-wide text-gray-600">
                 Nome completo
               </label>
               <input
+                id="compra-nome"
                 type="text"
                 value={nome}
                 onChange={(event) => setNome(event.target.value)}
@@ -1216,10 +1244,11 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label htmlFor="compra-email" className="text-sm font-black uppercase tracking-wide text-gray-600">
                 E-mail
               </label>
               <input
+                id="compra-email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -1229,10 +1258,11 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label htmlFor="compra-telefone" className="text-sm font-black uppercase tracking-wide text-gray-600">
                 Telefone / WhatsApp
               </label>
               <input
+                id="compra-telefone"
                 type="tel"
                 value={telefone}
                 onChange={(event) =>
@@ -1244,10 +1274,11 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label htmlFor="compra-cpf" className="text-sm font-black uppercase tracking-wide text-gray-600">
                 CPF
               </label>
               <input
+                id="compra-cpf"
                 type="text"
                 value={cpf}
                 onChange={(event) => setCpf(formatarCpf(event.target.value))}
@@ -1261,11 +1292,12 @@ export default function CadastroPage() {
 
             {!ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso && (
               <div>
-                <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label htmlFor="compra-eternizado" className="text-sm font-black uppercase tracking-wide text-gray-600">
                   Nome para o Ingresso Eternizado
                 </label>
 
                 <input
+                  id="compra-eternizado"
                   type="text"
                   value={nomeIngressoEternizado}
                   onChange={(event) =>
@@ -1289,9 +1321,10 @@ export default function CadastroPage() {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700"
+              disabled={enviando}
+              className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
             >
-              Continuar para pagamento
+              {enviando ? "Continuando..." : "Continuar para pagamento"}
             </button>
           </form>
         </div>

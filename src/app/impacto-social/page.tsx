@@ -1,7 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import SetasNavegacao from "@/components/SetasNavegacao";
+import type { Metadata } from "next";
 
+export const metadata: Metadata = {
+  title: "Impacto Social | Hot Dogueres",
+  description:
+    "Conheça os projetos sociais, ações, fotos, vídeos e vidas impactadas pelo Ecossistema Hot Dogueres. Escolas, corridas, lives e depoimentos.",
+};
 
 type TipoMidia = "foto" | "video";
 
@@ -163,12 +169,12 @@ function obterClasseStatus(status: ProjetoImpacto["status"]) {
 }
 
 function CardMidia({ midia }: { midia: MidiaImpacto }) {
-  const temUrl = Boolean(midia.url && midia.url.trim().length > 0);
+  const temUrl = typeof midia.url === "string" && midia.url.trim().length > 0;
 
-  return (
-    <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-      {midia.tipo === "foto" ? (
-        temUrl ? (
+  if (midia.tipo === "foto") {
+    return (
+      <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
+        {temUrl ? (
           <div className="relative h-56 bg-gray-100">
             <Image
               src={midia.url as string}
@@ -191,8 +197,24 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
               </p>
             </div>
           </div>
-        )
-      ) : temUrl ? (
+        )}
+
+        <div className="p-5">
+          <h4 className="text-lg font-black text-gray-950">{midia.titulo}</h4>
+
+          {midia.descricao && (
+            <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-600">
+              {midia.descricao}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
+      {temUrl ? (
         <div className="aspect-video bg-gray-950">
           <iframe
             src={midia.url}
@@ -209,9 +231,7 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
               Vídeo em breve
             </p>
 
-            <p className="mt-2 text-lg font-black text-white">
-              {midia.titulo}
-            </p>
+            <p className="mt-2 text-lg font-black text-white">{midia.titulo}</p>
           </div>
         </div>
       )}
@@ -228,7 +248,6 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
     </div>
   );
 }
-
 
 export default function ImpactoSocialPage() {
   return (
@@ -309,7 +328,6 @@ export default function ImpactoSocialPage() {
       </section>
 
       <section id="projetos" className="px-4 pb-10">
-
         <div className="mx-auto max-w-6xl rounded-[2rem] bg-gray-950 p-6 text-white shadow-xl md:p-10">
           <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
             <div>
@@ -342,22 +360,21 @@ export default function ImpactoSocialPage() {
 
             <div className="overflow-hidden rounded-3xl bg-black shadow-xl ring-1 ring-white/10">
               <div className="flex aspect-video w-full items-center justify-center bg-black">
-  <div className="px-6 text-center">
-    <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
-      TV Hot Dogueres
-    </p>
+                <div className="px-6 text-center">
+                  <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
+                    TV Hot Dogueres
+                  </p>
 
-    <h3 className="mt-3 text-2xl font-black text-white">
-      Live em breve
-    </h3>
+                  <h3 className="mt-3 text-2xl font-black text-white">
+                    Live em breve
+                  </h3>
 
-    <p className="mx-auto mt-3 max-w-md text-sm font-semibold leading-relaxed text-gray-300">
-      Quando a transmissão oficial estiver disponível, o vídeo ao vivo será
-      exibido aqui.
-    </p>
-  </div>
-</div>
-
+                  <p className="mx-auto mt-3 max-w-md text-sm font-semibold leading-relaxed text-gray-300">
+                    Quando a transmissão oficial estiver disponível, o vídeo ao
+                    vivo será exibido aqui.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -419,32 +436,35 @@ export default function ImpactoSocialPage() {
 
                 <div className="mt-6 grid gap-5 md:grid-cols-2">
                   {projeto.midias.map((midia) => (
-                    <CardMidia key={`${projeto.titulo}-${midia.titulo}`} midia={midia} />
+                    <CardMidia
+                      key={`${projeto.titulo}-${midia.titulo}`}
+                      midia={midia}
+                    />
                   ))}
                 </div>
+
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-  <Link
-    href="/parceiros-empresas#fazer-parte"
-    className="rounded-full bg-green-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-green-700"
-  >
-    Apoiar este projeto
-  </Link>
+                  <Link
+                    href="/parceiros-empresas#fazer-parte"
+                    className="rounded-full bg-green-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-green-700"
+                  >
+                    Apoiar este projeto
+                  </Link>
 
-  <Link
-    href="/loja-solidaria"
-    className="rounded-full bg-red-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-red-700"
-  >
-    Ver Loja Solidária
-  </Link>
+                  <Link
+                    href="/loja-solidaria"
+                    className="rounded-full bg-red-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-red-700"
+                  >
+                    Ver Loja Solidária
+                  </Link>
 
-  <Link
-    href="/ranking-do-bem"
-    className="rounded-full bg-yellow-400 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-md transition hover:bg-yellow-500"
-  >
-    Ver Ranking do Bem
-  </Link>
-</div>
-
+                  <Link
+                    href="/ranking-do-bem"
+                    className="rounded-full bg-yellow-400 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-md transition hover:bg-yellow-500"
+                  >
+                    Ver Ranking do Bem
+                  </Link>
+                </div>
               </article>
             ))}
           </div>
@@ -570,12 +590,13 @@ export default function ImpactoSocialPage() {
             >
               Ver Ranking do Bem
             </Link>
+
             <Link
-    href="/parceiros-empresas#fazer-parte"
-    className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:bg-red-50"
-  >
-    Quero ser parceiro
-  </Link>
+              href="/parceiros-empresas#fazer-parte"
+              className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-lg transition hover:bg-red-50"
+            >
+              Quero ser parceiro
+            </Link>
           </div>
         </div>
       </section>

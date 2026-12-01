@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import SetasNavegacao from "@/components/SetasNavegacao";
+
 const ingressos = [
   {
     nome: "Hotcore Starter",
@@ -28,176 +32,108 @@ const ingressos = [
 ];
 
 export default function CadastroPage() {
+  const [ingressoSelecionado, setIngressoSelecionado] = useState<string | null>(null);
+
   function selecionarIngresso(nome: string) {
-    alert(`Você selecionou o ingresso: ${nome}`);
+    setIngressoSelecionado(nome);
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background:
-          "radial-gradient(circle at top, #2b0000 0%, #090909 45%, #000000 100%)",
-        color: "#ffffff",
-        padding: "40px 20px",
-      }}
-    >
-      <section
-        style={{
-          maxWidth: "1100px",
-          margin: "0 auto",
-        }}
-      >
-        <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <p
-            style={{
-              color: "#ffb703",
-              fontWeight: "bold",
-              letterSpacing: "2px",
-              textTransform: "uppercase",
-              marginBottom: "10px",
-            }}
-          >
-            Ecossistema Hotcore
-          </p>
+    <>
+      <SetasNavegacao
+        anterior="/"
+        proxima="/clube-de-membros"
+        labelAnterior="Voltar para página inicial"
+        labelProxima="Ir para Clube de Membros"
+      />
 
-          <h1
-            style={{
-              fontSize: "42px",
-              margin: "0 0 14px",
-            }}
-          >
-            Ingressos Colecionáveis
-          </h1>
+      <main className="min-h-screen bg-[#fff7e8] px-4 py-12 text-gray-950">
+        <section className="mx-auto max-w-6xl">
+          <div className="text-center">
+            <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+              Ecossistema Hotcore
+            </p>
 
-          <p
-            style={{
-              maxWidth: "680px",
-              margin: "0 auto",
-              color: "#d1d1d1",
-              fontSize: "17px",
-              lineHeight: "1.6",
-            }}
-          >
-            Escolha seu ingresso digital colecionável e faça parte da base
-            inicial do Hotcore. Cada ingresso representa acesso, identidade,
-            raridade e participação dentro do ecossistema.
-          </p>
-        </div>
+            <h1 className="mt-5 text-4xl font-black md:text-6xl">
+              Ingressos Colecionáveis
+            </h1>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: "24px",
-          }}
-        >
-          {ingressos.map((ingresso) => (
-            <article
-              key={ingresso.nome}
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03))",
-                border: `1px solid ${ingresso.cor}`,
-                borderRadius: "20px",
-                padding: "24px",
-                boxShadow: `0 0 28px ${ingresso.cor}33`,
-                position: "relative",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  top: "-40px",
-                  right: "-40px",
-                  width: "120px",
-                  height: "120px",
-                  borderRadius: "999px",
-                  background: ingresso.cor,
-                  opacity: 0.18,
-                }}
-              />
+            <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-gray-700">
+              Escolha seu ingresso digital colecionável e faça parte da base
+              inicial do Hotcore. Cada ingresso representa acesso, identidade,
+              raridade e participação dentro do ecossistema.
+            </p>
+          </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "18px",
-                }}
+          {ingressoSelecionado && (
+            <div className="mt-6 rounded-2xl bg-green-50 p-4 text-center font-bold text-green-800">
+              Ingresso selecionado: <strong>{ingressoSelecionado}</strong>
+            </div>
+          )}
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {ingressos.map((ingresso) => (
+              <article
+                key={ingresso.nome}
+                className="group relative overflow-hidden rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-gray-100 transition hover:-translate-y-2 hover:shadow-2xl"
               >
-                <span
-                  style={{
-                    background: ingresso.cor,
-                    color: "#000",
-                    padding: "6px 10px",
-                    borderRadius: "999px",
-                    fontSize: "12px",
-                    fontWeight: "bold",
-                  }}
+                <div
+                  className="absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-20 blur-2xl"
+                  style={{ backgroundColor: ingresso.cor }}
+                />
+
+                <div className="relative flex items-center justify-between">
+                  <span
+                    className="rounded-full px-3 py-1 text-xs font-black text-gray-950"
+                    style={{ backgroundColor: ingresso.cor }}
+                  >
+                    {ingresso.raridade}
+                  </span>
+
+                  <span className="text-xs font-bold text-gray-500">
+                    {ingresso.lote}
+                  </span>
+                </div>
+
+                <h2 className="relative mt-5 text-2xl font-black">
+                  {ingresso.nome}
+                </h2>
+
+                <p className="relative mt-3 text-sm leading-relaxed text-gray-600">
+                  {ingresso.descricao}
+                </p>
+
+                <ul className="relative mt-5 space-y-2 text-sm text-gray-700">
+                  {ingresso.beneficios.map((beneficio) => (
+                    <li key={beneficio} className="flex items-start gap-2">
+                      <span style={{ color: ingresso.cor }}>✓</span>
+                      {beneficio}
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  onClick={() => selecionarIngresso(ingresso.nome)}
+                  className="relative mt-6 w-full rounded-full py-4 text-sm font-black text-gray-950 transition hover:opacity-90"
+                  style={{ backgroundColor: ingresso.cor }}
                 >
-                  {ingresso.raridade}
-                </span>
+                  Selecionar ingresso
+                </button>
+              </article>
+            ))}
+          </div>
 
-                <span style={{ color: "#bbbbbb", fontSize: "13px" }}>
-                  {ingresso.lote}
-                </span>
-              </div>
-
-              <h2
-                style={{
-                  fontSize: "26px",
-                  marginBottom: "12px",
-                }}
-              >
-                {ingresso.nome}
-              </h2>
-
-              <p
-                style={{
-                  color: "#d6d6d6",
-                  lineHeight: "1.5",
-                  marginBottom: "20px",
-                }}
-              >
-                {ingresso.descricao}
-              </p>
-
-              <ul
-                style={{
-                  paddingLeft: "18px",
-                  marginBottom: "24px",
-                  color: "#eeeeee",
-                  lineHeight: "1.8",
-                }}
-              >
-                {ingresso.beneficios.map((beneficio) => (
-                  <li key={beneficio}>{beneficio}</li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                onClick={() => selecionarIngresso(ingresso.nome)}
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  border: "none",
-                  borderRadius: "12px",
-                  background: ingresso.cor,
-                  color: "#000000",
-                  fontWeight: "bold",
-                  fontSize: "15px",
-                  cursor: "pointer",
-                }}
-              >
-                Selecionar ingresso
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
+          <div className="mt-12 text-center">
+            <Link
+              href="/"
+              className="inline-flex rounded-full border border-red-200 bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-sm transition hover:bg-red-50"
+            >
+              Voltar para página inicial
+            </Link>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }

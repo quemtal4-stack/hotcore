@@ -438,6 +438,42 @@ export async function POST(request: Request) {
     // Captura metadados extras enviados pelo checkout do livro
     const metadataExtra = objetoSeguro(body.metadataExtra);
 
+    const enderecoEntrega =
+      metadataExtra.enderecoEntrega ||
+      body.enderecoEntrega ||
+      body.endereco_entrega ||
+      null;
+
+    // Cria ou atualiza a pessoa antes de salvar o pedido
+    const { data: pessoa, error: erroPessoa } = await supabaseAdmin
+      .from("pessoas")
+      .upsert(
+        {
+          nome: nomeComprador,
+          email: emailComprador,
+          whatsapp: whatsapp || null,
+          origem: tipo,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "email",
+        },
+      )
+      .select("id")
+      .single();
+
+    if (erroPessoa || !pessoa) {
+      console.error("Erro ao salvar pessoa:", erroPessoa);
+
+      return NextResponse.json(
+        {
+          error: "Erro ao salvar cadastro da pessoa.",
+          detalhe: erroPessoa?.message,
+        },
+        { status: 500 },
+      );
+    }
+
     const metadataPedido = {
       origem: "hotdogueres",
 
@@ -543,9 +579,8 @@ export async function POST(request: Request) {
       ...(metadataExtra.observacaoPedido
         ? { observacao_pedido: metadataExtra.observacaoPedido }
         : {}),
-      ...(metadataExtra.enderecoEntrega &&
-        typeof metadataExtra.enderecoEntrega === "object"
-        ? { endereco_entrega: metadataExtra.enderecoEntrega }
+      ...(enderecoEntrega && typeof enderecoEntrega === "object"
+        ? { endereco_entrega: enderecoEntrega }
         : {}),
     };
 
@@ -632,6 +667,7 @@ export async function POST(request: Request) {
     }
 
     const { error: erroPedido } = await supabaseAdmin.from("pedidos").insert({
+      pessoa_id: pessoa.id,
       external_reference: pedidoReferencia,
       mercado_pago_preference_id: result.id,
       mercado_pago_init_point: urlCheckout,
@@ -656,9 +692,11 @@ export async function POST(request: Request) {
       cep,
 
       modalidade_entrega: modalidadeEntrega,
+      forma_entrega: modalidadeEntrega,
       retirada_no_local: retiradaNoLocal,
       servico_frete: servicoFrete,
       prazo_frete: prazoFrete,
+      endereco_entrega: enderecoEntrega,
 
       status: "aguardando_pagamento",
 
@@ -695,6 +733,8 @@ export async function POST(request: Request) {
       init_point: urlCheckout,
       checkoutUrl: urlCheckout,
       sandbox_init_point: result.sandbox_init_point,
+
+      pessoa_id: pessoa.id,
 
       quantidade,
       valor_unitario: Number(valorUnitario.toFixed(2)),

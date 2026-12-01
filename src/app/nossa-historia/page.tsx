@@ -41,6 +41,7 @@ type MarcoJornada = {
   titulo: string;
   descricao: string;
 };
+
 type PilarEraldo = {
   numero: string;
   titulo: string;
@@ -77,7 +78,7 @@ const PILARES: Pilar[] = [
     titulo: "Alimento e dignidade",
     imagem: "/pilares/cesta-basica.png",
     descricao:
-      "Cada contribuição ajuda na compra de alimentos para famílias que precisam de apoio. A meta principal é alcançar 106 toneladas de alimentos, com transparência sobre quantos quilos já foram conquistados.",
+      "Cada contribuição ajuda na compra de alimentos para famílias que precisam de apoio. A meta principal é alcançar 108 toneladas de alimentos, com transparência sobre quantos quilos já foram conquistados.",
   },
   {
     titulo: "Proteção animal",
@@ -132,7 +133,7 @@ const GRUPOS_PILARES = [
 
 const ESTATISTICAS: Estatistica[] = [
   {
-    valor: "104t",
+    valor: "108t",
     titulo: "Meta de alimentos",
     descricao: "Um objetivo ousado para apoiar famílias e ações solidárias.",
   },
@@ -283,6 +284,7 @@ function corDoPilar(index: number) {
 
   return cores[index] || "bg-gray-950";
 }
+
 function CardImagemNossaHistoria() {
   return (
     <div className="mt-10 overflow-hidden rounded-[2.5rem] bg-[#000000] text-white shadow-2xl ring-1 ring-[#E11D2E]/30">
@@ -330,24 +332,21 @@ function CardImagemNossaHistoria() {
             sizes="(max-width: 1024px) 100vw, 560px"
             priority
           />
-
         </div>
       </div>
     </div>
   );
 }
 
-
 export default function NossaHistoriaPage() {
   return (
     <>
       <SetasNavegacao
-  anterior="/"
-  proxima="/projeto-revela"
-  labelAnterior="Voltar para o início"
-  labelProxima="Ir para Projeto Hot Dogueres Revela"
-/>
-
+        anterior="/"
+        proxima="/projeto-revela"
+        labelAnterior="Voltar para o início"
+        labelProxima="Ir para Projeto Hot Dogueres Revela"
+      />
 
       <main className="min-h-screen bg-[#FFF8E7] text-[#000000]">
         <section className="relative overflow-hidden px-6 py-20 md:px-10 lg:px-16">
@@ -355,13 +354,10 @@ export default function NossaHistoriaPage() {
           <div className="absolute left-[-140px] top-[-140px] h-96 w-96 rounded-full bg-[#FFEFA3]/70 blur-3xl" />
           <div className="absolute bottom-[-180px] right-[-140px] h-[28rem] w-[28rem] rounded-full bg-[#E11D2E]/15 blur-3xl" />
 
-        <div className="relative mx-auto max-w-6xl">
+          <div className="relative mx-auto max-w-6xl">
+            <CardImagemNossaHistoria />
 
-
-  <CardImagemNossaHistoria />
-
-  <div className="mt-12 grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
-
+            <div className="mt-12 grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
               <div>
                 <p className="mb-4 inline-flex rounded-full bg-[#E11D2E] px-5 py-2 text-sm font-black uppercase tracking-[0.22em] text-white shadow-lg">
                   Nossa História
@@ -475,9 +471,7 @@ export default function NossaHistoriaPage() {
           </div>
         </section>
 
-  
-
-               <section className="px-6 pb-16 md:px-10 lg:px-16">
+        <section className="px-6 pb-16 md:px-10 lg:px-16">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-[#E11D2E]/20 bg-white shadow-2xl">
             <div className="grid gap-0 lg:grid-cols-[0.95fr_1.05fr]">
               <div className="relative overflow-hidden bg-[#000000] p-8 text-white md:p-10">
@@ -536,7 +530,6 @@ export default function NossaHistoriaPage() {
             </div>
           </div>
         </section>
-
 
         <section className="px-6 pb-16 md:px-10 lg:px-16">
           <div className="mx-auto max-w-6xl rounded-[2rem] bg-white p-5 shadow-xl md:p-8">

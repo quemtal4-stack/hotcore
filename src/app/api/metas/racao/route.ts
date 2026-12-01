@@ -1,4 +1,3 @@
-// src/app/api/metas/racao/route.ts
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -8,6 +7,7 @@ export const dynamic = "force-dynamic";
 const META_RACAO_KG = 50000;
 
 type PedidoRacao = {
+  status?: string | null;
   tipo?: string | null;
   categoria?: string | null;
   quantidade?: number | string | null;
@@ -34,6 +34,17 @@ function normalizarTexto(valor: unknown) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+}
+
+function ehStatusPago(status: unknown) {
+  const texto = normalizarTexto(status);
+
+  return (
+    texto === "pago" ||
+    texto === "approved" ||
+    texto === "aprovado" ||
+    texto === "accredited"
+  );
 }
 
 function contemRacao(valor: unknown) {
@@ -128,8 +139,8 @@ export async function GET() {
   try {
     const { data, error } = await supabaseAdmin
       .from("pedidos")
-      .select("tipo, categoria, quantidade, metadata")
-      .eq("status", "pago");
+      .select("status, tipo, categoria, quantidade, metadata")
+      .in("status", ["pago", "approved", "aprovado", "accredited"]);
 
     if (error) {
       console.error("ERRO AO BUSCAR PEDIDOS PARA META DE RAÇÃO:", error);
@@ -142,7 +153,9 @@ export async function GET() {
       );
     }
 
-    const pedidos = (data || []) as PedidoRacao[];
+    const pedidos = ((data || []) as PedidoRacao[]).filter((pedido) =>
+      ehStatusPago(pedido.status),
+    );
 
     let kgRacao = 0;
     let kgPorKits = 0;
@@ -156,7 +169,9 @@ export async function GET() {
       const kgInformado = obterKgRacaoInformado(pedido);
 
       if (ehKitDeRacao(pedido)) {
-        const kgFinal = kgInformado || quantidade;
+        // Prioriza o peso informado; só usa quantidade como fallback
+        // se não houver kg_racao explícito (cada unidade = 1 kg).
+        const kgFinal = kgInformado > 0 ? kgInformado : quantidade;
         kgPorKits += kgFinal;
         kitsVendidos += quantidade;
         continue;
@@ -192,6 +207,8 @@ export async function GET() {
         vendidos: kitsVendidos,
       },
       regra: {
+        kits_racao:
+          "Kits de ração somam o peso informado em kg_racao/kgRacao/racao_kg/racaoKg/kg_total/kgTotal/peso_kg/pesoKg. Se não houver peso, usa quantidade (1 unidade = 1 kg).",
         meta_total: `${META_RACAO_KG / 1000} toneladas de ração`,
       },
     });

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { FormEvent } from "react";
-import { useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
 const ANO_COLECAO = 2028;
@@ -103,8 +103,9 @@ const ingressosColecao: IngressoColecao[] = [
   },
 ];
 
-const ingressoDestaque: IngressoColecao =
-  ingressosColecao.find((ingresso) => ingresso.especial) ?? ingressosColecao[0]!;
+const ingressoDestaque =
+  ingressosColecao.find((ingresso) => ingresso.especial) ||
+  ingressosColecao[0];
 
 function limparNumero(valor: string) {
   return valor.replace(/\D/g, "");
@@ -113,10 +114,32 @@ function limparNumero(valor: string) {
 function formatarCpf(valor: string) {
   const numeros = limparNumero(valor).slice(0, 11);
 
-  return numeros
-    .replace(/^(\d{3})(\d)/, "$1.$2")
-    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+  if (numeros.length <= 3) {
+    return numeros;
+  }
+
+  if (numeros.length <= 6) {
+    return `${numeros.slice(0, 3)}.${numeros.slice(3)}`;
+  }
+
+  if (numeros.length <= 9) {
+    return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6)}`;
+  }
+
+  return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(
+    6,
+    9,
+  )}-${numeros.slice(9)}`;
+}
+
+function formatarCpfExibicao(cpf: string) {
+  const numeros = limparNumero(cpf).slice(0, 11);
+
+  if (numeros.length !== 11) {
+    return numeros;
+  }
+
+  return `***.${numeros.slice(3, 6)}.${numeros.slice(6, 9)}-**`;
 }
 
 function normalizarIngresso(apiIngresso: ApiIngresso): IngressoNaPasta {
@@ -124,7 +147,7 @@ function normalizarIngresso(apiIngresso: ApiIngresso): IngressoNaPasta {
     apiIngresso.ingresso_id || String(apiIngresso.id || "ingresso");
 
   const ingressoBase = ingressosColecao.find(
-    (ingresso) => ingresso.id === ingressoId
+    (ingresso) => ingresso.id === ingressoId,
   );
 
   return {
@@ -146,6 +169,290 @@ function normalizarIngresso(apiIngresso: ApiIngresso): IngressoNaPasta {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Subcomponentes
+// ─────────────────────────────────────────────────────────────────────────────
+
+function Section({
+  children,
+  className = "",
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
+  return (
+    <section
+      id={id}
+      className={`mx-auto max-w-7xl px-4 ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+function Card({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-[2.5rem] bg-white shadow-xl ring-1 ring-red-100 ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Tag({
+  children,
+  variant = "red",
+}: {
+  children: ReactNode;
+  variant?: "red" | "yellow";
+}) {
+  const base =
+    "inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide";
+
+  const styles = {
+    red: "bg-red-600 text-white",
+    yellow: "bg-yellow-400 text-gray-950",
+  };
+
+  return <p className={`${base} ${styles[variant]}`}>{children}</p>;
+}
+
+function Button({
+  children,
+  variant = "primary",
+  href,
+  onClick,
+  disabled = false,
+  className = "",
+  type = "button",
+}: {
+  children: ReactNode;
+  variant?: "primary" | "secondary" | "dark" | "yellow";
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+  type?: "button" | "submit";
+}) {
+  const base =
+    "inline-flex items-center justify-center rounded-full px-7 py-4 text-sm font-black uppercase tracking-wide transition shadow-lg disabled:cursor-not-allowed";
+
+  const styles = {
+    primary: "bg-red-600 text-white hover:bg-red-700",
+    secondary:
+      "border border-red-200 bg-white text-red-600 shadow-sm hover:bg-red-50",
+    dark: "bg-gray-950 text-white hover:bg-gray-800",
+    yellow: "bg-yellow-500 text-gray-950 hover:bg-yellow-600",
+  };
+
+  const classes = `${base} ${styles[variant]} ${disabled ? "opacity-60" : ""} ${className}`;
+
+  if (href) {
+    return (
+      <Link href={href} className={classes}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={classes}
+    >
+      {children}
+    </button>
+  );
+}
+
+function StatBox({
+  value,
+  label,
+  color,
+}: {
+  value: ReactNode;
+  label: string;
+  color: "red" | "yellow" | "green";
+}) {
+  const bg = {
+    red: "bg-red-50",
+    yellow: "bg-yellow-50",
+    green: "bg-green-50",
+  };
+
+  const text = {
+    red: "text-red-600",
+    yellow: "text-yellow-700",
+    green: "text-green-700",
+  };
+
+  return (
+    <div className={`rounded-3xl ${bg[color]} p-5 text-center`}>
+      <p className={`text-3xl font-black ${text[color]}`}>{value}</p>
+      <p className="mt-1 text-sm font-bold text-gray-600">{label}</p>
+    </div>
+  );
+}
+
+function FeatureCard({
+  emoji,
+  title,
+  description,
+  ringColor,
+}: {
+  emoji: string;
+  title: string;
+  description: string;
+  ringColor: string;
+}) {
+  return (
+    <div
+      className={`rounded-[2rem] bg-white p-6 shadow-xl ring-1 ${ringColor}`}
+    >
+      <p className="text-4xl">{emoji}</p>
+      <h3 className="mt-4 text-xl font-black">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-gray-600">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+function IngressoCard({
+  ingresso,
+  onAmpliar,
+}: {
+  ingresso: IngressoColecao;
+  onAmpliar: (ingresso: IngressoColecao) => void;
+}) {
+  return (
+    <article
+      className={`group overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 transition hover:-translate-y-2 hover:shadow-2xl ${
+        ingresso.especial
+          ? "ring-yellow-300"
+          : "ring-red-100 hover:ring-red-300"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => onAmpliar(ingresso)}
+        className="relative h-[520px] w-full bg-[#fff7e8]"
+        aria-label={`Ampliar ${ingresso.titulo}`}
+      >
+        <Image
+          src={ingresso.imagem}
+          alt={ingresso.titulo}
+          fill
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-2 transition duration-500 group-hover:scale-105"
+          loading="lazy"
+          unoptimized
+        />
+
+        <span className="absolute bottom-4 right-4 rounded-full bg-gray-950 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg">
+          Ver maior
+        </span>
+      </button>
+
+      <div className="p-5">
+        <Tag variant={ingresso.especial ? "yellow" : "red"}>{ingresso.tag}</Tag>
+
+        <h3 className="mt-3 text-2xl font-black">{ingresso.titulo}</h3>
+
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">
+          {ingresso.descricao}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function ModalIngresso({
+  ingresso,
+  onClose,
+}: {
+  ingresso: IngressoColecao;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm print:hidden"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Ingresso ampliado: ${ingresso.titulo}`}
+    >
+      <div
+        className="relative max-h-[95vh] w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-gray-100 p-5">
+          <div>
+            <Tag variant={ingresso.especial ? "yellow" : "red"}>
+              {ingresso.tag}
+            </Tag>
+
+            <h2 className="mt-1 text-2xl font-black md:text-4xl">
+              {ingresso.titulo}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-2xl font-black text-white transition hover:bg-red-700"
+            aria-label="Fechar ingresso ampliado"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="relative h-[78vh] bg-[#fff7e8]">
+          <Image
+            src={ingresso.imagem}
+            alt={ingresso.titulo}
+            fill
+            sizes="100vw"
+            className="object-contain p-3"
+            unoptimized
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Página principal
+// ─────────────────────────────────────────────────────────────────────────────
+
 export default function AreaDoColecionadorPage() {
   const [cpf, setCpf] = useState("");
   const [cpfAcessado, setCpfAcessado] = useState("");
@@ -161,7 +468,7 @@ export default function AreaDoColecionadorPage() {
   const totalIngressosNaPasta = useMemo(() => {
     return colecaoCpf.reduce(
       (total, ingresso) => total + ingresso.quantidade,
-      0
+      0,
     );
   }, [colecaoCpf]);
 
@@ -208,10 +515,16 @@ export default function AreaDoColecionadorPage() {
       setColecaoCpf(ingressos);
 
       const ingressoEternizado = ingressos.find(
-        (ingresso) => ingresso.especial
+        (ingresso) => ingresso.especial,
       );
 
       setNomeEternizado(ingressoEternizado?.nomeEternizado || "");
+
+      if (ingressos.length === 0 && !dados.pasta?.id) {
+        setMensagem(
+          "Nenhuma pasta encontrada para este CPF. Após a aprovação da compra, seus ingressos aparecerão aqui.",
+        );
+      }
     } catch {
       setErro("Não foi possível acessar a pasta agora. Tente novamente.");
     } finally {
@@ -234,7 +547,7 @@ export default function AreaDoColecionadorPage() {
         },
         body: JSON.stringify({
           cpf: cpfAcessado,
-          nomeEternizado,
+          nomeEternizado: nomeEternizado.trim().slice(0, 60),
         }),
       });
 
@@ -250,7 +563,7 @@ export default function AreaDoColecionadorPage() {
 
         return {
           ...ingresso,
-          nomeEternizado: nomeEternizado.trim(),
+          nomeEternizado: nomeEternizado.trim().slice(0, 60),
         };
       });
 
@@ -263,8 +576,20 @@ export default function AreaDoColecionadorPage() {
     }
   }
 
+  function limparPasta() {
+    setCpfAcessado("");
+    setColecaoCpf([]);
+    setNomeEternizado("");
+    setErro("");
+    setMensagem("");
+  }
+
   function imprimirColecao() {
     window.print();
+  }
+
+  if (!ingressoDestaque) {
+    return null;
   }
 
   return (
@@ -277,16 +602,13 @@ export default function AreaDoColecionadorPage() {
       />
 
       <main className="min-h-screen bg-[#fff7e8] text-gray-950">
-        
         <section className="relative overflow-hidden px-4 py-10 md:py-14 print:hidden">
           <div className="absolute left-[-180px] top-[-180px] h-[360px] w-[360px] rounded-full bg-red-200/50 blur-3xl" />
           <div className="absolute bottom-[-200px] right-[-150px] h-[420px] w-[420px] rounded-full bg-yellow-200/70 blur-3xl" />
 
           <div className="relative mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
-            <div className="rounded-[2.5rem] bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-10">
-              <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-                Área do Colecionador
-              </p>
+            <Card className="p-6 md:p-10">
+              <Tag>Área do Colecionador</Tag>
 
               <h1 className="mt-5 text-4xl font-black leading-tight md:text-6xl">
                 Seus ingressos.
@@ -303,46 +625,20 @@ export default function AreaDoColecionadorPage() {
               </p>
 
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-3xl bg-red-50 p-5 text-center">
-                  <p className="text-3xl font-black text-red-600">CPF</p>
-                  <p className="mt-1 text-sm font-bold text-gray-600">
-                    Acesso à pasta
-                  </p>
-                </div>
-
-                <div className="rounded-3xl bg-yellow-50 p-5 text-center">
-                  <p className="text-3xl font-black text-yellow-700">2028</p>
-                  <p className="mt-1 text-sm font-bold text-gray-600">
-                    Coleção oficial
-                  </p>
-                </div>
-
-                <div className="rounded-3xl bg-green-50 p-5 text-center">
-                  <p className="text-3xl font-black text-green-700">Print</p>
-                  <p className="mt-1 text-sm font-bold text-gray-600">
-                    Imprimir ingresso
-                  </p>
-                </div>
+                <StatBox value="CPF" label="Acesso à pasta" color="red" />
+                <StatBox value={ANO_COLECAO} label="Coleção oficial" color="yellow" />
+                <StatBox value="Print" label="Imprimir ingresso" color="green" />
               </div>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a
-                  href="#minha-pasta"
-                  className="rounded-full bg-red-600 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-700"
-                >
-                  Acessar minha pasta
-                </a>
-
-                <a
-                  href="#colecao"
-                  className="rounded-full border border-red-200 bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-red-600 shadow-sm transition hover:-translate-y-1 hover:bg-red-50"
-                >
+                <Button href="#minha-pasta">Acessar minha pasta</Button>
+                <Button href="#colecao" variant="secondary">
                   Ver coleção {ANO_COLECAO}
-                </a>
+                </Button>
               </div>
-            </div>
+            </Card>
 
-            <div className="rounded-[2.5rem] bg-gray-950 p-5 text-white shadow-xl">
+            <Card className="bg-gray-950 p-5 text-white">
               <div className="rounded-[2rem] bg-white p-4">
                 <button
                   type="button"
@@ -376,17 +672,15 @@ export default function AreaDoColecionadorPage() {
                   personalizado na pasta do colecionador.
                 </p>
               </div>
-            </div>
+            </Card>
           </div>
         </section>
 
-        <section id="minha-pasta" className="scroll-mt-28 px-4 pb-10">
-          <div className="mx-auto max-w-7xl rounded-[2.5rem] bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-10">
+        <Section id="minha-pasta" className="scroll-mt-28 pb-10">
+          <Card className="p-6 md:p-10">
             <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
               <div>
-                <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-                  Pasta do CPF
-                </p>
+                <Tag variant="yellow">Pasta do CPF</Tag>
 
                 <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
                   Acesse seus colecionáveis
@@ -400,11 +694,15 @@ export default function AreaDoColecionadorPage() {
 
                 <form onSubmit={acessarPasta} className="mt-6 space-y-4">
                   <div>
-                    <label className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="cpf"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       CPF do comprador
                     </label>
 
                     <input
+                      id="cpf"
                       type="text"
                       value={cpf}
                       onChange={(event) =>
@@ -445,6 +743,23 @@ export default function AreaDoColecionadorPage() {
               <div className="rounded-[2rem] bg-gray-50 p-5">
                 {cpfAcessado ? (
                   <>
+                    <div className="mb-4 flex items-center justify-between">
+                      <p className="text-sm font-bold text-gray-600">
+                        Pasta do CPF:{" "}
+                        <span className="text-gray-950">
+                          {formatarCpfExibicao(cpfAcessado)}
+                        </span>
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={limparPasta}
+                        className="text-sm font-black text-red-600 hover:underline"
+                      >
+                        Trocar CPF
+                      </button>
+                    </div>
+
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div className="rounded-3xl bg-white p-5 text-center shadow-sm">
                         <p className="text-3xl font-black text-red-600">
@@ -512,8 +827,10 @@ export default function AreaDoColecionadorPage() {
 
                             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
                               <input
+                                id="nome-eternizado"
                                 type="text"
                                 value={nomeEternizado}
+                                maxLength={60}
                                 onChange={(event) =>
                                   setNomeEternizado(event.target.value)
                                 }
@@ -521,15 +838,21 @@ export default function AreaDoColecionadorPage() {
                                 className="rounded-2xl border border-yellow-200 px-5 py-4 text-gray-900 outline-none focus:border-yellow-500"
                               />
 
-                              <button
-                                type="button"
+                              <Button
+                                variant="yellow"
                                 onClick={salvarNomeEternizado}
-                                disabled={salvandoNome}
-                                className="rounded-full bg-yellow-500 px-6 py-4 text-sm font-black uppercase tracking-wide text-gray-950 transition hover:bg-yellow-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+                                disabled={
+                                  salvandoNome ||
+                                  nomeEternizado.trim().length === 0
+                                }
                               >
                                 {salvandoNome ? "Salvando..." : "Salvar nome"}
-                              </button>
+                              </Button>
                             </div>
+
+                            <p className="mt-2 text-right text-xs text-gray-500">
+                              {nomeEternizado.trim().length}/60 caracteres
+                            </p>
                           </div>
                         )}
 
@@ -545,8 +868,11 @@ export default function AreaDoColecionadorPage() {
                             >
                               <button
                                 type="button"
-                                onClick={() => setIngressoAmpliado(ingresso)}
+                                onClick={() =>
+                                  setIngressoAmpliado(ingresso)
+                                }
                                 className="relative h-96 w-full bg-[#fff7e8]"
+                                aria-label={`Ampliar ${ingresso.titulo}`}
                               >
                                 <Image
                                   src={ingresso.imagem}
@@ -559,15 +885,13 @@ export default function AreaDoColecionadorPage() {
                               </button>
 
                               <div className="p-5">
-                                <p
-                                  className={`inline-flex rounded-full px-4 py-2 text-xs font-black uppercase tracking-wide ${
-                                    ingresso.especial
-                                      ? "bg-yellow-400 text-gray-950"
-                                      : "bg-red-600 text-white"
-                                  }`}
+                                <Tag
+                                  variant={
+                                    ingresso.especial ? "yellow" : "red"
+                                  }
                                 >
                                   {ingresso.tag}
-                                </p>
+                                </Tag>
 
                                 <h3 className="mt-3 text-2xl font-black text-gray-950">
                                   {ingresso.titulo}
@@ -599,13 +923,13 @@ export default function AreaDoColecionadorPage() {
                           ))}
                         </div>
 
-                        <button
-                          type="button"
+                        <Button
+                          variant="dark"
                           onClick={imprimirColecao}
-                          className="mt-6 w-full rounded-full bg-gray-950 px-6 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-gray-800 print:hidden"
+                          className="mt-6 w-full"
                         >
                           Imprimir minha coleção
-                        </button>
+                        </Button>
                       </>
                     )}
                   </>
@@ -628,55 +952,45 @@ export default function AreaDoColecionadorPage() {
                 )}
               </div>
             </div>
+          </Card>
+        </Section>
+
+        <Section className="pb-10 print:hidden">
+          <div className="grid gap-5 md:grid-cols-4">
+            <FeatureCard
+              emoji="🗂️"
+              title="Pasta por CPF"
+              description="Cada comprador acessa seus ingressos usando o CPF informado na compra."
+              ringColor="ring-red-100"
+            />
+
+            <FeatureCard
+              emoji="⭐"
+              title="Nome Eternizado"
+              description="Quem desbloquear o ingresso especial poderá salvar o nome na pasta."
+              ringColor="ring-yellow-200"
+            />
+
+            <FeatureCard
+              emoji="🖨️"
+              title="Impressão"
+              description="O colecionador poderá imprimir sua coleção ou salvar em PDF."
+              ringColor="ring-green-100"
+            />
+
+            <FeatureCard
+              emoji="🏆"
+              title="Ranking"
+              description="A coleção poderá se conectar ao Ranking do Bem futuramente."
+              ringColor="ring-blue-100"
+            />
           </div>
-        </section>
+        </Section>
 
-        <section className="px-4 pb-10 print:hidden">
-          <div className="mx-auto max-w-7xl">
-            <div className="grid gap-5 md:grid-cols-4">
-              <div className="rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-red-100">
-                <p className="text-4xl">🗂️</p>
-                <h3 className="mt-4 text-xl font-black">Pasta por CPF</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                  Cada comprador acessa seus ingressos usando o CPF informado na
-                  compra.
-                </p>
-              </div>
-
-              <div className="rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-yellow-200">
-                <p className="text-4xl">⭐</p>
-                <h3 className="mt-4 text-xl font-black">Nome Eternizado</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                  Quem desbloquear o ingresso especial poderá salvar o nome na
-                  pasta.
-                </p>
-              </div>
-
-              <div className="rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-green-100">
-                <p className="text-4xl">🖨️</p>
-                <h3 className="mt-4 text-xl font-black">Impressão</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                  O colecionador poderá imprimir sua coleção ou salvar em PDF.
-                </p>
-              </div>
-
-              <div className="rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-blue-100">
-                <p className="text-4xl">🏆</p>
-                <h3 className="mt-4 text-xl font-black">Ranking</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                  A coleção poderá se conectar ao Ranking do Bem futuramente.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="colecao" className="scroll-mt-28 px-4 pb-12 print:hidden">
-          <div className="mx-auto max-w-7xl rounded-[2.5rem] bg-white p-6 shadow-xl md:p-10">
+        <Section id="colecao" className="scroll-mt-28 pb-12 print:hidden">
+          <Card className="p-6 md:p-10">
             <div className="text-center">
-              <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-                Coleção Especial {ANO_COLECAO}
-              </p>
+              <Tag>Coleção Especial {ANO_COLECAO}</Tag>
 
               <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
                 Os ingressos oficiais da campanha
@@ -690,64 +1004,20 @@ export default function AreaDoColecionadorPage() {
 
             <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {ingressosColecao.map((ingresso) => (
-                <article
+                <IngressoCard
                   key={ingresso.id}
-                  className={`group overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 transition hover:-translate-y-2 hover:shadow-2xl ${
-                    ingresso.especial
-                      ? "ring-yellow-300"
-                      : "ring-red-100 hover:ring-red-300"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setIngressoAmpliado(ingresso)}
-                    className="relative h-[520px] w-full bg-[#fff7e8]"
-                  >
-                    <Image
-                      src={ingresso.imagem}
-                      alt={ingresso.titulo}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 420px"
-                      className="object-contain p-2 transition duration-500 group-hover:scale-105"
-                      unoptimized
-                    />
-
-                    <span className="absolute bottom-4 right-4 rounded-full bg-gray-950 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg">
-                      Ver maior
-                    </span>
-                  </button>
-
-                  <div className="p-5">
-                    <p
-                      className={`inline-flex rounded-full px-4 py-2 text-xs font-black uppercase tracking-wide ${
-                        ingresso.especial
-                          ? "bg-yellow-400 text-gray-950"
-                          : "bg-red-600 text-white"
-                      }`}
-                    >
-                      {ingresso.tag}
-                    </p>
-
-                    <h3 className="mt-3 text-2xl font-black">
-                      {ingresso.titulo}
-                    </h3>
-
-                    <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                      {ingresso.descricao}
-                    </p>
-                  </div>
-                </article>
+                  ingresso={ingresso}
+                  onAmpliar={setIngressoAmpliado}
+                />
               ))}
             </div>
-          </div>
-        </section>
+          </Card>
+        </Section>
 
-        <section id="ranking" className="px-4 pb-12 print:hidden">
-          <div className="mx-auto max-w-7xl rounded-[2.5rem] bg-gray-950 p-6 text-white shadow-xl md:p-10">
+        <Section id="ranking" className="pb-12 print:hidden">
+          <Card className="bg-gray-950 p-6 text-white md:p-10">
             <div className="text-center">
-              <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-                Ranking dos colecionadores
-              </p>
+              <Tag variant="yellow">Ranking dos colecionadores</Tag>
 
               <h2 className="mt-4 text-3xl font-black md:text-5xl">
                 Top Colecionadores da Solidariedade
@@ -763,9 +1033,7 @@ export default function AreaDoColecionadorPage() {
               <div className="rounded-3xl bg-white p-5 text-gray-950">
                 <p className="text-3xl font-black text-red-600">1º</p>
                 <p className="mt-2 font-black">Em breve</p>
-                <p className="mt-1 text-sm text-gray-500">
-                  Lenda da Coleção
-                </p>
+                <p className="mt-1 text-sm text-gray-500">Lenda da Coleção</p>
               </div>
 
               <div className="rounded-3xl bg-white p-5 text-gray-950">
@@ -780,11 +1048,11 @@ export default function AreaDoColecionadorPage() {
                 <p className="mt-1 text-sm text-gray-500">Guardião</p>
               </div>
             </div>
-          </div>
-        </section>
+          </Card>
+        </Section>
 
-        <section className="px-4 pb-16 print:hidden">
-          <div className="mx-auto max-w-7xl rounded-[2.5rem] bg-white p-8 text-center shadow-xl ring-1 ring-red-100">
+        <Section className="pb-16 print:hidden">
+          <Card className="p-8 text-center">
             <h2 className="text-3xl font-black md:text-5xl">
               Já faz parte da coleção?
             </h2>
@@ -795,22 +1063,13 @@ export default function AreaDoColecionadorPage() {
             </p>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <a
-                href="#minha-pasta"
-                className="rounded-full bg-red-600 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
-              >
-                Abrir minha pasta
-              </a>
-
-              <Link
-                href="/#ingressos"
-                className="rounded-full border border-red-200 bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-red-600 shadow-sm transition hover:bg-red-50"
-              >
+              <Button href="#minha-pasta">Abrir minha pasta</Button>
+              <Button href="/#ingressos" variant="secondary">
                 Comprar ingressos
-              </Link>
+              </Button>
             </div>
-          </div>
-        </section>
+          </Card>
+        </Section>
 
         <footer className="border-t border-red-100 bg-white px-4 py-8 print:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-4 text-center md:flex-row md:items-center md:justify-between md:text-left">
@@ -833,54 +1092,10 @@ export default function AreaDoColecionadorPage() {
         </footer>
 
         {ingressoAmpliado && (
-          
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm print:hidden"
-            onClick={() => setIngressoAmpliado(null)}
-          >
-            <div
-              className="relative max-h-[95vh] w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-2xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-4 border-b border-gray-100 p-5">
-                <div>
-                  <p
-                    className={`text-sm font-black uppercase tracking-wide ${
-                      ingressoAmpliado.especial
-                        ? "text-yellow-700"
-                        : "text-red-600"
-                    }`}
-                  >
-                    {ingressoAmpliado.tag}
-                  </p>
-
-                  <h2 className="mt-1 text-2xl font-black md:text-4xl">
-                    {ingressoAmpliado.titulo}
-                  </h2>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIngressoAmpliado(null)}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-2xl font-black text-white transition hover:bg-red-700"
-                  aria-label="Fechar ingresso ampliado"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="relative h-[78vh] bg-[#fff7e8]">
-                <Image
-                  src={ingressoAmpliado.imagem}
-                  alt={ingressoAmpliado.titulo}
-                  fill
-                  sizes="100vw"
-                  className="object-contain p-3"
-                  unoptimized
-                />
-              </div>
-            </div>
-          </div>
+          <ModalIngresso
+            ingresso={ingressoAmpliado}
+            onClose={() => setIngressoAmpliado(null)}
+          />
         )}
       </main>
     </>

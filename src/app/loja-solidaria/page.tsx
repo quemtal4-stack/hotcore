@@ -392,7 +392,7 @@ function CardKitComQuantidade({
   onAlterarQuantidade: (id: string, valor: number) => void;
   destaque?: "red" | "blue";
 }) {
-  const quantidadeAtual = quantidade || 1;
+  const quantidadeAtual = Math.max(1, quantidade || 1);
   const totalValor = quantidadeAtual * kit.valorNumero;
   const totalKg = quantidadeAtual * kit.pesoKg;
   const cores = CORES_KIT[destaque];
