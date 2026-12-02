@@ -387,7 +387,7 @@ export default function ClubeDeMembrosClient() {
         labelProxima="Ir para Área do Colecionador"
       />
 
-      <main className="relative min-h-screen overflow-x-hidden text-white">
+      <main className="relative min-h-screen overflow-x-hidden text-[#2D2A26]">
         {/* Fundo dia/noite mesclado em toda a página */}
         <div
           className="fixed inset-0 -z-10"
@@ -586,21 +586,21 @@ export default function ClubeDeMembrosClient() {
 
         <section
           id="proposito"
-          className="px-6 py-16 md:px-10 lg:px-16"
+          className="bg-[#FDF5E6] px-6 py-16 md:px-10 lg:px-16"
         >
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/10 bg-[#F7ECD8] p-8 shadow-2xl md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                   Mais que um clube
                 </p>
 
-                <h2 className="mt-3 text-3xl font-black text-white md:text-5xl">
+                <h2 className="mt-3 text-3xl font-black text-[#2D2A26] md:text-5xl">
                   Uma causa construída com alimento, cuidado e comunidade.
                 </h2>
               </div>
 
-              <div className="space-y-5 text-lg leading-relaxed text-white/90">
+              <div className="space-y-5 text-lg leading-relaxed text-[#2D2A26]/85">
                 <p>
                   Ao assinar o Clube de Membros Hot Dogueres, você recebe
                   benefícios exclusivos e também participa de uma corrente do
@@ -614,7 +614,7 @@ export default function ClubeDeMembrosClient() {
                   comunidade.
                 </p>
 
-                <p className="font-black text-[#FFE99A]">
+                <p className="font-black text-[#D94A3C]">
                   Na Hot Dogueres, o apoio de cada membro ajuda a transformar
                   uma ideia simples em uma história grande.
                 </p>
@@ -623,20 +623,20 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-10">
+        <section className="bg-[#FDF5E6] px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/10 bg-[#FFF9F0] p-8 shadow-2xl md:p-10">
             <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                   Álbum oficial
                 </p>
 
-                <h2 className="mt-3 text-3xl font-black leading-tight text-white md:text-5xl">
+                <h2 className="mt-3 text-3xl font-black leading-tight text-[#2D2A26] md:text-5xl">
                   {NOME_ALBUM}
                 </h2>
               </div>
 
-              <div className="space-y-4 text-base font-bold leading-relaxed text-white/80 md:text-lg">
+              <div className="space-y-4 text-base font-bold leading-relaxed text-[#2D2A26]/80 md:text-lg">
                 <p>
                   O álbum será uma forma de guardar a trajetória da Hot
                   Dogueres, seus eventos, campanhas, membros, ingressos
@@ -652,28 +652,28 @@ export default function ClubeDeMembrosClient() {
             </div>
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <div className="rounded-3xl bg-[#1A1E36] p-5 shadow-md">
+              <div className="rounded-3xl bg-[#4A8FC9]/10 p-5 shadow-md">
                 <p className="text-3xl">📱</p>
-                <h3 className="mt-3 text-xl font-black text-white">Álbum digital</h3>
-                <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">Álbum digital</h3>
+                <p className="mt-2 text-sm font-bold leading-relaxed text-[#2D2A26]/75">
                   Acesso inicial para membros acompanharem memórias, ingressos
                   e registros da comunidade.
                 </p>
               </div>
 
-              <div className="rounded-3xl bg-[#1A1E36] p-5 shadow-md">
+              <div className="rounded-3xl bg-[#5EAA68]/10 p-5 shadow-md">
                 <p className="text-3xl">📖</p>
-                <h3 className="mt-3 text-xl font-black text-white">Álbum físico</h3>
-                <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">Álbum físico</h3>
+                <p className="mt-2 text-sm font-bold leading-relaxed text-[#2D2A26]/75">
                   Planos superiores podem ter descontos e prioridade na compra
                   quando estiver disponível.
                 </p>
               </div>
 
-              <div className="rounded-3xl bg-[#1A1E36] p-5 shadow-md">
+              <div className="rounded-3xl bg-[#8E6BC9]/10 p-5 shadow-md">
                 <p className="text-3xl">🏅</p>
-                <h3 className="mt-3 text-xl font-black text-white">Selos e nomes</h3>
-                <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">Selos e nomes</h3>
+                <p className="mt-2 text-sm font-bold leading-relaxed text-[#2D2A26]/75">
                   Fundadores, colecionadores, guardiões e eternizados podem ter
                   reconhecimentos especiais no álbum.
                 </p>
@@ -682,18 +682,18 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section id="planos" className="px-6 py-16 md:px-10 lg:px-16">
+        <section id="planos" className="bg-[#F7ECD8] px-6 py-16 md:px-10 lg:px-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-12 text-center">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                 Escolha seu plano
               </p>
 
-              <h2 className="mt-3 text-3xl font-black text-white md:text-5xl">
+              <h2 className="mt-3 text-3xl font-black text-[#2D2A26] md:text-5xl">
                 Faça parte do Clube de Membros Hot Dogueres.
               </h2>
 
-              <p className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-white/80">
+              <p className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-[#2D2A26]/80">
                 Todos os planos ajudam a fortalecer a Hot Dogueres, apoiar ações
                 sociais, construir colecionáveis e guardar memórias com
                 propósito.
@@ -706,24 +706,24 @@ export default function ClubeDeMembrosClient() {
                   key={plano.nome}
                   className={`relative flex flex-col rounded-[2rem] border p-6 shadow-2xl ${
                     plano.destaque
-                      ? "border-[#E11D2E] bg-[#E11D2E] text-white"
-                      : "border-[#E11D2E]/30 bg-[#11142E]/90 text-white backdrop-blur-sm"
+                      ? "border-[#D94A3C] bg-[#D94A3C] text-[#FFF9F0]"
+                      : "border-[#D94A3C]/20 bg-[#FFF9F0] text-[#2D2A26]"
                   }`}
                 >
                   {plano.destaque && (
-                    <div className="absolute right-6 top-6 rounded-full bg-[#FFE99A] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#000000] shadow-lg">
+                    <div className="absolute right-6 top-6 rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-wide text-[#2D2A26] shadow-lg">
                       Mais escolhido
                     </div>
                   )}
 
                   <div className="pt-10">
-                    <h3 className="text-3xl font-black text-white">
+                    <h3 className="text-3xl font-black text-[#2D2A26]">
                       {plano.nome}
                     </h3>
 
                     <p
                       className={`mt-4 text-sm leading-relaxed ${
-                        plano.destaque ? "text-white/90" : "text-white/80"
+                        plano.destaque ? "text-[#FFF9F0]/95" : "text-[#2D2A26]/80"
                       }`}
                     >
                       {plano.descricao}
@@ -732,7 +732,7 @@ export default function ClubeDeMembrosClient() {
                     <div className="mt-6 flex items-end gap-1">
                       <span
                         className={`text-4xl font-black ${
-                          plano.destaque ? "text-[#FFE99A]" : "text-[#FFE99A]"
+                          plano.destaque ? "text-[#FCEBB6]" : "text-[#D94A3C]"
                         }`}
                       >
                         {plano.preco}
@@ -741,8 +741,8 @@ export default function ClubeDeMembrosClient() {
                       <span
                         className={`mb-1 text-sm font-bold ${
                           plano.destaque
-                            ? "text-white/90"
-                            : "text-white/70"
+                            ? "text-[#FFF9F0]/90"
+                            : "text-[#2D2A26]/70"
                         }`}
                       >
                         {plano.periodo}
@@ -752,8 +752,8 @@ export default function ClubeDeMembrosClient() {
                     <div
                       className={`mt-5 rounded-2xl p-4 text-sm font-black leading-relaxed ${
                         plano.destaque
-                          ? "bg-white/15 text-[#FFE99A]"
-                          : "bg-[#080A1F] text-[#FFE99A]"
+                          ? "bg-[#FFF9F0]/20 text-[#FCEBB6]"
+                          : "bg-[#FCEBB6] text-[#2D2A26]"
                       }`}
                     >
                       {plano.impacto}
@@ -764,14 +764,14 @@ export default function ClubeDeMembrosClient() {
                         <li
                           key={`${plano.nome}-beneficio-${index}`}
                           className={`flex gap-3 text-sm leading-relaxed ${
-                            plano.destaque ? "text-white" : "text-white/90"
+                            plano.destaque ? "text-[#FFF9F0]" : "text-[#2D2A26]/90"
                           }`}
                         >
                           <span
                             className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                               plano.destaque
-                                ? "bg-[#FFE99A] text-[#000000]"
-                                : "bg-[#E11D2E] text-white"
+                                ? "bg-[#FCEBB6] text-[#2D2A26]"
+                                : "bg-[#D94A3C] text-[#FFF9F0]"
                             }`}
                           >
                             ✓
@@ -788,8 +788,8 @@ export default function ClubeDeMembrosClient() {
                     aria-label={plano.label}
                     className={`mt-8 rounded-full px-6 py-3 text-center text-sm font-black uppercase tracking-wide shadow-lg transition hover:scale-105 ${
                       plano.destaque
-                        ? "bg-[#FFE99A] text-[#000000] hover:bg-[#FFE27A]"
-                        : "bg-[#E11D2E] text-white hover:bg-[#B11226]"
+                        ? "bg-[#FCEBB6] text-[#2D2A26] hover:bg-[#F2B705]"
+                        : "bg-[#D94A3C] text-[#FFF9F0] hover:bg-[#B93A2E]"
                     }`}
                   >
                     {plano.botao}
@@ -800,18 +800,18 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
+        <section className="bg-[#FDF5E6] px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/10 bg-[#F7ECD8] p-8 shadow-2xl md:p-12">
             <div className="mb-10 text-center">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                 Impacto social
               </p>
 
-              <h2 className="mt-3 text-3xl font-black text-white md:text-5xl">
+              <h2 className="mt-3 text-3xl font-black text-[#2D2A26] md:text-5xl">
                 Sua assinatura transforma histórias.
               </h2>
 
-              <p className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-white/80">
+              <p className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-[#2D2A26]/80">
                 Cada membro ajuda a Hot Dogueres a levar alimento, cuidado e
                 esperança para quem precisa. Parte dos recursos arrecadados será
                 destinada a ações solidárias com famílias em estado de
@@ -824,36 +824,36 @@ export default function ClubeDeMembrosClient() {
               {impactos.map((impacto, index) => (
                 <div
                   key={`impacto-${index}`}
-                  className="rounded-2xl border border-[#FFE99A]/20 bg-[#1A1E36] p-5 text-center shadow-xl"
+                  className="rounded-2xl border border-[#D94A3C]/10 bg-[#FFF9F0] p-5 text-center shadow-xl"
                 >
-                  <p className="text-sm font-black text-white">
+                  <p className="text-sm font-black text-[#2D2A26]">
                     {impacto}
                   </p>
                 </div>
               ))}
             </div>
 
-            <p className="mt-6 text-center text-sm font-bold text-[#FFE99A]">
+            <p className="mt-6 text-center text-sm font-bold text-[#D94A3C]">
               Os números serão atualizados conforme as ações forem realizadas
               pelo Clube de Membros Hot Dogueres.
             </p>
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
+        <section className="bg-[#F7ECD8] px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/10 bg-[#FFF9F0] p-8 shadow-2xl md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                   Bonificações oficiais
                 </p>
 
-                <h2 className="mt-3 text-3xl font-black text-white md:text-5xl">
+                <h2 className="mt-3 text-3xl font-black text-[#2D2A26] md:text-5xl">
                   Reconhecimento sem sorteio, com critérios claros.
                 </h2>
               </div>
 
-              <div className="space-y-5 text-lg leading-relaxed text-white/90">
+              <div className="space-y-5 text-lg leading-relaxed text-[#2D2A26]/90">
                 <p>
                   Para deixar o clube mais justo e evitar complicações com
                   sorteios, futuras premiações e reconhecimentos poderão
@@ -866,7 +866,7 @@ export default function ClubeDeMembrosClient() {
                   campanhas e regras específicas divulgadas previamente.
                 </p>
 
-                <p className="font-black text-[#FFE99A]">
+                <p className="font-black text-[#D94A3C]">
                   Bonificação não é sorteio. Cada ação deverá ter regulamento
                   próprio antes de ser anunciada.
                 </p>
@@ -877,7 +877,7 @@ export default function ClubeDeMembrosClient() {
               {regrasBonificacoes.map((regra, index) => (
                 <div
                   key={`regra-${index}`}
-                  className="rounded-2xl bg-[#FFF1B8] p-5 text-sm font-black leading-relaxed text-[#000000] shadow-lg"
+                  className="rounded-2xl bg-[#FCEBB6] p-5 text-sm font-black leading-relaxed text-[#2D2A26] shadow-lg"
                 >
                   {regra}
                 </div>
@@ -886,20 +886,20 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
+        <section className="bg-[#FDF5E6] px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/10 bg-[#F7ECD8] p-8 shadow-2xl md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#D94A3C]">
                   Experiências exclusivas
                 </p>
 
-                <h2 className="mt-3 text-3xl font-black text-white md:text-5xl">
+                <h2 className="mt-3 text-3xl font-black text-[#2D2A26] md:text-5xl">
                   Futuramente, acesso online aos eventos.
                 </h2>
               </div>
 
-              <div className="space-y-5 text-lg leading-relaxed text-white/90">
+              <div className="space-y-5 text-lg leading-relaxed text-[#2D2A26]/90">
                 <p>
                   Futuramente, os membros poderão ter acesso online a conteúdos
                   exclusivos, bastidores e transmissões dos eventos da Hot
@@ -912,7 +912,7 @@ export default function ClubeDeMembrosClient() {
                   físico exclusivo no local do evento.
                 </p>
 
-                <p className="font-black text-[#FFE99A]">
+                <p className="font-black text-[#D94A3C]">
                   Não será uma área VIP física. Será uma experiência digital
                   exclusiva para membros, quando disponível.
                 </p>
