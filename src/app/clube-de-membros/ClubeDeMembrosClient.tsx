@@ -371,7 +371,7 @@ export default function ClubeDeMembrosClient() {
                       height={1100}
                       priority
                       unoptimized
-                      className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.25)]"
+                      className="h-full w-full scale-125 object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.25)]"
                     />
                   </div>
 
@@ -383,7 +383,7 @@ export default function ClubeDeMembrosClient() {
                       height={1200}
                       priority
                       unoptimized
-                      className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.28)]"
+                      className="h-full w-full -scale-x-100 scale-150 object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.28)]"
                     />
                   </div>
                 </div>
@@ -560,7 +560,7 @@ export default function ClubeDeMembrosClient() {
                   } ${classeCardPlano(plano.nome)}`}
                 >
                   {plano.destaque && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#D94A3C] px-4 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-md sm:text-xs">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border-2 border-white bg-[#FCEBB6] px-5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#7A4B16] shadow-md sm:text-xs">
                       Plano em destaque · Fundador
                     </div>
                   )}
@@ -755,7 +755,7 @@ export default function ClubeDeMembrosClient() {
         </section>
 
         <section className="px-4 py-14 sm:px-6 md:py-20">
-          <div className="mx-auto max-w-6xl rounded-[2rem] bg-[#2D2A26] p-6 text-white shadow-lg md:p-10">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/20 bg-[#FFE99A] p-6 text-[#D94A3C] shadow-lg md:p-10">
             <TituloSecao
               etiqueta="Benefícios do clube"
               titulo="O que você encontra no Clube."
@@ -765,9 +765,9 @@ export default function ClubeDeMembrosClient() {
               {beneficiosGerais.map((beneficio, index) => (
                 <div
                   key={`beneficio-geral-${index}`}
-                  className="rounded-2xl border border-white/10 bg-white/10 p-4"
+                  className="rounded-2xl border border-[#D94A3C]/20 bg-[#FFF1B8] p-4"
                 >
-                  <p className="text-sm font-bold leading-relaxed text-white">
+                  <p className="text-sm font-bold leading-relaxed text-[#D94A3C]">
                     {beneficio}
                   </p>
                 </div>
