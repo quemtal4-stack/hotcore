@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Ranking do Bem | Hot Dogueres",
   description:
-    "Reconhecimento solidário do Ecossistema Hot Dogueres. Ranking de pessoas físicas, empresas, parceiros e patrocinadores que ajudam causas sociais, culturais, ambientais e de proteção animal.",
+    "Conheça o Ranking do Bem: reconhecimento de pessoas físicas, empresas, parceiros e patrocinadores que fortalecem causas sociais, culturais, ambientais e de proteção animal.",
 };
 
 type CategoriaRanking = "pessoa-fisica" | "empresa";
@@ -80,7 +80,6 @@ const STATUS_APROVADOS = [
 ];
 
 const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
-
 const PONTOS_INGRESSO_APROVADO = 100;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
@@ -88,25 +87,25 @@ const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
     titulo: "Cota 01 — Semente de Talento",
     pontos: 100,
     descricao:
-      "Apoio de R$ 100,00 ao Projeto Revela. Pontuação válida para pessoa física e pessoa jurídica após confirmação do pagamento.",
+      "Apoio de R$ 100,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
   },
   {
     titulo: "Cota 02 — Incentivador",
     pontos: 220,
     descricao:
-      "Apoio de R$ 200,00 ao Projeto Revela. Pontuação válida para pessoa física e pessoa jurídica após confirmação do pagamento.",
+      "Apoio de R$ 200,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
   },
   {
     titulo: "Cota 03 — Desenvolvedor",
     pontos: 380,
     descricao:
-      "Apoio de R$ 325,00 ao Projeto Revela. Pontuação válida para pessoa física e pessoa jurídica após confirmação do pagamento.",
+      "Apoio de R$ 325,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
   },
   {
     titulo: "Cota 04 — Adotante Integral",
     pontos: 800,
     descricao:
-      "Apoio de R$ 650,00 ao Projeto Revela. Pontuação válida para pessoa física e pessoa jurídica após confirmação do pagamento.",
+      "Apoio de R$ 650,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
   },
 ];
 
@@ -250,17 +249,15 @@ const REGRAS_EMPRESAS: RegraPontuacao[] = [
 ];
 
 const ITENS_CALCULO = [
-  "Compra aprovada no Mercado Pago",
-  "Compra de ingresso de R$ 100,00",
-  "Cotas do Projeto Revela",
-  "Compra de ingresso colecionável",
-  "Compra de camisa oficial",
-  "Compra de kit solidário",
-  "Compra dos livros da coleção",
-  "Clube de membros ativo",
+  "Compras aprovadas de ingressos",
+  "Compras aprovadas de camisas oficiais",
+  "Compras aprovadas de kits solidários",
+  "Compras aprovadas de livros da coleção",
+  "Membro ativo do Clube Hot Dogueres",
+  "Cotas do Projeto Revela após confirmação e validação",
   "Presença confirmada em evento",
   "Participação como voluntário",
-  "Validação manual da equipe",
+  "Doações, patrocínios, permutas e apoios institucionais",
 ];
 
 const RECONHECIMENTOS_2027 = [
@@ -336,57 +333,47 @@ function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
 }
 
 function obterPontosKit(valorUnitario: number) {
-  if (valorUnitario <= 25) {
-    return 10;
-  }
-
-  if (valorUnitario <= 80) {
-    return 20;
-  }
-
-  if (valorUnitario <= 150) {
-    return 30;
-  }
-
+  if (valorUnitario <= 25) return 10;
+  if (valorUnitario <= 80) return 20;
+  if (valorUnitario <= 150) return 30;
   return 50;
 }
 
 function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
-  const pontosIngressos = usuario.compras_ingressos.reduce((total, compra) => {
-    return total + (compra.quantidade || 0) * PONTOS_INGRESSO_APROVADO;
-  }, 0);
+  const pontosIngressos = usuario.compras_ingressos.reduce(
+    (total, compra) =>
+      total + (compra.quantidade || 0) * PONTOS_INGRESSO_APROVADO,
+    0,
+  );
 
   const pontosIngressosEternizados = usuario.compras_ingressos.reduce(
     (total, compra) => {
       const temModeloColecionavel =
         Boolean(compra.modelo_id) || Boolean(compra.modelo_numero);
 
-      if (!temModeloColecionavel) {
-        return total;
-      }
-
-      return total + (compra.quantidade || 0) * 30;
+      return temModeloColecionavel
+        ? total + (compra.quantidade || 0) * 30
+        : total;
     },
-    0
+    0,
   );
 
-  const pontosCamisas = usuario.pedidos_camisa.reduce((total, pedido) => {
-    return total + pedido.quantidade * 25;
-  }, 0);
+  const pontosCamisas = usuario.pedidos_camisa.reduce(
+    (total, pedido) => total + pedido.quantidade * 25,
+    0,
+  );
 
-  const pontosKits = usuario.pedidos_kit_alimentacao.reduce((total, pedido) => {
-    const valorUnitario = paraNumero(pedido.valor_unitario);
-    const pontosPorKit = obterPontosKit(valorUnitario);
-
-    return total + pedido.quantidade * pontosPorKit;
-  }, 0);
+  const pontosKits = usuario.pedidos_kit_alimentacao.reduce(
+    (total, pedido) =>
+      total +
+      pedido.quantidade * obterPontosKit(paraNumero(pedido.valor_unitario)),
+    0,
+  );
 
   const pontosLivros = usuario.pedidos_livro.reduce((total, pedido) => {
     const livro = pedido.livros;
 
-    if (!livro) {
-      return total;
-    }
+    if (!livro) return total;
 
     const pontosPorLivro =
       livro.numero_edicao === 1 || livro.inclui_box ? 100 : 80;
@@ -432,49 +419,31 @@ function ordenarRanking(participantes: ParticipanteRanking[]) {
 
 function filtrarRankingPorCategoria(
   participantes: ParticipanteRanking[],
-  categoria: CategoriaRanking
+  categoria: CategoriaRanking,
 ) {
   return ordenarRanking(
-    participantes.filter((participante) => participante.categoria === categoria)
+    participantes.filter((participante) => participante.categoria === categoria),
   );
 }
 
 function somarPontos(participantes: ParticipanteRanking[]) {
   return participantes.reduce(
     (total, participante) => total + participante.pontos,
-    0
+    0,
   );
 }
 
 function obterClassePosicao(posicao: number) {
-  if (posicao === 1) {
-    return "bg-amber-300 text-amber-900 ring-amber-200";
-  }
-
-  if (posicao === 2) {
-    return "bg-slate-300 text-slate-800 ring-slate-200";
-  }
-
-  if (posicao === 3) {
-    return "bg-orange-300 text-orange-900 ring-orange-200";
-  }
-
-  return "bg-sky-300 text-sky-900 ring-sky-200";
+  if (posicao === 1) return "bg-[#FCEBB6] text-[#7A4B16] ring-[#E8BD48]";
+  if (posicao === 2) return "bg-[#F1F3F5] text-[#5B6470] ring-[#D9DEE5]";
+  if (posicao === 3) return "bg-[#F8E8DC] text-[#9A5131] ring-[#E9C1A7]";
+  return "bg-[#FDF5E6] text-[#7A4B16] ring-[#E9DDC9]";
 }
 
 function obterMedalha(posicao: number) {
-  if (posicao === 1) {
-    return "🥇";
-  }
-
-  if (posicao === 2) {
-    return "🥈";
-  }
-
-  if (posicao === 3) {
-    return "🥉";
-  }
-
+  if (posicao === 1) return "🥇";
+  if (posicao === 2) return "🥈";
+  if (posicao === 3) return "🥉";
   return "⭐";
 }
 
@@ -486,11 +455,7 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
         nome: true,
         tipo: true,
         compras_ingressos: {
-          where: {
-            status: {
-              in: STATUS_APROVADOS,
-            },
-          },
+          where: { status: { in: STATUS_APROVADOS } },
           select: {
             quantidade: true,
             modelo_id: true,
@@ -498,32 +463,18 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           },
         },
         pedidos_camisa: {
-          where: {
-            status: {
-              in: STATUS_APROVADOS,
-            },
-          },
-          select: {
-            quantidade: true,
-          },
+          where: { status: { in: STATUS_APROVADOS } },
+          select: { quantidade: true },
         },
         pedidos_kit_alimentacao: {
-          where: {
-            status: {
-              in: STATUS_APROVADOS,
-            },
-          },
+          where: { status: { in: STATUS_APROVADOS } },
           select: {
             quantidade: true,
             valor_unitario: true,
           },
         },
         pedidos_livro: {
-          where: {
-            status: {
-              in: STATUS_APROVADOS,
-            },
-          },
+          where: { status: { in: STATUS_APROVADOS } },
           select: {
             quantidade: true,
             livros: {
@@ -535,14 +486,8 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           },
         },
         membros_clube: {
-          where: {
-            status: {
-              in: STATUS_MEMBRO_ATIVO,
-            },
-          },
-          select: {
-            id: true,
-          },
+          where: { status: { in: STATUS_MEMBRO_ATIVO } },
+          select: { id: true },
         },
       },
     });
@@ -552,14 +497,11 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
         const categoria = obterCategoriaUsuario(usuario.tipo);
         const pontuacao = calcularPontuacaoUsuario(usuario);
 
-        const tipo: ParticipanteRanking["tipo"] =
-          categoria === "empresa" ? "Empresa" : "Pessoa física";
-
         return {
           id: usuario.id,
           nome: usuario.nome,
           categoria,
-          tipo,
+          tipo: categoria === "empresa" ? ("Empresa" as const) : ("Pessoa física" as const),
           pontos: pontuacao.total,
           destaque: pontuacao.destaque,
           ultimaPontuacao: "Pontuação calculada por ações aprovadas",
@@ -568,7 +510,6 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
       .filter((participante) => participante.pontos > 0);
   } catch (erro) {
     console.error("Erro ao carregar Ranking do Bem:", erro);
-
     return [];
   }
 }
@@ -586,17 +527,17 @@ function SectionHeader({
 }) {
   return (
     <div className={centered ? "mb-8 text-center" : "mb-8"}>
-      <span className="mb-3 inline-block text-sm font-black uppercase tracking-[0.2em] text-amber-800">
+      <p className="inline-flex rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
         {label}
-      </span>
+      </p>
 
-      <h2 className="font-display text-3xl font-black leading-tight text-stone-800 md:text-4xl">
+      <h2 className="mt-4 font-display text-3xl font-black leading-tight text-[#2D2A26] md:text-4xl">
         {title}
       </h2>
 
       {description && (
         <p
-          className={`mt-4 max-w-3xl text-base font-bold leading-relaxed text-stone-700 ${
+          className={`mt-4 max-w-3xl text-base leading-relaxed text-[#625B52] md:text-lg ${
             centered ? "mx-auto" : ""
           }`}
         >
@@ -619,17 +560,15 @@ function CardEstatistica({
   cor: string;
 }) {
   return (
-    <article className="rounded-3xl bg-white p-6 text-center shadow-md ring-1 ring-stone-200 transition hover:-translate-y-1 hover:shadow-lg">
-      <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-500">
+    <article className="rounded-3xl border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] transition hover:-translate-y-1 hover:shadow-lg">
+      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#83796C]">
         {titulo}
       </p>
-
       <p className={`mt-3 font-display text-4xl font-black md:text-5xl ${cor}`}>
         {valor}
       </p>
-
       {detalhe && (
-        <p className="mt-2 text-sm font-bold text-stone-500">{detalhe}</p>
+        <p className="mt-2 text-sm text-[#83796C]">{detalhe}</p>
       )}
     </article>
   );
@@ -649,10 +588,15 @@ function ListaRanking({
   vazioDescricao: string;
 }) {
   return (
-    <div className="rounded-3xl bg-white p-6 shadow-md ring-1 ring-stone-200 md:p-8">
-      <SectionHeader label="Classificação" title={titulo} description={descricao} centered />
+    <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+      <SectionHeader
+        label="Classificação"
+        title={titulo}
+        description={descricao}
+        centered
+      />
 
-      <div className="mt-8 space-y-4">
+      <div className="space-y-3">
         {participantes.length > 0 ? (
           participantes.map((participante, index) => {
             const posicao = index + 1;
@@ -660,51 +604,49 @@ function ListaRanking({
             return (
               <article
                 key={participante.id}
-                className="group flex flex-col gap-4 rounded-2xl bg-amber-50 p-5 shadow-sm ring-1 ring-stone-200 transition hover:-translate-y-1 hover:shadow-md md:flex-row md:items-center md:justify-between"
+                className="flex flex-col gap-4 rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 md:flex-row md:items-center md:justify-between"
               >
                 <div className="flex items-center gap-4">
                   <div
-                    className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full font-display text-xl font-black shadow-sm ring-4 ${obterClassePosicao(
-                      posicao
-                    )}`}
+                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-lg font-black ring-2 ${obterClassePosicao(posicao)}`}
                   >
                     {posicao}
                   </div>
 
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-xl font-black text-stone-800">
+                      <h3 className="font-display text-lg font-black text-[#2D2A26] md:text-xl">
                         {participante.nome}
                       </h3>
-
-                      <span className="text-xl">{obterMedalha(posicao)}</span>
+                      <span aria-label={`Posição ${posicao}`}>
+                        {obterMedalha(posicao)}
+                      </span>
                     </div>
 
-                    <p className="mt-1 text-sm font-bold text-stone-500">
+                    <p className="mt-1 text-sm text-[#83796C]">
                       {participante.tipo}
                       {participante.cidade ? ` • ${participante.cidade}` : ""}
                     </p>
 
                     {participante.destaque && (
-                      <p className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">
+                      <p className="mt-2 inline-flex rounded-full bg-[#FCEBB6] px-3 py-1 text-xs font-bold text-[#7A4B16]">
                         {participante.destaque}
                       </p>
                     )}
 
                     {participante.ultimaPontuacao && (
-                      <p className="mt-2 text-xs font-bold text-stone-500">
+                      <p className="mt-2 text-xs text-[#83796C]">
                         {participante.ultimaPontuacao}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white px-6 py-4 text-center shadow-sm ring-1 ring-stone-200">
-                  <p className="text-xs font-black uppercase tracking-wide text-stone-500">
+                <div className="rounded-2xl border border-[#E9DDC9] bg-white px-5 py-3 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#83796C]">
                     Pontos de reconhecimento
                   </p>
-
-                  <p className="font-display text-3xl font-black text-emerald-700">
+                  <p className="font-display text-3xl font-black text-[#47764C]">
                     {participante.pontos.toLocaleString("pt-BR")}
                   </p>
                 </div>
@@ -712,20 +654,18 @@ function ListaRanking({
             );
           })
         ) : (
-          <div className="rounded-2xl bg-amber-50 p-8 text-center ring-1 ring-stone-200">
-            <div className="text-5xl">🏆</div>
-
-            <p className="mt-4 font-display text-2xl font-black text-stone-800">
+          <div className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-8 text-center">
+            <div className="text-4xl" aria-hidden="true">🏆</div>
+            <h3 className="mt-4 font-display text-xl font-black text-[#2D2A26]">
               {vazioTitulo}
-            </p>
-
-            <p className="mx-auto mt-3 max-w-2xl text-sm font-bold leading-relaxed text-stone-700">
+            </h3>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#625B52]">
               {vazioDescricao}
             </p>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -739,102 +679,132 @@ function CardRegraPontuacao({
   const classes =
     variante === "pessoa"
       ? {
-          fundo: "bg-rose-50 ring-rose-200",
-          pontos: "bg-rose-500 text-white",
+          fundo: "bg-[#FFF8F5] border-[#F0D8D0]",
+          pontos: "bg-[#D94A3C] text-white",
         }
       : {
-          fundo: "bg-sky-50 ring-sky-200",
-          pontos: "bg-sky-600 text-white",
+          fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
+          pontos: "bg-[#347C8C] text-white",
         };
 
   return (
-    <div
-      className={`rounded-2xl p-4 shadow-sm ring-1 transition hover:-translate-y-1 hover:shadow-md ${classes.fundo}`}
+    <article
+      className={`rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-sm ${classes.fundo}`}
     >
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="font-black text-stone-800">{regra.titulo}</h3>
-
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-bold text-[#2D2A26]">{regra.titulo}</h3>
         <span
-          className={`shrink-0 rounded-full px-4 py-2 text-xs font-black shadow-sm ${classes.pontos}`}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${classes.pontos}`}
         >
           +{regra.pontos} pts
         </span>
       </div>
-
-      <p className="mt-2 text-sm font-bold leading-relaxed text-stone-700">
+      <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
         {regra.descricao}
       </p>
-    </div>
+    </article>
   );
 }
 
 function HeroRanking() {
   return (
-    <section className="relative overflow-hidden px-4 py-10 md:py-16">
-      <div className="absolute left-[-120px] top-[-120px] h-80 w-80 rounded-full bg-amber-300/40 blur-3xl" />
-      <div className="absolute right-[-120px] top-[240px] h-96 w-96 rounded-full bg-rose-300/30 blur-3xl" />
-      <div className="absolute bottom-[-160px] left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-emerald-300/30 blur-3xl" />
+    <section className="relative overflow-hidden px-4 pb-10 pt-8 sm:px-6 md:pb-14 md:pt-12">
+      <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-[#FCEBB6]/70 blur-3xl" />
+      <div className="pointer-events-none absolute -right-28 top-40 h-96 w-96 rounded-full bg-[#D94A3C]/10 blur-3xl" />
 
-      <div className="container relative mx-auto max-w-6xl">
-        <div className="overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-stone-200">
-          <div className="grid gap-0 lg:grid-cols-[1fr_0.95fr]">
-            <div className="flex flex-col justify-center p-6 md:p-10 lg:p-12">
-              <p className="inline-flex w-fit rounded-full bg-amber-100 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-amber-900">
-                Reconhecimento solidário
+      <div className="relative mx-auto max-w-6xl">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="rounded-full border border-[#E9DDC9] bg-white px-4 py-2.5 text-sm font-bold text-[#514A42] transition hover:bg-[#FFF8EC]"
+          >
+            ← Voltar ao início
+          </Link>
+          <Link
+            href="/projeto-revela#apoie"
+            className="rounded-full bg-[#D94A3C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#B93B31]"
+          >
+            Apoiar o Projeto Revela →
+          </Link>
+        </div>
+
+        <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.09)] lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="flex flex-col justify-center p-6 sm:p-9 md:p-12">
+            <p className="w-fit rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
+              Reconhecimento solidário
+            </p>
+
+            <h1 className="mt-5 font-display text-4xl font-black leading-[1.08] text-[#2D2A26] md:text-6xl">
+              Ranking do Bem
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#625B52] md:text-lg">
+              Um lugar para reconhecer quem transforma solidariedade em atitude.
+              Pessoas, empresas, parceiros e patrocinadores ajudam a fortalecer
+              ações sociais, culturais, educativas, ambientais e de proteção
+              animal em nosso ecossistema.
+            </p>
+
+            <div className="mt-6 rounded-2xl border-l-4 border-[#D94A3C] bg-[#FFF8EC] p-5">
+              <p className="text-sm font-black text-[#7A4B16]">
+                A causa vem em primeiro lugar.
               </p>
-
-              <h1 className="mt-6 font-display text-4xl font-black leading-tight text-stone-800 md:text-6xl">
-                Ranking do Bem
-              </h1>
-
-              <p className="mt-5 max-w-3xl text-base font-bold leading-relaxed text-stone-700 md:text-lg">
-                Cada ponto representa uma atitude de bem. Reconhecemos pessoas,
-                empresas, parceiros e patrocinadores que participam de ações
-                sociais, ambientais, educacionais, solidárias e de proteção
-                animal dentro do Ecossistema Hot Dogueres.
+              <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
+                Os pontos não são sorteio nem promessa de prêmio. Eles ajudam a
+                reconhecer contribuições e boas ações realizadas, aprovadas e
+                validadas pela equipe Hot Dogueres.
               </p>
-
-              <div className="mt-7 rounded-2xl bg-amber-50 p-5 ring-1 ring-stone-200">
-                <p className="text-xs font-black uppercase tracking-wide text-amber-900">
-                  Não é sobre ajudar para ganhar algo.
-                </p>
-
-                <p className="mt-2 text-sm font-bold leading-relaxed text-stone-700">
-                  É sobre reconhecer quem decidiu ajudar pela causa. O ranking
-                  valoriza boas ações já realizadas, aprovadas e validadas pela
-                  Hot Dogueres, sem transformar a solidariedade em sorteio ou
-                  promessa de prêmio.
-                </p>
-              </div>
-
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {[
-                  "Compras solidárias",
-                  "Patrocínios",
-                  "Doações",
-                  "Voluntariado",
-                  "Proteção animal",
-                  "Meio ambiente",
-                ].map((item) => (
-                  <div
-                    key={item}
-                    className="rounded-2xl bg-amber-50 p-4 text-sm font-black text-amber-900 ring-1 ring-stone-200"
-                  >
-                    ✓ {item}
-                  </div>
-                ))}
-              </div>
             </div>
 
-            <div className="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-gradient-to-br from-amber-100 to-rose-100 md:min-h-[420px]">
-              <Image
-                src="/images/ranking-do-bem-cartoon.png"
-                alt="Imagem representando o Ranking do Bem Hot Dogueres"
-                fill
-                className="object-contain object-center p-4 md:p-8"
-                sizes="(max-width: 1024px) 100vw, 560px"
-                priority
-              />
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                "Apoio a projetos sociais",
+                "Parcerias com empresas",
+                "Doações e campanhas",
+                "Voluntariado e presença",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="rounded-xl border border-[#E9DDC9] bg-[#FDF9F1] px-4 py-3 text-sm font-bold text-[#514A42]"
+                >
+                  <span className="mr-2 text-[#47764C]">✓</span>
+                  {item}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
+                className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+              >
+                Participar como pessoa física
+              </Link>
+              <Link
+                href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
+                className="rounded-full border border-[#347C8C] bg-white px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#347C8C] transition hover:-translate-y-0.5 hover:bg-[#F2F8F8]"
+              >
+                Participar como empresa
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative min-h-[300px] bg-gradient-to-br from-[#FFF8EC] to-[#F8E8DC] md:min-h-[480px]">
+            <Image
+              src="/images/ranking-do-bem-cartoon.png"
+              alt="Ilustração do Ranking do Bem Hot Dogueres"
+              fill
+              className="object-contain object-center p-4 md:p-8"
+              sizes="(max-width: 1024px) 100vw, 560px"
+              priority
+            />
+            <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm md:bottom-6 md:left-6 md:right-6">
+              <p className="text-sm font-black text-[#2D2A26]">
+                Cada contribuição fortalece uma causa.
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#625B52]">
+                Acompanhe os reconhecimentos e descubra como fazer parte.
+              </p>
             </div>
           </div>
         </div>
@@ -846,19 +816,16 @@ function HeroRanking() {
 export default async function RankingDoBemPage({
   searchParams,
 }: {
-  searchParams?: Promise<{
-    cadastro?: string;
-  }>;
+  searchParams?: Promise<{ cadastro?: string }>;
 }) {
   const parametros = await searchParams;
   const cadastroSucesso = parametros?.cadastro === "sucesso";
 
   const participantes = await carregarParticipantesBanco();
-
   const rankingGeral = ordenarRanking(participantes);
   const rankingPessoaFisica = filtrarRankingPorCategoria(
     participantes,
-    "pessoa-fisica"
+    "pessoa-fisica",
   );
   const rankingEmpresas = filtrarRankingPorCategoria(participantes, "empresa");
 
@@ -876,161 +843,151 @@ export default async function RankingDoBemPage({
         labelProxima="Ir para Clube de Membros"
       />
 
-      <div role="main" className="min-h-screen bg-[#FFF7D6] text-stone-800">
+      <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
         <HeroRanking />
 
-        <section className="relative overflow-hidden px-4 py-10 md:py-14">
-          <div className="absolute left-[-180px] top-[-180px] h-80 w-80 rounded-full bg-rose-300/20 blur-3xl" />
-          <div className="absolute right-[-180px] top-[120px] h-96 w-96 rounded-full bg-amber-300/30 blur-3xl" />
-          <div className="absolute bottom-[-200px] left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-emerald-300/20 blur-3xl" />
-
-          <div className="container relative mx-auto max-w-6xl">
-            <div className="rounded-3xl bg-white p-6 text-center shadow-lg ring-1 ring-stone-200 md:p-12">
-              <p className="inline-flex rounded-full bg-rose-500 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-white shadow-md">
-                Programa de reconhecimento por boas ações
+        <section className="px-4 pb-10 sm:px-6 md:pb-14">
+          <div className="mx-auto max-w-6xl">
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
+              <p className="inline-flex rounded-full bg-[#F7ECD8] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
+                Pessoas e empresas lado a lado pelo bem
               </p>
-
-              <h2 className="mt-6 font-display text-4xl font-black leading-tight text-stone-800 md:text-6xl">
-                Solidariedade que pontua
+              <h2 className="mt-4 font-display text-3xl font-black text-[#2D2A26] md:text-5xl">
+                Solidariedade que se transforma em reconhecimento
               </h2>
-
-              <p className="mx-auto mt-5 max-w-3xl text-base font-bold leading-relaxed text-stone-700 md:text-lg">
-                Cada compra aprovada, participação, voluntariado, doação ou
-                parceria ajuda a fortalecer o Ecossistema Hot Dogueres e gera
-                pontos para reconhecer quem transforma solidariedade em ação.
+              <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-[#625B52]">
+                Participar é apoiar iniciativas reais. Compras, cotas, presença,
+                voluntariado, doações e parcerias podem gerar pontos conforme
+                as regras e a confirmação de cada ação.
               </p>
 
               {cadastroSucesso && (
-                <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-emerald-50 p-5 text-left ring-1 ring-emerald-200">
-                  <p className="text-sm font-black uppercase tracking-wide text-emerald-800">
+                <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-[#C9DDC9] bg-[#F1F7EF] p-5 text-left">
+                  <p className="text-sm font-black uppercase tracking-wide text-[#47764C]">
                     Cadastro recebido com sucesso
                   </p>
-
-                  <p className="mt-2 text-sm font-bold leading-relaxed text-stone-700">
+                  <p className="mt-2 text-sm leading-relaxed text-[#514A42]">
                     Seu cadastro foi registrado. A pontuação será exibida quando
-                    existir uma ação aprovada no banco de dados ou validada pela
-                    equipe.
+                    houver uma ação aprovada no sistema ou validada pela equipe.
                   </p>
                 </div>
               )}
 
-              <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-amber-50 p-5 ring-1 ring-stone-200">
-                <p className="text-sm font-black uppercase tracking-wide text-amber-900">
-                  Reconhecimento, não sorteio
+              <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-[#FFF8EC] p-5 text-left">
+                <p className="text-sm font-black text-[#7A4B16]">
+                  O ranking reconhece ações; não premia a sorte.
                 </p>
-
-                <p className="mt-2 text-sm font-bold leading-relaxed text-stone-700">
-                  O Ranking do Bem não funciona por sorte. Ele reconhece ações
-                  concretas, compras aprovadas, presença, voluntariado, doações,
-                  parcerias e contribuições validadas.
+                <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
+                  A classificação considera contribuições realizadas e
+                  confirmadas. Pessoas físicas e empresas têm categorias
+                  próprias, com formas de participação adequadas a cada perfil.
                 </p>
               </div>
 
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
                   href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
-                  className="inline-flex justify-center rounded-full bg-rose-500 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:-translate-y-1 hover:bg-rose-600"
+                  className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
                 >
-                  Participar como pessoa física
+                  Quero participar como pessoa
                 </Link>
-
                 <Link
                   href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
-                  className="inline-flex justify-center rounded-full bg-sky-500 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:-translate-y-1 hover:bg-sky-600"
+                  className="rounded-full bg-[#347C8C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#286574]"
                 >
-                  Participar como empresa
+                  Quero participar como empresa
                 </Link>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CardEstatistica
               titulo="Participantes"
               valor={totalParticipantes}
               detalhe="Com pontos aprovados"
-              cor="text-rose-500"
+              cor="text-[#D94A3C]"
             />
-
             <CardEstatistica
               titulo="Pontos de reconhecimento"
               valor={totalPontos.toLocaleString("pt-BR")}
-              detalhe="Calculado por ações aprovadas"
-              cor="text-amber-600"
+              detalhe="Somados a partir das ações registradas"
+              cor="text-[#B27B13]"
             />
-
             <CardEstatistica
               titulo="Pessoas físicas"
               valor={totalPessoasFisicas}
               detalhe="Participantes individuais"
-              cor="text-emerald-600"
+              cor="text-[#47764C]"
             />
-
             <CardEstatistica
               titulo="Empresas"
               valor={totalEmpresas}
               detalhe="Parceiros e patrocinadores"
-              cor="text-sky-600"
+              cor="text-[#347C8C]"
             />
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <ListaRanking
-            titulo="Ranking geral"
-            descricao="A classificação geral reúne pessoas físicas, empresas, patrocinadores, voluntários, membros e apoiadores. A posição representa reconhecimento por contribuição real."
-            participantes={rankingGeral}
-            vazioTitulo="O Ranking do Bem ainda vai começar"
-            vazioDescricao="Assim que as primeiras compras, doações, participações ou parcerias forem aprovadas no banco de dados, os nomes aparecerão aqui automaticamente."
-          />
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <ListaRanking
+              titulo="Quem já está fazendo a diferença"
+              descricao="A classificação geral reúne pessoas físicas, empresas, patrocinadores, voluntários, membros e apoiadores. Cada posição representa reconhecimento por contribuições confirmadas."
+              participantes={rankingGeral}
+              vazioTitulo="O Ranking do Bem está prestes a começar"
+              vazioDescricao="Assim que as primeiras compras, doações, participações ou parcerias forem aprovadas ou validadas, os participantes aparecerão aqui."
+            />
+          </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
             <ListaRanking
-              titulo="Pessoa física"
-              descricao="Ranking exclusivo para participantes individuais do Ecossistema Hot Dogueres."
+              titulo="Pessoas físicas"
+              descricao="Um espaço para reconhecer participantes individuais, compradores, membros, doadores, voluntários e apoiadores."
               participantes={rankingPessoaFisica}
-              vazioTitulo="Nenhuma pessoa física pontuada ainda"
-              vazioDescricao="Os primeiros participantes aparecerão aqui após compras aprovadas, doações confirmadas ou participação validada em ações."
+              vazioTitulo="Sua história pode começar aqui"
+              vazioDescricao="Os primeiros nomes aparecerão após compras aprovadas, doações confirmadas ou participação validada em ações."
             />
-
             <ListaRanking
-              titulo="Empresas"
-              descricao="Ranking exclusivo para empresas, patrocinadores e parceiros."
+              titulo="Empresas e parceiros"
+              descricao="Uma categoria para empresas, patrocinadores e parceiros que fortalecem o impacto social do Ecossistema Hot Dogueres."
               participantes={rankingEmpresas}
-              vazioTitulo="Nenhuma empresa pontuada ainda"
-              vazioDescricao="As empresas parceiras aparecerão aqui após confirmação de patrocínio, cota, apoio ou parceria anual."
+              vazioTitulo="Empresas também fazem a diferença"
+              vazioDescricao="As empresas parceiras aparecerão após a confirmação de patrocínio, cota, apoio ou parceria."
             />
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="overflow-hidden rounded-3xl bg-white p-6 shadow-lg ring-1 ring-stone-200 md:p-12">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
             <SectionHeader
               label="04 de dezembro de 2027"
               title="Dia do Reconhecimento Solidário"
-              description="A proposta é reconhecer publicamente quem mais ajudou ao longo da jornada. A pessoa não ajuda para ganhar algo: ela ajuda pela causa e pode ser homenageada no palco porque suas boas ações foram importantes para o Ecossistema Hot Dogueres."
+              description="A proposta é homenagear quem mais ajudou ao longo da jornada. A pessoa ou empresa participa pela causa; o reconhecimento celebra as contribuições que fizeram a diferença para o Ecossistema Hot Dogueres."
               centered
             />
 
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {RECONHECIMENTOS_2027.map((item) => (
+            <div className="grid gap-4 md:grid-cols-3">
+              {RECONHECIMENTOS_2027.map((item, index) => (
                 <article
                   key={item.titulo}
-                  className="rounded-2xl bg-amber-50 p-5 ring-1 ring-stone-200 transition hover:-translate-y-1 hover:bg-amber-100"
+                  className={`rounded-2xl border p-5 transition hover:-translate-y-1 hover:shadow-md ${
+                    index === 1
+                      ? "border-[#D7E7E6] bg-[#F2F8F8]"
+                      : "border-[#E9DDC9] bg-[#FDF9F1]"
+                  }`}
                 >
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-900">
+                  <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
                     {item.titulo}
                   </p>
-
-                  <h3 className="mt-3 font-display text-xl font-black text-stone-800">
+                  <h3 className="mt-3 font-display text-xl font-black text-[#2D2A26]">
                     {item.destaque}
                   </h3>
-
-                  <p className="mt-3 text-sm font-bold leading-relaxed text-stone-700">
+                  <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
                     {item.texto}
                   </p>
                 </article>
@@ -1039,16 +996,15 @@ export default async function RankingDoBemPage({
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-3xl bg-white p-6 shadow-lg ring-1 ring-stone-200 md:p-8">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
               <SectionHeader
                 label="Pessoa física"
-                title="Como ganhar pontos de reconhecimento"
-                description="Pontuação destinada aos participantes individuais: compradores, membros, doadores, voluntários e apoiadores. O objetivo é reconhecer a boa ação, valorizar quem ajuda pela causa e destacar publicamente atitudes que merecem ser lembradas."
+                title="Como participar e pontuar"
+                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras. O objetivo é reconhecer a boa ação e valorizar quem ajuda pela causa."
               />
-
-              <div className="mt-6 space-y-3">
+              <div className="space-y-3">
                 {REGRAS_PESSOA_FISICA.map((regra) => (
                   <CardRegraPontuacao
                     key={regra.titulo}
@@ -1059,14 +1015,13 @@ export default async function RankingDoBemPage({
               </div>
             </div>
 
-            <div className="rounded-3xl bg-white p-6 shadow-lg ring-1 ring-stone-200 md:p-8">
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
               <SectionHeader
                 label="Empresas"
-                title="Pontuação para parceiros"
-                description="Pontuação destinada a empresas, patrocinadores, apoiadores e parceiros institucionais que fortalecem o impacto social da Hot Dogueres."
+                title="Como empresas podem fazer parte"
+                description="Patrocinadores, apoiadores e parceiros institucionais podem fortalecer iniciativas e receber reconhecimento pelas contribuições confirmadas."
               />
-
-              <div className="mt-6 space-y-3">
+              <div className="space-y-3">
                 {REGRAS_EMPRESAS.map((regra) => (
                   <CardRegraPontuacao
                     key={regra.titulo}
@@ -1079,103 +1034,155 @@ export default async function RankingDoBemPage({
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="rounded-3xl bg-white p-6 shadow-lg ring-1 ring-emerald-200 md:p-8">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#D8E6D7] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
             <SectionHeader
               label="Cálculo e validação"
-              title="Como os pontos são calculados"
-              description="O sistema soma automaticamente as pontuações de compras, assinaturas e ações aprovadas no banco de dados. Algumas ações especiais podem depender de validação manual da equipe Hot Dogueres."
+              title="Como os pontos são registrados"
+              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, voluntariado, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
               centered
             />
 
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {ITENS_CALCULO.map((item) => (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ITENS_CALCULO.map((item, index) => (
                 <div
                   key={item}
-                  className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200"
+                  className={`rounded-2xl border p-4 ${
+                    index < 5
+                      ? "border-[#D8E6D7] bg-[#F1F7EF]"
+                      : "border-[#E9DDC9] bg-[#FDF9F1]"
+                  }`}
                 >
-                  <p className="text-sm font-black text-emerald-800">✓ {item}</p>
+                  <p className="text-sm font-bold leading-relaxed text-[#514A42]">
+                    <span className="mr-2 font-black text-[#47764C]">✓</span>
+                    {item}
+                  </p>
+                  <p className="mt-2 text-[10px] font-black uppercase tracking-wide text-[#83796C]">
+                    {index < 5 ? "Cálculo automático" : "Confirmação da equipe"}
+                  </p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-10">
-          <div className="rounded-3xl bg-white p-6 shadow-lg ring-1 ring-stone-200 md:p-8">
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
             <SectionHeader
               label="Regulamento base"
               title="Regras para o reconhecimento"
-              description="Essas regras deixam claro que o Ranking do Bem existe para reconhecer boas ações, homenagear pessoas e empresas no palco e evitar qualquer aparência de sorteio."
+              description="O Ranking do Bem existe para reconhecer boas ações e homenagear pessoas e empresas. Estas regras ajudam a manter a participação transparente e ligada às contribuições realizadas."
               centered
             />
 
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               {REGULAMENTO_RECONHECIMENTO.map((regra, index) => (
-                <div
+                <article
                   key={regra}
-                  className="rounded-2xl bg-amber-50 p-5 ring-1 ring-stone-200"
+                  className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4"
                 >
-                  <p className="text-xs font-black uppercase tracking-wide text-amber-900">
+                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7A4B16]">
                     Regra {String(index + 1).padStart(2, "0")}
                   </p>
-
-                  <p className="mt-2 text-sm font-bold leading-relaxed text-stone-700">
+                  <p className="mt-2 text-sm leading-relaxed text-[#514A42]">
                     {regra}
                   </p>
-                </div>
+                </article>
               ))}
             </div>
 
-            <p className="mx-auto mt-6 max-w-3xl text-center text-xs font-bold leading-relaxed text-stone-500">
+            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-[#83796C]">
               O regulamento final poderá ser ajustado e publicado antes do
-              evento, com critérios detalhados de pontuação, validação,
-              presença e reconhecimento.
+              evento, com critérios detalhados de pontuação, validação, presença
+              e reconhecimento.
             </p>
           </div>
         </section>
 
-        <section className="container mx-auto max-w-6xl px-4 pb-12">
-          <div className="overflow-hidden rounded-3xl bg-white p-6 text-center text-stone-800 shadow-lg ring-1 ring-stone-200 md:p-12">
-            <p className="inline-flex rounded-full bg-amber-100 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-amber-900">
-              Importante
-            </p>
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-2">
+            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
+                Apoie o primeiro projeto da ONG
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
+                Ajude crianças a descobrir novos caminhos.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                As cotas mensais do Projeto Hot Dogueres Revela ajudam a manter
+                aulas gratuitas de judô, dança e pintura para crianças de
+                escolas públicas.
+              </p>
+              <Link
+                href="/projeto-revela#apoie"
+                className="mt-5 inline-flex rounded-full bg-[#D94A3C] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+              >
+                Conhecer as cotas mensais
+              </Link>
+            </article>
 
-            <h2 className="mx-auto mt-5 max-w-4xl font-display text-3xl font-black leading-tight text-stone-800 md:text-5xl">
-              Os pontos aparecem após aprovação
+            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-[#FFF8EC] p-6 md:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
+                Um apoio que fica na memória
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
+                Escolha um ingresso colecionável.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                Cada ingresso comemorativo do Projeto Revela apoia a iniciativa
+                e celebra uma modalidade: judô, dança ou pintura.
+              </p>
+              <Link
+                href="/projeto-revela#ingressos"
+                className="mt-5 inline-flex rounded-full bg-[#FCEBB6] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-[#514A42] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
+              >
+                Ver ingressos colecionáveis
+              </Link>
+            </article>
+          </div>
+        </section>
+
+        <section className="px-4 pb-16 sm:px-6 md:pb-20">
+          <div className="mx-auto max-w-6xl rounded-[2rem] bg-[#2D2A26] px-6 py-10 text-center text-white shadow-[0_18px_50px_rgba(45,42,38,0.16)] md:px-12 md:py-14">
+            <p className="inline-flex rounded-full bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#FCEBB6]">
+              Faça parte do movimento
+            </p>
+            <h2 className="mx-auto mt-5 max-w-4xl font-display text-3xl font-black leading-tight md:text-5xl">
+              O bem cresce quando cada pessoa e cada empresa decide participar.
             </h2>
-
-            <p className="mx-auto mt-4 max-w-3xl text-base font-bold leading-relaxed text-stone-700 md:text-lg">
-              Compras feitas pelo Mercado Pago devem pontuar somente após o
-              pagamento aprovado. Voluntariado, patrocínio, doações, presença e
-              ações presenciais podem ser confirmados manualmente pela equipe
-              Hot Dogueres.
+            <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/75">
+              O Ranking do Bem celebra atitudes concretas e conecta apoiadores
+              às causas que precisam de oportunidade, cuidado e continuidade.
             </p>
-
-            <p className="mx-auto mt-4 max-w-3xl text-base font-black leading-relaxed text-amber-800 md:text-lg">
-              O Ranking do Bem não premia a sorte. Ele reconhece compromisso,
-              presença, participação, boas ações e quem ajuda porque acredita
-              na causa.
+            <p className="mx-auto mt-4 max-w-3xl text-sm font-bold leading-relaxed text-[#FCEBB6]">
+              Os pontos aparecem após aprovação. Compras pelo Mercado Pago
+              pontuam após pagamento aprovado; ações, doações, patrocínios,
+              presença e voluntariado podem ser confirmados pela equipe.
             </p>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                href="/cadastro?tipo=ranking-do-bem"
-                className="inline-flex justify-center rounded-full bg-rose-500 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:-translate-y-1 hover:bg-rose-600"
+                href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
+                className="rounded-full bg-[#FCEBB6] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#2D2A26] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
               >
-                Quero participar
+                Participar como pessoa física
               </Link>
-
+              <Link
+                href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
+                className="rounded-full border border-white/25 bg-white/10 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/20"
+              >
+                Participar como empresa
+              </Link>
               <Link
                 href="/"
-                className="inline-flex justify-center rounded-full bg-amber-100 px-7 py-4 text-sm font-black uppercase tracking-wide text-stone-800 shadow-md transition hover:-translate-y-1 hover:bg-amber-200"
+                className="rounded-full border border-white/25 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/10"
               >
                 Voltar ao início
               </Link>
             </div>
           </div>
         </section>
-      </div>
+      </main>
     </>
   );
 }
