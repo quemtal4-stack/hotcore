@@ -387,7 +387,16 @@ export default function ClubeDeMembrosClient() {
         labelProxima="Ir para Área do Colecionador"
       />
 
-      <main className="min-h-screen overflow-x-hidden bg-[#080A1F] text-white">
+      <main className="relative min-h-screen overflow-x-hidden text-white">
+        {/* Fundo dia/noite mesclado em toda a página */}
+        <div
+          className="fixed inset-0 -z-10"
+          style={{
+            background:
+              "linear-gradient(180deg, #FFF8E0 0%, #FFF1B8 18%, #FFE27A 28%, #FFB347 40%, #FF7A1A 50%, #5E3A6D 62%, #291B43 74%, #11142E 86%, #080A1F 100%)",
+          }}
+        />
+
         <section className="relative overflow-hidden px-6 py-10 md:px-10 lg:px-16">
           <div className="absolute inset-0 bg-[linear-gradient(90deg,#FFE27A_0%,#FFF1B8_30%,#FFB347_48%,#291B43_62%,#080A1F_100%)]" />
 
@@ -506,7 +515,7 @@ export default function ClubeDeMembrosClient() {
                         {destaquesClube.map((item) => (
                           <div
                             key={item.titulo}
-                            className="rounded-2xl border border-[#E11D2E]/15 bg-white p-4 text-left shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+                            className="rounded-2xl border border-[#E11D2E]/15 bg-[#11142E] p-4 text-left shadow-md transition hover:-translate-y-1 hover:shadow-xl"
                           >
                             <div className="flex items-start gap-3">
                               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFE99A] text-3xl shadow">
@@ -577,12 +586,12 @@ export default function ClubeDeMembrosClient() {
 
         <section
           id="proposito"
-          className="bg-[#FFF1B8] px-6 py-16 text-[#000000] md:px-10 lg:px-16"
+          className="px-6 py-16 md:px-10 lg:px-16"
         >
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#E11D2E]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                   Mais que um clube
                 </p>
 
@@ -614,11 +623,11 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="bg-[#080A1F] px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E] p-8 shadow-2xl md:p-10">
+        <section className="px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-10">
             <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#E11D2E]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                   Álbum oficial
                 </p>
 
@@ -652,7 +661,7 @@ export default function ClubeDeMembrosClient() {
                 </p>
               </div>
 
-              <div className="rounded-3xl bg-[#FFF1B8] p-5 shadow-md">
+              <div className="rounded-3xl bg-[#1A1E36] p-5 shadow-md">
                 <p className="text-3xl">📖</p>
                 <h3 className="mt-3 text-xl font-black text-white">Álbum físico</h3>
                 <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
@@ -661,7 +670,7 @@ export default function ClubeDeMembrosClient() {
                 </p>
               </div>
 
-              <div className="rounded-3xl bg-[#FFF1B8] p-5 shadow-md">
+              <div className="rounded-3xl bg-[#1A1E36] p-5 shadow-md">
                 <p className="text-3xl">🏅</p>
                 <h3 className="mt-3 text-xl font-black text-white">Selos e nomes</h3>
                 <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
@@ -673,10 +682,10 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section id="planos" className="bg-[#080A1F] px-6 py-16 md:px-10 lg:px-16">
+        <section id="planos" className="px-6 py-16 md:px-10 lg:px-16">
           <div className="mx-auto max-w-6xl">
             <div className="mb-12 text-center">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#E11D2E]">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                 Escolha seu plano
               </p>
 
@@ -698,7 +707,7 @@ export default function ClubeDeMembrosClient() {
                   className={`relative flex flex-col rounded-[2rem] border p-6 shadow-2xl ${
                     plano.destaque
                       ? "border-[#E11D2E] bg-[#E11D2E] text-white"
-                      : "border-[#E11D2E]/30 bg-[#11142E] text-white"
+                      : "border-[#E11D2E]/30 bg-[#11142E]/90 text-white backdrop-blur-sm"
                   }`}
                 >
                   {plano.destaque && (
@@ -708,11 +717,7 @@ export default function ClubeDeMembrosClient() {
                   )}
 
                   <div className="pt-10">
-                    <h3
-                      className={`text-3xl font-black ${
-                        plano.destaque ? "text-white" : "text-[#000000]"
-                      }`}
-                    >
+                    <h3 className="text-3xl font-black text-white">
                       {plano.nome}
                     </h3>
 
@@ -727,7 +732,7 @@ export default function ClubeDeMembrosClient() {
                     <div className="mt-6 flex items-end gap-1">
                       <span
                         className={`text-4xl font-black ${
-                          plano.destaque ? "text-[#FFE99A]" : "text-[#E11D2E]"
+                          plano.destaque ? "text-[#FFE99A]" : "text-[#FFE99A]"
                         }`}
                       >
                         {plano.preco}
@@ -795,10 +800,10 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="bg-[#11142E] px-6 py-16 text-white md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl">
+        <section className="px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
             <div className="mb-10 text-center">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#E11D2E]">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                 Impacto social
               </p>
 
@@ -819,7 +824,7 @@ export default function ClubeDeMembrosClient() {
               {impactos.map((impacto, index) => (
                 <div
                   key={`impacto-${index}`}
-                  className="rounded-2xl border border-[#E11D2E]/20 bg-[#FFF8E7] p-5 text-center shadow-xl"
+                  className="rounded-2xl border border-[#FFE99A]/20 bg-[#1A1E36] p-5 text-center shadow-xl"
                 >
                   <p className="text-sm font-black text-white">
                     {impacto}
@@ -835,11 +840,11 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="bg-[#080A1F] px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E] p-8 shadow-2xl md:p-12">
+        <section className="px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#000000]">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                   Bonificações oficiais
                 </p>
 
@@ -861,7 +866,7 @@ export default function ClubeDeMembrosClient() {
                   campanhas e regras específicas divulgadas previamente.
                 </p>
 
-              <p className="font-black text-[#FFE99A]">
+                <p className="font-black text-[#FFE99A]">
                   Bonificação não é sorteio. Cada ação deverá ter regulamento
                   próprio antes de ser anunciada.
                 </p>
@@ -872,7 +877,7 @@ export default function ClubeDeMembrosClient() {
               {regrasBonificacoes.map((regra, index) => (
                 <div
                   key={`regra-${index}`}
-                  className="rounded-2xl bg-white p-5 text-sm font-black leading-relaxed text-[#000000] shadow-lg"
+                  className="rounded-2xl bg-[#FFF1B8] p-5 text-sm font-black leading-relaxed text-[#000000] shadow-lg"
                 >
                   {regra}
                 </div>
@@ -881,11 +886,11 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-       <section className="bg-[#080A1F] px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E] p-8 shadow-2xl md:p-12">
+        <section className="px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.25em] text-white">
+                <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                   Experiências exclusivas
                 </p>
 
@@ -916,8 +921,8 @@ export default function ClubeDeMembrosClient() {
           </div>
         </section>
 
-        <section className="bg-[#080A1F] px-6 py-16 md:px-10 lg:px-16">
-          <div className="mx-auto max-w-6xl">
+        <section className="px-6 py-16 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 shadow-2xl backdrop-blur-md md:p-12">
             <div className="mb-10 text-center">
               <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                 Benefícios do clube
@@ -932,7 +937,7 @@ export default function ClubeDeMembrosClient() {
               {beneficiosGerais.map((beneficio, index) => (
                 <div
                   key={`beneficio-geral-${index}`}
-                  className="rounded-2xl border border-[#E11D2E]/20 bg-[#FFF1B8] p-5 shadow-lg"
+                  className="rounded-2xl border border-[#FFE99A]/20 bg-[#1A1E36] p-5 shadow-lg"
                 >
                   <p className="text-sm font-black leading-relaxed text-white">
                     {beneficio}
@@ -948,8 +953,8 @@ export default function ClubeDeMembrosClient() {
           className="px-6 pb-24 pt-10 md:px-10 lg:px-16"
         >
           <div className="mx-auto max-w-6xl">
-            <div className="rounded-[2rem] border border-white/10 bg-[#11142E] p-8 text-center shadow-2xl md:p-12">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-white">
+            <div className="rounded-[2rem] border border-white/10 bg-[#11142E]/90 p-8 text-center shadow-2xl backdrop-blur-md md:p-12">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                 Entre para o Clube
               </p>
 
@@ -964,7 +969,7 @@ export default function ClubeDeMembrosClient() {
                   propósito, solidariedade e compromisso com a comunidade.
                 </p>
 
-                <p className="font-black">
+                <p className="font-black text-white">
                   Benefícios para você.
                   <br />
                   Alimento para famílias.
@@ -994,7 +999,7 @@ export default function ClubeDeMembrosClient() {
                 </Link>
               </div>
 
-             <p className="mt-6 text-sm font-bold text-[#FFE99A]">
+              <p className="mt-6 text-sm font-bold text-[#FFE99A]">
                 Os botões dos planos já levam ao cadastro do Clube de Membros.
               </p>
             </div>
