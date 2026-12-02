@@ -876,7 +876,7 @@ export default async function RankingDoBemPage({
         labelProxima="Ir para Clube de Membros"
       />
 
-      <main className="min-h-screen bg-amber-50 text-stone-800">
+      <div role="main" className="min-h-screen bg-amber-50 text-stone-800">
         <HeroRanking />
 
         <section className="relative overflow-hidden px-4 py-10 md:py-14">
@@ -1175,7 +1175,7 @@ export default async function RankingDoBemPage({
             </div>
           </div>
         </section>
-      </main>
+      </div>
     </>
   );
 }
