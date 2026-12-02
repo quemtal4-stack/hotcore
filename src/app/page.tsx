@@ -1,4 +1,5 @@
-﻿
+﻿"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -915,7 +916,7 @@ function BlocosImpacto({
 
       <div
         id="projeto-revela"
-        className="flex w-full justify-center overflow-hidden"
+        className="flex w-full flex-col items-center justify-center overflow-hidden"
       >
         <BlocoProjetoRevelaHome />
       </div>
@@ -1137,7 +1138,7 @@ function SecaoIngressos({
         />
       </div>
 
-      <div className="flex w-full justify-center">
+      <div className="flex w-full flex-col items-center justify-center">
         <div className="w-full max-w-6xl">
           <SecaoIngressosColecionaveis />
         </div>
@@ -1743,18 +1744,6 @@ export default function HomePage() {
     return total + (quantidadesAlimentos[kit.id] || 0) * kit.pesoKg;
   }, 0);
 
-  const kgRacaoSelecionados = KITS_RACAO.reduce((total, kit) => {
-    return total + (quantidadesRacao[kit.id] || 0) * kit.pesoKg;
-  }, 0);
-
-  const valorAlimentosSelecionados = KITS_ALIMENTOS.reduce((total, kit) => {
-    return total + (quantidadesAlimentos[kit.id] || 0) * kit.valorNumero;
-  }, 0);
-
-  const valorRacaoSelecionados = KITS_RACAO.reduce((total, kit) => {
-    return total + (quantidadesRacao[kit.id] || 0) * kit.valorNumero;
-  }, 0);
-
   const kgAlimentosTermometro =
     ALIMENTOS_ARRECADADOS_ATUAL_KG +
     ingressosVendidos +
@@ -1778,10 +1767,6 @@ export default function HomePage() {
 
     return () => window.clearInterval(intervalo);
   }, []);
-
-  function mostrarTempo(valor: number) {
-    return contadorCarregado ? valor : "--";
-  }
 
   function alterarQuantidadeAlimento(id: string, valor: number) {
     setQuantidadesAlimentos((estadoAtual) => {
