@@ -225,14 +225,14 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-8">
-      <span className="mb-3 inline-block text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+      <span className="mb-3 inline-block text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
         {label}
       </span>
-      <h2 className="font-display text-3xl font-black leading-tight text-hotcore-dark md:text-4xl">
+      <h2 className="font-display text-3xl font-black leading-tight text-white md:text-4xl">
         {title}
       </h2>
       {description && (
-        <p className="mt-4 max-w-3xl text-base font-bold leading-relaxed text-hotcore-gray">
+        <p className="mt-4 max-w-3xl text-base font-bold leading-relaxed text-white/80">
           {description}
         </p>
       )}
@@ -242,7 +242,7 @@ function SectionHeader({
 
 function ModalidadeCard({ modalidade }: { modalidade: Modalidade }) {
   return (
-    <article className="group overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:shadow-hotcore">
+    <article className="group overflow-hidden rounded-3xl bg-[#11142E] shadow-soft ring-1 ring-white/10 transition hover:-translate-y-1 hover:shadow-hotcore">
       <div
         className={`relative h-44 bg-gradient-to-br ${modalidade.gradiente} p-6`}
       >
@@ -256,19 +256,19 @@ function ModalidadeCard({ modalidade }: { modalidade: Modalidade }) {
       </div>
 
       <div className="p-6">
-        <h3 className="font-display text-2xl font-black text-hotcore-dark">
+        <h3 className="font-display text-2xl font-black text-white">
           {modalidade.nome}
         </h3>
 
-        <p className="mt-1 text-sm font-black text-hotcore-red">
+        <p className="mt-1 text-sm font-black text-[#FFE99A]">
           {modalidade.subtitulo}
         </p>
 
-        <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray">
+        <p className="mt-4 text-sm font-bold leading-relaxed text-white/80">
           {modalidade.descricao}
         </p>
 
-        <div className="relative mt-5 h-44 overflow-hidden rounded-2xl bg-hotcore-light ring-1 ring-hotcore-border">
+        <div className="relative mt-5 h-44 overflow-hidden rounded-2xl bg-[#080A1F] ring-1 ring-white/10">
           <Image
             src={modalidade.imagem}
             alt={`Crianças participando da modalidade ${modalidade.nome}`}
@@ -294,13 +294,13 @@ function CotaCard({ cota }: { cota: Cota }) {
     <article
       className={`flex flex-col rounded-3xl p-6 shadow-soft ${
         cota.destaque
-          ? "bg-hotcore-dark text-white ring-2 ring-hotcore-yellow"
-          : "bg-white text-hotcore-dark ring-1 ring-hotcore-border"
+          ? "bg-[#080A1F] text-white ring-2 ring-[#FFE99A]"
+          : "bg-[#1A1E36] text-white ring-1 ring-white/10"
       }`}
     >
       <p
         className={`text-xs font-black uppercase tracking-[0.2em] ${
-          cota.destaque ? "text-hotcore-yellow" : "text-hotcore-red"
+          cota.destaque ? "text-[#FFE99A]" : "text-[#FFE99A]"
         }`}
       >
         Cota mensal
@@ -314,7 +314,7 @@ function CotaCard({ cota }: { cota: Cota }) {
 
       <p
         className={`mt-4 text-sm font-bold leading-relaxed ${
-          cota.destaque ? "text-white/75" : "text-hotcore-gray"
+          cota.destaque ? "text-white/75" : "text-white/70"
         }`}
       >
         {cota.impacto}
@@ -324,8 +324,8 @@ function CotaCard({ cota }: { cota: Cota }) {
         href={linkCota(cota.valor, cota.nome)}
         className={`mt-auto rounded-full px-5 py-3 text-center text-xs font-black uppercase tracking-wide transition hover:-translate-y-0.5 ${
           cota.destaque
-            ? "bg-hotcore-yellow text-hotcore-dark hover:bg-hotcore-yellowDark"
-            : "bg-hotcore-dark text-white hover:bg-black"
+            ? "bg-[#FFE99A] text-[#000000] hover:bg-[#FFE27A]"
+            : "bg-[#E11D2E] text-white hover:bg-[#B11226]"
         }`}
       >
         Apoiar mensalmente
@@ -336,8 +336,8 @@ function CotaCard({ cota }: { cota: Cota }) {
 
 function IngressoCard({ ingresso }: { ingresso: Ingresso }) {
   return (
-    <article className="flex flex-col rounded-3xl bg-white p-5 shadow-soft ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:shadow-hotcore">
-      <div className="relative h-52 overflow-hidden rounded-2xl bg-hotcore-light">
+    <article className="flex flex-col rounded-3xl bg-[#1A1E36] p-5 shadow-soft ring-1 ring-white/10 transition hover:-translate-y-1 hover:shadow-hotcore">
+      <div className="relative h-52 overflow-hidden rounded-2xl bg-[#080A1F]">
         <Image
           src={ingresso.imagem}
           alt={ingresso.nome}
@@ -347,27 +347,27 @@ function IngressoCard({ ingresso }: { ingresso: Ingresso }) {
           unoptimized
         />
 
-        <div className="absolute left-3 top-3 rounded-full bg-hotcore-dark px-3 py-1 text-xs font-black uppercase text-white shadow-md">
+        <div className="absolute left-3 top-3 rounded-full bg-[#080A1F] px-3 py-1 text-xs font-black uppercase text-white shadow-md">
           {ingresso.modalidade}
         </div>
       </div>
 
-      <h3 className="mt-5 font-display text-xl font-black leading-tight text-hotcore-dark">
+      <h3 className="mt-5 font-display text-xl font-black leading-tight text-white">
         {ingresso.nome}
       </h3>
 
-      <p className="mt-3 text-sm font-bold leading-relaxed text-hotcore-gray">
+      <p className="mt-3 text-sm font-bold leading-relaxed text-white/70">
         {ingresso.descricao}
       </p>
 
-      <p className="mt-5 font-display text-3xl font-black text-hotcore-red">
+      <p className="mt-5 font-display text-3xl font-black text-[#FFE99A]">
         R$ 100
       </p>
 
       <div className="mt-5 grid gap-3">
         <Link
           href={linkIngresso(ingresso.nome, ingresso.slug, false)}
-          className="rounded-full bg-hotcore-dark px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-black"
+          className="rounded-full bg-[#E11D2E] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B11226]"
         >
           Comprar para apoiar
         </Link>
@@ -378,7 +378,7 @@ function IngressoCard({ ingresso }: { ingresso: Ingresso }) {
             `${ingresso.slug}-colecionador`,
             true,
           )}
-          className="rounded-full bg-hotcore-yellow px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-hotcore-dark transition hover:-translate-y-0.5 hover:bg-hotcore-yellowDark"
+          className="rounded-full bg-[#FFE99A] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-[#000000] transition hover:-translate-y-0.5 hover:bg-[#FFE27A]"
         >
           Quero colecionar
         </Link>
@@ -399,45 +399,45 @@ export default function ProjetoRevelaPage() {
         labelProxima="Ir para Ranking do Bem"
       />
 
-      <main className="min-h-screen bg-hotcore-light text-hotcore-dark">
+      <main className="min-h-screen bg-[#080A1F] text-white">
         <section className="relative overflow-hidden px-4 py-10 md:px-8 md:py-16">
-          <div className="absolute left-[-120px] top-[-120px] h-80 w-80 rounded-full bg-hotcore-yellow/40 blur-3xl" />
-          <div className="absolute right-[-120px] top-[240px] h-96 w-96 rounded-full bg-hotcore-red/25 blur-3xl" />
-          <div className="absolute bottom-[-160px] left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-hotcore-success/20 blur-3xl" />
+          <div className="absolute left-[-120px] top-[-120px] h-80 w-80 rounded-full bg-[#FFE99A]/15 blur-3xl" />
+          <div className="absolute right-[-120px] top-[240px] h-96 w-96 rounded-full bg-[#E11D2E]/15 blur-3xl" />
+          <div className="absolute bottom-[-160px] left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-[#22c55e]/10 blur-3xl" />
 
           <div className="container relative">
             <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
               <Link
                 href="/"
-                className="inline-flex rounded-full bg-white px-5 py-3 text-sm font-black text-hotcore-dark shadow-card ring-1 ring-hotcore-border transition hover:-translate-y-0.5 hover:bg-hotcore-light"
+                className="inline-flex rounded-full bg-white px-5 py-3 text-sm font-black text-[#000000] shadow-card ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:bg-[#FFE99A]"
               >
                 ← Voltar ao início
               </Link>
 
               <Link
                 href="/ranking-do-bem"
-                className="inline-flex rounded-full bg-hotcore-dark px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-black"
+                className="inline-flex rounded-full bg-[#E11D2E] px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#B11226]"
               >
                 Ver Ranking do Bem →
               </Link>
             </div>
 
-            <section className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-hotcore-border">
+            <section className="overflow-hidden rounded-3xl bg-[#11142E] shadow-soft ring-1 ring-white/10">
               <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
                 <div className="p-6 md:p-10 lg:p-12">
-                  <span className="mb-4 inline-flex rounded-full bg-red-100 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-hotcore-red">
+                  <span className="mb-4 inline-flex rounded-full bg-[#E11D2E]/15 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                     Instituto Hot Dogueres de Ação Social e Cultural
                   </span>
 
-                  <h1 className="font-display text-4xl font-black leading-tight text-hotcore-dark md:text-6xl">
+                  <h1 className="font-display text-4xl font-black leading-tight text-white md:text-6xl">
                     Projeto Hot Dogueres Revela
                   </h1>
 
-                  <p className="mt-3 font-display text-2xl font-black text-hotcore-red md:text-3xl">
+                  <p className="mt-3 font-display text-2xl font-black text-[#FFE99A] md:text-3xl">
                     Adote um Talento
                   </p>
 
-                  <p className="mt-6 max-w-3xl text-base font-bold leading-relaxed text-hotcore-gray md:text-lg">
+                  <p className="mt-6 max-w-3xl text-base font-bold leading-relaxed text-white/80 md:text-lg">
                     Um projeto social para revelar talentos de crianças de
                     escolas públicas por meio de aulas gratuitas de judô, dança
                     e pintura, com transporte, fardamento, equipamentos,
@@ -447,24 +447,24 @@ export default function ProjetoRevelaPage() {
                   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                     <Link
                       href="#apoie"
-                      className="inline-flex justify-center rounded-full bg-hotcore-dark px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-button transition hover:-translate-y-1 hover:bg-black"
+                      className="inline-flex justify-center rounded-full bg-[#E11D2E] px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-button transition hover:-translate-y-1 hover:bg-[#B11226]"
                     >
                       Apoiar o projeto
                     </Link>
 
                     <Link
                       href="#ingressos"
-                      className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-card ring-1 ring-hotcore-border transition hover:-translate-y-1 hover:bg-hotcore-light"
+                      className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-[#000000] shadow-card ring-1 ring-white/10 transition hover:-translate-y-1 hover:bg-[#FFE99A]"
                     >
                       Ver ingressos comemorativos
                     </Link>
                   </div>
                 </div>
 
-                <div className="bg-hotcore-gradient p-6 text-white md:p-10 lg:p-12">
-                  <div className="flex h-full flex-col justify-between rounded-2xl bg-black/20 p-6 shadow-2xl backdrop-blur-sm">
+                <div className="bg-[#080A1F] p-6 text-white md:p-10 lg:p-12">
+                  <div className="flex h-full flex-col justify-between rounded-2xl bg-white/5 p-6 shadow-2xl backdrop-blur-sm ring-1 ring-white/10">
                     <div>
-                      <p className="text-sm font-black uppercase tracking-[0.25em] text-yellow-100">
+                      <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                         Primeira meta de implantação
                       </p>
 
@@ -480,9 +480,9 @@ export default function ProjetoRevelaPage() {
                       </p>
                     </div>
 
-                    <p className="mt-6 rounded-2xl bg-white/10 p-5 text-sm font-bold leading-relaxed text-yellow-100 ring-1 ring-white/20">
+                    <p className="mt-6 rounded-2xl bg-white/10 p-5 text-sm font-bold leading-relaxed text-[#FFE99A] ring-1 ring-white/20">
                       Depois da implantação, a meta pública passa a ser de{" "}
-                      <strong className="text-hotcore-yellow">
+                      <strong className="text-white">
                         {formatarReal(META_MENSAL_RECORRENTE)} por mês
                       </strong>{" "}
                       para manter transporte, professores, alimentação,
@@ -490,20 +490,20 @@ export default function ProjetoRevelaPage() {
                     </p>
 
                     <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-2xl bg-white/95 p-4 text-hotcore-dark shadow-lg">
-                        <p className="font-display text-3xl font-black text-hotcore-red">
+                      <div className="rounded-2xl bg-white/95 p-4 text-[#000000] shadow-lg">
+                        <p className="font-display text-3xl font-black text-[#E11D2E]">
                           {ALUNOS_GRATUITOS}
                         </p>
-                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-[#000000]/70">
                           crianças gratuitas
                         </p>
                       </div>
 
-                      <div className="rounded-2xl bg-white/95 p-4 text-hotcore-dark shadow-lg">
-                        <p className="font-display text-2xl font-black text-hotcore-red">
+                      <div className="rounded-2xl bg-white/95 p-4 text-[#000000] shadow-lg">
+                        <p className="font-display text-2xl font-black text-[#E11D2E]">
                           {formatarReal(META_MENSAL_RECORRENTE)}
                         </p>
-                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                        <p className="mt-1 text-xs font-black uppercase tracking-wide text-[#000000]/70">
                           meta mensal
                         </p>
                       </div>
@@ -519,7 +519,7 @@ export default function ProjetoRevelaPage() {
               ))}
             </section>
 
-            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+            <section className="mt-10 rounded-3xl bg-[#11142E] p-6 shadow-soft ring-1 ring-white/10 md:p-10">
               <SectionHeader
                 label="Como vai funcionar"
                 title="Aulas gratuitas, transporte, lanche e acompanhamento"
@@ -530,17 +530,17 @@ export default function ProjetoRevelaPage() {
                 {PASSOS_FUNCIONAMENTO.map((passo) => (
                   <article
                     key={passo.titulo}
-                    className="rounded-2xl bg-hotcore-light p-5 ring-1 ring-hotcore-border"
+                    className="rounded-2xl bg-[#1A1E36] p-5 ring-1 ring-white/10"
                   >
-                    <p className="font-display text-3xl font-black text-hotcore-red">
+                    <p className="font-display text-3xl font-black text-[#FFE99A]">
                       {passo.numero}
                     </p>
 
-                    <h3 className="mt-3 font-display text-lg font-black text-hotcore-dark">
+                    <h3 className="mt-3 font-display text-lg font-black text-white">
                       {passo.titulo}
                     </h3>
 
-                    <p className="mt-2 text-sm font-bold leading-relaxed text-hotcore-gray">
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-white/70">
                       {passo.descricao}
                     </p>
                   </article>
@@ -549,8 +549,8 @@ export default function ProjetoRevelaPage() {
             </section>
 
             <section className="mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-              <div className="rounded-3xl bg-hotcore-dark p-6 text-white shadow-soft md:p-8">
-                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+              <div className="rounded-3xl bg-[#080A1F] p-6 text-white shadow-soft md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                   Histórias reais
                 </p>
 
@@ -565,7 +565,7 @@ export default function ProjetoRevelaPage() {
                 </p>
 
                 <div className="mt-6 rounded-2xl bg-white/10 p-5 ring-1 ring-white/10">
-                  <p className="text-xs font-black uppercase tracking-wide text-hotcore-yellow">
+                  <p className="text-xs font-black uppercase tracking-wide text-[#FFE99A]">
                     Importante
                   </p>
 
@@ -581,9 +581,9 @@ export default function ProjetoRevelaPage() {
                 {MODALIDADES.map((modalidade) => (
                   <article
                     key={`video-${modalidade.nome}`}
-                    className="rounded-3xl bg-white p-4 shadow-soft ring-1 ring-hotcore-border"
+                    className="rounded-3xl bg-[#11142E] p-4 shadow-soft ring-1 ring-white/10"
                   >
-                    <div className="flex aspect-video items-center justify-center rounded-2xl bg-gradient-to-br from-hotcore-dark to-[#343434] text-white">
+                    <div className="flex aspect-video items-center justify-center rounded-2xl bg-gradient-to-br from-[#11142E] to-[#343434] text-white">
                       <div className="text-center">
                         <div className="text-4xl">{modalidade.emoji}</div>
 
@@ -593,11 +593,11 @@ export default function ProjetoRevelaPage() {
                       </div>
                     </div>
 
-                    <h3 className="mt-4 text-sm font-black text-hotcore-dark">
+                    <h3 className="mt-4 text-sm font-black text-white">
                       Sonho de uma criança da {modalidade.nome}
                     </h3>
 
-                    <p className="mt-2 text-xs font-bold leading-relaxed text-hotcore-gray">
+                    <p className="mt-2 text-xs font-bold leading-relaxed text-white/70">
                       Espaço reservado para depoimento em vídeo.
                     </p>
                   </article>
@@ -605,7 +605,7 @@ export default function ProjetoRevelaPage() {
               </div>
             </section>
 
-            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+            <section className="mt-10 rounded-3xl bg-[#11142E] p-6 shadow-soft ring-1 ring-white/10 md:p-10">
               <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
                 <div>
                   <SectionHeader
@@ -613,7 +613,7 @@ export default function ProjetoRevelaPage() {
                     title="Por que a primeira meta será de R$ 60 mil?"
                   />
 
-                  <p className="text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                  <p className="text-sm font-bold leading-relaxed text-white/80 md:text-base">
                     Antes de manter as aulas mensalmente, o Projeto Hot Dogueres
                     Revela precisa montar a estrutura inicial. Essa primeira
                     arrecadação será destinada à compra dos equipamentos,
@@ -622,9 +622,9 @@ export default function ProjetoRevelaPage() {
                     qualidade.
                   </p>
 
-                  <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                  <p className="mt-4 text-sm font-bold leading-relaxed text-white/80 md:text-base">
                     Depois dessa implantação, a meta volta para{" "}
-                    <strong className="text-hotcore-red">
+                    <strong className="text-[#FFE99A]">
                       {formatarReal(META_MENSAL_RECORRENTE)} por mês
                     </strong>
                     , valor pensado para manter transporte, professores, lanche,
@@ -632,8 +632,8 @@ export default function ProjetoRevelaPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-hotcore-light p-6 ring-1 ring-hotcore-border">
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+                <div className="rounded-2xl bg-[#1A1E36] p-6 ring-1 ring-white/10">
+                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                     O que entra nessa primeira etapa
                   </p>
 
@@ -641,16 +641,16 @@ export default function ProjetoRevelaPage() {
                     {ITENS_IMPLANTACAO.map((item) => (
                       <div
                         key={item}
-                        className="flex items-start gap-2 rounded-2xl bg-white p-4 text-sm font-bold leading-relaxed text-hotcore-dark shadow-sm ring-1 ring-hotcore-border"
+                        className="flex items-start gap-2 rounded-2xl bg-[#080A1F] p-4 text-sm font-bold leading-relaxed text-white shadow-sm ring-1 ring-white/10"
                       >
-                        <span className="text-hotcore-red">✓</span>
+                        <span className="text-[#FFE99A]">✓</span>
                         {item}
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-6 rounded-2xl bg-hotcore-dark p-5 text-white">
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+                  <div className="mt-6 rounded-2xl bg-[#080A1F] p-5 text-white">
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                       Comunicação transparente
                     </p>
 
@@ -665,7 +665,7 @@ export default function ProjetoRevelaPage() {
               </div>
             </section>
 
-            <section id="apoie" className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+            <section id="apoie" className="mt-10 rounded-3xl bg-[#11142E] p-6 shadow-soft ring-1 ring-white/10 md:p-10">
               <SectionHeader
                 label="Plano de cotas mensais"
                 title="Adote um talento e ajude a manter o projeto vivo"
@@ -679,7 +679,7 @@ export default function ProjetoRevelaPage() {
               </div>
             </section>
 
-            <section id="ingressos" className="mt-10 rounded-3xl bg-hotcore-light p-6 ring-1 ring-hotcore-border md:p-10">
+            <section id="ingressos" className="mt-10 rounded-3xl bg-[#11142E] p-6 ring-1 ring-white/10 md:p-10">
               <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
                 <div>
                   <SectionHeader
@@ -689,16 +689,16 @@ export default function ProjetoRevelaPage() {
                   />
                 </div>
 
-                <div className="rounded-2xl bg-hotcore-yellow p-6 shadow-md">
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-hotcore-dark">
+                <div className="rounded-2xl bg-[#FFE99A] p-6 shadow-md">
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-[#000000]">
                     Valor sugerido
                   </p>
 
-                  <p className="mt-2 font-display text-5xl font-black text-hotcore-dark">
+                  <p className="mt-2 font-display text-5xl font-black text-[#000000]">
                     R$ 100
                   </p>
 
-                  <p className="mt-3 text-sm font-bold text-hotcore-dark">
+                  <p className="mt-3 text-sm font-bold text-[#000000]">
                     Valor mínimo por ingresso comemorativo, acima dos ingressos
                     solidários anteriores, por se tratar de apoio direto a um
                     projeto educacional, esportivo e cultural.
@@ -714,53 +714,53 @@ export default function ProjetoRevelaPage() {
             </section>
 
             <section className="mt-10 grid gap-6 lg:grid-cols-2">
-              <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-8">
-                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-red">
+              <div className="rounded-3xl bg-[#11142E] p-6 shadow-soft ring-1 ring-white/10 md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                   Turmas pagantes
                 </p>
 
-                <h2 className="mt-3 font-display text-3xl font-black leading-tight text-hotcore-dark">
+                <h2 className="mt-3 font-display text-3xl font-black leading-tight text-white">
                   Uma forma de ajudar a sustentar o projeto
                 </h2>
 
-                <p className="mt-4 text-sm font-bold leading-relaxed text-hotcore-gray md:text-base">
+                <p className="mt-4 text-sm font-bold leading-relaxed text-white/80 md:text-base">
                   Além das vagas gratuitas, o Instituto poderá abrir turmas com
                   contribuição mensal acessível para crianças e adolescentes,
                   ajudando a manter parte da estrutura do projeto social.
                 </p>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
-                    <p className="font-display text-3xl font-black text-hotcore-red">
+                  <div className="rounded-2xl bg-[#1A1E36] p-4 text-center ring-1 ring-white/10">
+                    <p className="font-display text-3xl font-black text-[#FFE99A]">
                       {ALUNOS_PAGANTES}
                     </p>
-                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-white/70">
                       vagas pagantes futuras
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
-                    <p className="font-display text-3xl font-black text-hotcore-red">
+                  <div className="rounded-2xl bg-[#1A1E36] p-4 text-center ring-1 ring-white/10">
+                    <p className="font-display text-3xl font-black text-[#FFE99A]">
                       {formatarReal(VALOR_ALUNO_PAGANTE)}
                     </p>
-                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-white/70">
                       mensalidade sugerida
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-hotcore-light p-4 text-center ring-1 ring-hotcore-border">
-                    <p className="font-display text-3xl font-black text-hotcore-red">
+                  <div className="rounded-2xl bg-[#1A1E36] p-4 text-center ring-1 ring-white/10">
+                    <p className="font-display text-3xl font-black text-[#FFE99A]">
                       {formatarReal(receitaPagantes)}
                     </p>
-                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-hotcore-gray">
+                    <p className="mt-1 text-xs font-black uppercase tracking-wide text-white/70">
                       receita mensal estimada
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-3xl bg-hotcore-dark p-6 text-white shadow-soft md:p-8">
-                <p className="text-sm font-black uppercase tracking-[0.2em] text-hotcore-yellow">
+              <div className="rounded-3xl bg-[#080A1F] p-6 text-white shadow-soft md:p-8">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                   Organização das turmas
                 </p>
 
@@ -794,17 +794,17 @@ export default function ProjetoRevelaPage() {
               </div>
             </section>
 
-            <section className="mt-10 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-hotcore-border md:p-10">
+            <section className="mt-10 rounded-3xl bg-[#11142E] p-6 shadow-soft ring-1 ring-white/10 md:p-10">
               <SectionHeader
                 label="Para onde vai o recurso"
                 title="Transparência desde o primeiro passo"
                 description="A arrecadação do projeto será usada para manter as atividades, respeitando a autonomia financeira e contábil do Instituto Hot Dogueres de Ação Social e Cultural."
               />
 
-              <div className="overflow-hidden rounded-2xl ring-1 ring-hotcore-border">
+              <div className="overflow-hidden rounded-2xl ring-1 ring-white/10">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="bg-hotcore-dark text-left text-white">
+                    <tr className="bg-[#080A1F] text-left text-white">
                       <th className="p-5 text-xs font-black uppercase tracking-wide">
                         Despesa
                       </th>
@@ -814,13 +814,13 @@ export default function ProjetoRevelaPage() {
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-hotcore-border">
+                  <tbody className="divide-y divide-white/10">
                     {DESPESAS.map(([despesa, valor]) => (
-                      <tr key={despesa} className="bg-hotcore-light">
-                        <td className="p-5 text-sm font-bold text-hotcore-dark">
+                      <tr key={despesa} className="bg-[#1A1E36]">
+                        <td className="p-5 text-sm font-bold text-white">
                           {despesa}
                         </td>
-                        <td className="p-5 text-sm font-black text-hotcore-red">
+                        <td className="p-5 text-sm font-black text-[#FFE99A]">
                           {valor}
                         </td>
                       </tr>
@@ -829,12 +829,12 @@ export default function ProjetoRevelaPage() {
                 </table>
               </div>
 
-              <div className="mt-6 rounded-2xl bg-yellow-50 p-6 ring-1 ring-yellow-100">
-                <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-800">
+              <div className="mt-6 rounded-2xl bg-[#FFE99A]/10 p-6 ring-1 ring-[#FFE99A]/20">
+                <p className="text-sm font-black uppercase tracking-[0.2em] text-[#FFE99A]">
                   Referência do projeto
                 </p>
 
-                <p className="mt-3 text-sm font-bold leading-relaxed text-hotcore-dark">
+                <p className="mt-3 text-sm font-bold leading-relaxed text-white/90">
                   O planejamento financeiro prevê uma primeira meta de
                   implantação de {formatarReal(META_INICIAL)} para compra de
                   equipamentos, materiais, uniformes, estrutura inicial e
@@ -848,8 +848,8 @@ export default function ProjetoRevelaPage() {
               </div>
             </section>
 
-            <section className="mt-10 rounded-3xl bg-hotcore-dark p-8 text-center text-white shadow-soft md:p-12">
-              <p className="text-sm font-black uppercase tracking-[0.25em] text-hotcore-yellow">
+            <section className="mt-10 rounded-3xl bg-[#080A1F] p-8 text-center text-white shadow-soft md:p-12">
+              <p className="text-sm font-black uppercase tracking-[0.25em] text-[#FFE99A]">
                 Uma oportunidade pode mudar uma história
               </p>
 
@@ -867,14 +867,14 @@ export default function ProjetoRevelaPage() {
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
                   href="#apoie"
-                  className="inline-flex justify-center rounded-full bg-hotcore-yellow px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-lg transition hover:-translate-y-1 hover:bg-hotcore-yellowDark"
+                  className="inline-flex justify-center rounded-full bg-[#FFE99A] px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-[#000000] shadow-lg transition hover:-translate-y-1 hover:bg-[#FFE27A]"
                 >
                   Escolher uma cota
                 </Link>
 
                 <Link
                   href="#ingressos"
-                  className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-hotcore-dark shadow-lg transition hover:-translate-y-1 hover:bg-hotcore-light"
+                  className="inline-flex justify-center rounded-full bg-white px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-[#000000] shadow-lg transition hover:-translate-y-1 hover:bg-[#FFE99A]"
                 >
                   Comprar ingresso comemorativo
                 </Link>
