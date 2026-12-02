@@ -553,19 +553,21 @@ export default function ClubeDeMembrosClient() {
                   </div>
 
                   <div className="mt-6 flex flex-col justify-center gap-4 sm:flex-row">
-                    <a
+                    <Link
                       href="#planos"
+                      scroll={true}
                       className="rounded-full bg-[#E11D2E] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-red-500/30 transition hover:scale-105 hover:bg-[#B11226]"
                     >
                       Ver planos
-                    </a>
+                    </Link>
 
-                    <a
+                    <Link
                       href="#proposito"
+                      scroll={true}
                       className="rounded-full border border-[#FFE99A]/40 bg-[#FFF1B8] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-[#000000] shadow-lg transition hover:scale-105 hover:bg-[#FFE99A]"
                     >
                       Entender o propósito
-                    </a>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -753,9 +755,9 @@ export default function ClubeDeMembrosClient() {
                     </div>
 
                     <ul className="mt-8 space-y-3">
-                      {plano.beneficios.map((beneficio) => (
+                      {plano.beneficios.map((beneficio, index) => (
                         <li
-                          key={beneficio}
+                          key={`${plano.nome}-beneficio-${index}`}
                           className={`flex gap-3 text-sm leading-relaxed ${
                             plano.destaque ? "text-white" : "text-[#000000]"
                           }`}
@@ -814,9 +816,9 @@ export default function ClubeDeMembrosClient() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {impactos.map((impacto) => (
+              {impactos.map((impacto, index) => (
                 <div
-                  key={impacto}
+                  key={`impacto-${index}`}
                   className="rounded-2xl border border-[#E11D2E]/20 bg-[#FFF8E7] p-5 text-center shadow-xl"
                 >
                   <p className="text-sm font-black text-[#000000]">
@@ -867,9 +869,9 @@ export default function ClubeDeMembrosClient() {
             </div>
 
             <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {regrasBonificacoes.map((regra) => (
+              {regrasBonificacoes.map((regra, index) => (
                 <div
-                  key={regra}
+                  key={`regra-${index}`}
                   className="rounded-2xl bg-white p-5 text-sm font-black leading-relaxed text-[#000000] shadow-lg"
                 >
                   {regra}
@@ -927,9 +929,9 @@ export default function ClubeDeMembrosClient() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {beneficiosGerais.map((beneficio) => (
+              {beneficiosGerais.map((beneficio, index) => (
                 <div
-                  key={beneficio}
+                  key={`beneficio-geral-${index}`}
                   className="rounded-2xl border border-[#E11D2E]/20 bg-[#FFF1B8] p-5 shadow-lg"
                 >
                   <p className="text-sm font-black leading-relaxed text-[#000000]">
@@ -976,12 +978,13 @@ export default function ClubeDeMembrosClient() {
               </div>
 
               <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-                <a
+                <Link
                   href="#planos"
+                  scroll={true}
                   className="rounded-full bg-[#E11D2E] px-7 py-3 text-sm font-black uppercase tracking-wide text-white transition hover:scale-105 hover:bg-[#B11226]"
                 >
                   Escolher meu plano
-                </a>
+                </Link>
 
                 <Link
                   href="/nossa-historia"
