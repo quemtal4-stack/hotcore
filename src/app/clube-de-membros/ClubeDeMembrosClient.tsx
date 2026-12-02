@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+
 import Link from "next/link";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
@@ -273,18 +273,7 @@ export default function ClubeDeMembrosClient() {
     "O pagamento em dia pode ser critério, mas não garante automaticamente uma bonificação.",
   ];
 
-  const classeCardPlano = (nome: string) => {
-    const posicoes: Record<string, string> = {
-      Apoiador: "xl:col-start-1 xl:row-start-1",
-      "Lenda Solidária": "xl:col-start-3 xl:row-start-1",
-      Fundador: "xl:col-start-2 xl:row-start-1",
-      Colecionador: "xl:col-start-1 xl:row-start-2",
-      Guardião: "xl:col-start-2 xl:row-start-2",
-      Eternizado: "xl:col-start-3 xl:row-start-2",
-    };
-
-    return posicoes[nome] || "";
-  };
+  const classeCardPlano = (_nome: string) => "";
 
   return (
     <>
@@ -357,44 +346,43 @@ export default function ClubeDeMembrosClient() {
                 </div>
               </div>
 
-              <div className="relative flex min-h-[360px] flex-col justify-end overflow-hidden bg-gradient-to-br from-[#FFF1B8] via-[#F7ECD8] to-[#E7DDEB] p-4 sm:min-h-[440px] sm:p-6">
-                <div className="pointer-events-none absolute left-[12%] top-[10%] h-40 w-40 rounded-full bg-[#F2B705]/25 blur-3xl sm:h-56 sm:w-56" />
-                <div className="pointer-events-none absolute right-[8%] top-[12%] h-44 w-44 rounded-full bg-[#D94A3C]/20 blur-3xl sm:h-60 sm:w-60" />
-                <div className="pointer-events-none absolute bottom-12 left-1/2 h-20 w-[85%] -translate-x-1/2 rounded-full bg-[#2D2A26]/15 blur-2xl" />
+              <div className="relative flex min-h-[360px] flex-col justify-center overflow-hidden bg-[#FFF1B8] p-6 sm:min-h-[440px] sm:p-8">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#D94A3C]/15 blur-3xl sm:h-64 sm:w-64" />
+                <div className="pointer-events-none absolute -bottom-12 -left-8 h-48 w-48 rounded-full bg-[#F2B705]/30 blur-3xl sm:h-64 sm:w-64" />
 
-                <div className="relative z-10 flex min-h-[300px] items-end justify-center gap-0 sm:min-h-[360px]">
-                  <div className="flex h-[270px] w-[48%] items-end justify-center sm:h-[340px]">
-                    <Image
-                      src="/images/personagens/mestre-dogueiro-heroi-sem-fundo.png"
-                      alt="Herói aventureiro da Hot Dogueres, guardião do sabor"
-                      width={900}
-                      height={1100}
-                      priority
-                      unoptimized
-                      className="h-full w-full scale-125 object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.25)]"
-                    />
+                <div className="relative z-10 mx-auto w-full max-w-lg rounded-[1.75rem] border border-white/80 bg-white/90 p-6 shadow-xl sm:p-8">
+                  <p className="text-xs font-black uppercase tracking-[0.16em] text-[#C44A3D]">
+                    Impacto que cresce com a comunidade
+                  </p>
+                  <p className="mt-4 text-6xl font-black leading-none text-[#D94A3C] sm:text-7xl">
+                    106
+                  </p>
+                  <p className="mt-2 text-lg font-black text-[#514A42] sm:text-xl">
+                    toneladas de alimentos
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#625B52] sm:text-base">
+                    Essa é a meta anual que os membros ajudam a construir com
+                    apoio recorrente e ações solidárias.
+                  </p>
+
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl bg-[#FFF1B8] p-4">
+                      <p className="text-xs font-black uppercase tracking-wide text-[#C44A3D]">
+                        Conforme o plano
+                      </p>
+                      <p className="mt-2 text-sm font-bold leading-relaxed text-[#514A42]">
+                        De 1 kg a 3 kg de alimentos por mês.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#FCE8E4] p-4">
+                      <p className="text-xs font-black uppercase tracking-wide text-[#C44A3D]">
+                        Mais cuidado
+                      </p>
+                      <p className="mt-2 text-sm font-bold leading-relaxed text-[#514A42]">
+                        Apoio a famílias vulneráveis e animais de rua.
+                      </p>
+                    </div>
                   </div>
-
-                  <div className="flex h-[260px] w-[50%] items-end justify-center sm:h-[330px]">
-                    <Image
-                      src="/images/personagens/robo-vilao-hotdog.png"
-                      alt="Vilão robótico das histórias Hot Dogueres"
-                      width={1200}
-                      height={1200}
-                      priority
-                      unoptimized
-                      className="h-full w-full -scale-x-100 scale-150 object-contain object-bottom drop-shadow-[0_18px_18px_rgba(45,42,38,0.28)]"
-                    />
-                  </div>
-                </div>
-
-                <div className="relative z-20 mx-auto mt-2 flex w-full max-w-md justify-between gap-2">
-                  <span className="rounded-full border border-white/70 bg-white/90 px-3 py-2 text-center text-[10px] font-black uppercase tracking-wide text-[#7A4B16] shadow-sm sm:text-xs">
-                    Guardião do sabor
-                  </span>
-                  <span className="rounded-full border border-white/20 bg-[#2D2A26] px-3 py-2 text-center text-[10px] font-black uppercase tracking-wide text-[#FCEBB6] shadow-sm sm:text-xs">
-                    Vilão das histórias
-                  </span>
                 </div>
               </div>
             </div>
@@ -555,17 +543,11 @@ export default function ClubeDeMembrosClient() {
                   key={plano.nome}
                   className={`relative flex flex-col rounded-[1.75rem] border p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
                     plano.destaque
-                      ? "border-2 border-[#D94A3C] bg-[#FFF9E8] shadow-[0_16px_40px_rgba(196,74,61,0.18)] xl:scale-[1.03]"
+                      ? "border-2 border-[#D94A3C] bg-[#FFE99A] shadow-[0_16px_40px_rgba(196,74,61,0.18)] xl:scale-[1.03]"
                       : "border-[#E9DDC9] bg-white shadow-sm"
                   } ${classeCardPlano(plano.nome)}`}
                 >
-                  {plano.destaque && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border-2 border-white bg-[#FCEBB6] px-5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#7A4B16] shadow-md sm:text-xs">
-                      Plano em destaque · Fundador
-                    </div>
-                  )}
-
-                  <div className={plano.destaque ? "pt-5" : ""}>
+                  <div>
                     <p
                       className={`text-xs font-black uppercase tracking-[0.14em] ${
                         plano.destaque ? "text-[#A9362C]" : "text-[#7A4B16]"
@@ -756,10 +738,14 @@ export default function ClubeDeMembrosClient() {
 
         <section className="px-4 py-14 sm:px-6 md:py-20">
           <div className="mx-auto max-w-6xl rounded-[2rem] border border-[#D94A3C]/20 bg-[#FFE99A] p-6 text-[#D94A3C] shadow-lg md:p-10">
-            <TituloSecao
-              etiqueta="Benefícios do clube"
-              titulo="O que você encontra no Clube."
-            />
+            <div className="mx-auto mb-8 max-w-3xl text-center">
+              <p className="inline-flex rounded-full bg-[#FFF1B8] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#D94A3C]">
+                Benefícios do clube
+              </p>
+              <h2 className="mt-4 text-3xl font-black leading-tight text-[#D94A3C] md:text-4xl">
+                O que você encontra no Clube.
+              </h2>
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {beneficiosGerais.map((beneficio, index) => (
@@ -811,13 +797,13 @@ export default function ClubeDeMembrosClient() {
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="#planos"
-                className="rounded-full bg-[#FCEBB6] px-7 py-4 text-sm font-black uppercase tracking-wide text-[#2D2A26] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
+                className="rounded-full bg-white px-7 py-4 text-sm font-black uppercase tracking-wide text-[#2D2A26] transition hover:-translate-y-0.5 hover:bg-gray-200"
               >
                 Escolher meu plano
               </Link>
               <Link
                 href="/nossa-historia"
-                className="rounded-full border border-white/20 bg-white/10 px-7 py-4 text-sm font-black uppercase tracking-wide text-white transition hover:bg-white/20"
+                className="rounded-full border border-white/40 bg-transparent px-7 py-4 text-sm font-black uppercase tracking-wide text-white transition hover:bg-white/10"
               >
                 Conhecer nossa história
               </Link>
