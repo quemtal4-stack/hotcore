@@ -1,5 +1,20 @@
 ﻿@import "tailwindcss";
 
+:root {
+  /* Paleta suave extraída da logo do ecossistema */
+  --eco-vermelho: #D94A3C;
+  --eco-laranja: #E8832F;
+  --eco-amarelo: #F2B705;
+  --eco-amarelo-claro: #FCEBB6;
+  --eco-verde: #5EAA68;
+  --eco-azul: #4A8FC9;
+  --eco-roxo: #8E6BC9;
+  --eco-fundo: #FDF5E6;
+  --eco-fundo-alt: #F7ECD8;
+  --eco-texto: #2D2A26;
+  --eco-texto-claro: #FFF9F0;
+}
+
 html,
 body {
   margin: 0;
@@ -8,12 +23,12 @@ body {
 }
 
 html {
-  background: #fff8e7;
+  background: var(--eco-fundo);
 }
 
 body {
-  background: #fff8e7;
-  color: #000000;
+  background: var(--eco-fundo);
+  color: var(--eco-texto);
 }
 
 * {
