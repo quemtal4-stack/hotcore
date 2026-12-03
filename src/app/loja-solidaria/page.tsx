@@ -945,103 +945,128 @@ function FormularioProjetoEspecial() {
 }
 
 function CardCartoonLojaSolidaria() {
+  const categorias = [
+    {
+      emoji: "🎟️",
+      titulo: "Ingressos",
+      detalhe: "Peças colecionáveis",
+      href: "#ingressos-historicos",
+      cor: "from-[#FFF0E8] to-white",
+      detalheCor: "text-red-700",
+    },
+    {
+      emoji: "📚",
+      titulo: "Livros",
+      detalhe: "Histórias para descobrir",
+      href: "#livros",
+      cor: "from-[#FFF7D9] to-white",
+      detalheCor: "text-amber-800",
+    },
+    {
+      emoji: "👕",
+      titulo: "Camisas",
+      detalhe: "Modelos especiais",
+      href: "#camisas",
+      cor: "from-[#EAF5EC] to-white",
+      detalheCor: "text-green-800",
+    },
+    {
+      emoji: "🥫",
+      titulo: "Kits",
+      detalhe: "Apoio que chega a quem precisa",
+      href: "#kits",
+      cor: "from-[#FFF0E5] to-white",
+      detalheCor: "text-orange-800",
+    },
+  ];
+
   return (
-    <section className="mx-auto max-w-6xl px-4 pt-10">
-      <div className="relative overflow-hidden rounded-[2.5rem] border-4 border-red-600 bg-gradient-to-br from-yellow-100 via-white to-red-50 p-6 shadow-2xl md:p-10">
-        <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-yellow-300/50 blur-2xl" />
-        <div className="absolute -bottom-16 -left-16 h-40 w-40 rounded-full bg-red-300/40 blur-2xl" />
+    <section className="relative isolate overflow-hidden px-4 pb-12 pt-8 sm:px-6 md:pb-16 md:pt-12">
+      <div className="pointer-events-none absolute -left-24 top-0 -z-10 h-72 w-72 rounded-full bg-red-200/40 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 top-12 -z-10 h-80 w-80 rounded-full bg-yellow-200/50 blur-3xl" />
 
-        <div className="relative grid gap-8 md:grid-cols-[0.9fr_1.1fr] md:items-center">
-          <div className="mx-auto w-full max-w-xs sm:max-w-md">
-            <div className="relative mx-auto rounded-[2rem] border-4 border-gray-950 bg-white p-5 shadow-xl">
-              <div className="absolute left-1/2 top-[-1.25rem] -translate-x-1/2 rounded-2xl bg-red-600 px-4 py-2 text-sm font-black text-white shadow-lg">
-                Loja Solidária
-              </div>
-
-              <div className="mx-auto rounded-[1.5rem] bg-[#fff7e8] p-5">
-                <div className="mx-auto grid max-w-xs grid-cols-2 justify-center gap-4 sm:max-w-none">
-                  <div className="rounded-3xl border-4 border-red-500 bg-white p-5 text-center shadow-md">
-                    <p className="text-5xl">🎟️</p>
-                    <p className="mt-2 text-sm font-black text-red-700">Ingressos</p>
-                  </div>
-                  <div className="rounded-3xl border-4 border-yellow-400 bg-white p-5 text-center shadow-md">
-                    <p className="text-5xl">📚</p>
-                    <p className="mt-2 text-sm font-black text-yellow-800">Livros</p>
-                  </div>
-                  <div className="rounded-3xl border-4 border-green-500 bg-white p-5 text-center shadow-md">
-                    <p className="text-5xl">👕</p>
-                    <p className="mt-2 text-sm font-black text-green-800">Camisas</p>
-                  </div>
-                  <div className="rounded-3xl border-4 border-orange-400 bg-white p-5 text-center shadow-md">
-                    <p className="text-5xl">🥫</p>
-                    <p className="mt-2 text-sm font-black text-orange-800">Kits</p>
-                  </div>
-                </div>
-
-                <div className="mt-5 rounded-3xl bg-gray-950 p-4 text-center text-white shadow-lg">
-                  <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
-                    Cada compra ajuda uma causa
-                  </p>
-                  <p className="mt-1 text-2xl font-black">Comprar também é doar</p>
-                </div>
-              </div>
-
-              <div className="absolute -bottom-5 right-6 rounded-full border-4 border-gray-950 bg-yellow-400 px-5 py-3 text-sm font-black text-gray-950 shadow-lg">
-                ❤️ Solidariedade
-              </div>
-            </div>
-          </div>
-
-          <div className="text-center md:text-left">
-            <span className="inline-flex rounded-full bg-green-100 px-5 py-2 text-sm font-black uppercase tracking-wide text-green-800">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid gap-8 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#FFF9EF] via-white to-[#FFF1E9] p-6 shadow-[0_18px_55px_rgba(75,45,30,0.08)] ring-1 ring-[#E9DDC9]/70 md:p-10 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-12">
+          <div className="py-2 text-center md:px-3 lg:text-left">
+            <span className="inline-flex rounded-full bg-white/85 px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-red-800 shadow-sm ring-1 ring-red-100">
               Universo Hot Dogueres
             </span>
 
-            <h2 className="mt-5 text-4xl font-black leading-tight text-red-800 md:text-6xl">
-              Loja Solidária
-            </h2>
+            <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-tight text-gray-950 sm:text-5xl md:text-6xl">
+              Loja Solidária <span className="text-red-700">Hot Dogueres</span>
+            </h1>
 
-            <p className="mt-5 text-lg font-semibold leading-relaxed text-gray-900 md:text-xl">
-              Ingressos colecionáveis, livros em pré-venda, camisas especiais e
-              kits solidários reunidos em um só lugar, com variedade de produtos
-              e impacto social.
+            <p className="mx-auto mt-5 max-w-2xl text-base font-medium leading-relaxed text-gray-700 md:text-lg lg:mx-0">
+              Encontre livros, ingressos colecionáveis, camisas e kits
+              solidários. Cada produto faz parte do universo Hot Dogueres ou
+              apoia nossas ações.
             </p>
 
-            <div className="mt-7 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-red-100">
-                <p className="text-3xl font-black text-red-700">🎟️</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-800">
-                  Colecionáveis
-                </p>
-              </div>
-              <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-yellow-200">
-                <p className="text-3xl font-black text-yellow-700">📦</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-800">
-                  Pré-venda
-                </p>
-              </div>
-              <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-green-100">
-                <p className="text-3xl font-black text-green-700">🤝</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-800">
-                  Impacto social
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <a
                 href="#ingressos-historicos"
-                className="rounded-full bg-red-700 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-800"
+                className="inline-flex items-center justify-center rounded-full bg-red-700 px-6 py-3.5 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-red-200"
               >
-                Ver produtos
+                Explorar produtos
               </a>
               <a
                 href="#kits"
-                className="rounded-full bg-green-700 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-green-800"
+                className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3.5 text-sm font-black text-gray-900 shadow-sm ring-1 ring-[#E9DDC9] transition hover:-translate-y-0.5 hover:bg-[#FFF8EC] focus:outline-none focus:ring-4 focus:ring-yellow-200"
               >
-                Kits solidários
+                Conhecer os kits solidários
               </a>
             </div>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-2.5 lg:justify-start">
+              {[
+                ["🎟️", "Colecionáveis"],
+                ["📦", "Pré-venda"],
+                ["🤝", "Impacto social"],
+              ].map(([emoji, texto]) => (
+                <span
+                  key={texto}
+                  className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-2 text-xs font-bold text-gray-700 shadow-sm ring-1 ring-black/5"
+                >
+                  <span aria-hidden="true">{emoji}</span>
+                  {texto}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-xl">
+            <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-yellow-200/45 via-transparent to-red-200/40 blur-2xl" />
+            <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
+              {categorias.map((categoria) => (
+                <a
+                  key={categoria.titulo}
+                  href={categoria.href}
+                  className={`group flex min-h-36 flex-col justify-between rounded-3xl bg-gradient-to-br ${categoria.cor} p-4 shadow-[0_10px_28px_rgba(45,42,38,0.07)] ring-1 ring-white/90 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:min-h-44 sm:p-5`}
+                >
+                  <span
+                    className="text-4xl transition duration-300 group-hover:scale-110 sm:text-5xl"
+                    aria-hidden="true"
+                  >
+                    {categoria.emoji}
+                  </span>
+                  <span>
+                    <span className="block text-base font-black text-gray-950 sm:text-lg">
+                      {categoria.titulo}
+                    </span>
+                    <span
+                      className={`mt-1 block text-xs font-semibold leading-relaxed ${categoria.detalheCor}`}
+                    >
+                      {categoria.detalhe}
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </div>
+
+            <p className="mt-4 text-center text-xs font-semibold text-gray-500">
+              Cada compra ajuda a manter viva essa rede de histórias e
+              solidariedade.
+            </p>
           </div>
         </div>
       </div>
