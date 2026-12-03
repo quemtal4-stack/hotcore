@@ -262,17 +262,20 @@ function formatarData(data: Date) {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
 function criarData(ano: number, mes: number, dia: number, fimDoDia = false) {
   return new Date(
-    ano,
-    mes - 1,
-    dia,
-    fimDoDia ? 23 : 0,
-    fimDoDia ? 59 : 0,
-    fimDoDia ? 59 : 0,
+    Date.UTC(
+      ano,
+      mes - 1,
+      dia,
+      fimDoDia ? 23 : 0,
+      fimDoDia ? 59 : 0,
+      fimDoDia ? 59 : 0,
+    ),
   );
 }
 
@@ -399,13 +402,13 @@ function CardKitComQuantidade({
 
   return (
     <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-72 overflow-hidden rounded-2xl bg-[#fff7e8]">
+      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[400px]">
         <Image
           src={kit.imagem}
           alt={kit.titulo}
           fill
-          sizes="(max-width: 768px) 100vw, 320px"
-          className="object-contain p-3"
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-2"
           unoptimized
         />
       </div>
@@ -536,13 +539,13 @@ function CardCamisa({
 
   return (
     <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-72 overflow-hidden rounded-2xl bg-[#fff7e8]">
+      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[420px]">
         <Image
           src={produto.imagem}
           alt={produto.titulo}
           fill
-          sizes="(max-width: 768px) 100vw, 320px"
-          className="object-contain p-3"
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-2"
           unoptimized
         />
 
@@ -693,7 +696,7 @@ function GradeCamisas({
   destaque?: "red" | "yellow" | "green";
 }) {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
       {produtos.map((produto) => (
         <CardCamisa
           key={produto.imagem}
@@ -726,13 +729,13 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
 
   return (
     <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg">
-      <div className="relative h-72 overflow-hidden rounded-2xl bg-[#fff7e8]">
+      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[380px]">
         <Image
           src={livro.imagem}
           alt={livro.titulo}
           fill
-          sizes="(max-width: 768px) 100vw, 320px"
-          className="object-contain p-3"
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-2"
           unoptimized
         />
       </div>
@@ -878,7 +881,7 @@ function SecaoLivros({
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
         {livros.map((livro) => (
           <CardLivro key={livro.imagem} livro={livro} hoje={hoje} />
         ))}
@@ -909,14 +912,14 @@ function FormularioProjetoEspecial() {
   return (
     <form
       onSubmit={enviar}
-      className="mx-auto mt-8 max-w-xl space-y-3 rounded-2xl bg-white/15 p-5 text-left"
+      className="mx-auto mt-8 max-w-2xl space-y-4 rounded-2xl border border-red-100 bg-[#fff7e8] p-5 text-left shadow-sm sm:p-7"
     >
       <input
         value={nome}
         onChange={(event) => setNome(event.target.value)}
         placeholder="Seu nome"
         required
-        className="w-full rounded-full px-5 py-3 text-sm font-bold text-gray-900 outline-none"
+        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
       />
 
       <input
@@ -924,7 +927,7 @@ function FormularioProjetoEspecial() {
         onChange={(event) => setContato(event.target.value)}
         placeholder="E-mail ou telefone"
         required
-        className="w-full rounded-full px-5 py-3 text-sm font-bold text-gray-900 outline-none"
+        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
       />
 
       <textarea
@@ -933,12 +936,12 @@ function FormularioProjetoEspecial() {
         placeholder="Conte um pouco sobre o projeto ou instituição"
         required
         rows={4}
-        className="w-full rounded-2xl px-5 py-3 text-sm font-bold text-gray-900 outline-none"
+        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
       />
 
       <button
         type="submit"
-        className="w-full rounded-full bg-yellow-400 px-6 py-3 text-sm font-black text-gray-950 shadow-md transition hover:bg-yellow-500"
+        className="w-full rounded-full bg-[#B91C1C] px-6 py-4 text-base font-black text-white shadow-md transition hover:bg-red-800"
       >
         Enviar interesse
       </button>
@@ -1069,7 +1072,7 @@ function CardCartoonLojaSolidaria() {
 }
 
 export default function LojaSolidariaPage() {
-  const [hoje, setHoje] = useState(new Date());
+  const [hoje, setHoje] = useState(new Date(0));
 
   const [quantidadesAlimentos, setQuantidadesAlimentos] = useState<
     Record<string, number>
@@ -1368,7 +1371,7 @@ export default function LojaSolidariaPage() {
                 solidárias Hot Dogueres.
               </p>
 
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
                 {KITS_ALIMENTOS.map((kit) => (
                   <CardKitComQuantidade
                     key={kit.id}
@@ -1391,7 +1394,7 @@ export default function LojaSolidariaPage() {
                 arrecadação de ração.
               </p>
 
-              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
                 {KITS_RACAO.map((kit) => (
                   <CardKitComQuantidade
                     key={kit.id}
@@ -1404,41 +1407,53 @@ export default function LojaSolidariaPage() {
               </div>
             </div>
 
-            <div className="mt-10 rounded-3xl bg-red-700 p-8 text-center text-white shadow-xl">
-              <h3 className="text-2xl font-black md:text-4xl">
-                Kits de Corrida e Projetos Especiais
-              </h3>
+            <div className="mt-10 rounded-3xl border-2 border-red-700 bg-white p-6 shadow-xl md:p-10">
+              <div className="mx-auto max-w-4xl text-center">
+                <span className="inline-flex rounded-full bg-red-100 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-800">
+                  Projetos com impacto
+                </span>
 
-              <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed">
-                Nos projetos de corrida e ações especiais, o valor arrecadado
-                será dividido da seguinte forma:
-              </p>
+                <h3 className="mt-4 text-3xl font-black text-gray-950 md:text-4xl">
+                  Kits de Corrida e Projetos Especiais
+                </h3>
 
-              <div className="mt-8 grid gap-4 md:grid-cols-3">
-                <div className="rounded-2xl bg-white/15 p-5">
-                  <p className="text-3xl font-black">50%</p>
-                  <p className="mt-2 font-bold">Para a instituição ajudada</p>
+                <p className="mx-auto mt-4 text-lg font-semibold leading-relaxed text-gray-800">
+                  Nos projetos de corrida e ações especiais, o valor arrecadado
+                  será dividido com transparência:
+                </p>
+              </div>
+
+              <div className="mt-8 grid gap-5 md:grid-cols-3">
+                <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
+                  <p className="text-5xl font-black text-[#B91C1C]">50%</p>
+                  <p className="mt-3 text-lg font-black text-gray-950">
+                    Para a instituição ajudada
+                  </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/15 p-5">
-                  <p className="text-3xl font-black">10%</p>
-                  <p className="mt-2 font-bold">Para ajuda humanitária</p>
+                <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
+                  <p className="text-5xl font-black text-[#B91C1C]">10%</p>
+                  <p className="mt-3 text-lg font-black text-gray-950">
+                    Para ajuda humanitária
+                  </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/15 p-5">
-                  <p className="text-3xl font-black">40%</p>
-                  <p className="mt-2 font-bold">Para confecção dos kits</p>
+                <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
+                  <p className="text-5xl font-black text-[#B91C1C]">40%</p>
+                  <p className="mt-3 text-lg font-black text-gray-950">
+                    Para confecção dos kits
+                  </p>
                 </div>
               </div>
 
-              <p className="mx-auto mt-6 max-w-3xl font-semibold leading-relaxed">
-                Além disso, quem quiser também poderá doar brinquedos, livros e
-                outros itens de apoio às campanhas.
+              <p className="mx-auto mt-7 max-w-3xl text-center text-base font-semibold leading-relaxed text-gray-900">
+                Você também pode doar brinquedos, livros e outros itens de apoio
+                para as campanhas.
               </p>
 
-              <p className="mx-auto mt-6 max-w-xl text-sm font-bold text-yellow-200">
-                Sem preço fixo porque o valor depende do projeto. Conte pra
-                gente o que você quer apoiar:
+              <p className="mx-auto mt-5 max-w-2xl rounded-2xl bg-red-50 p-4 text-center text-base font-black leading-relaxed text-[#991B1B]">
+                Não há preço fixo: o valor depende de cada projeto. Conte pra
+                gente o que você quer apoiar.
               </p>
 
               <FormularioProjetoEspecial />
