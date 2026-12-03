@@ -14,19 +14,15 @@ const CHECKOUT_LIVROS_URL = "/checkout/livros";
 const PRECO_LIVRO_BOX_NAO_MEMBRO = 149.9;
 const PRECO_LIVRO_BOX_PROMOCIONAL = 139.9;
 const PRECO_LIVRO_BOX_MEMBRO = 130.9;
-
 const PRECO_LIVRO_COMUM_NAO_MEMBRO = 99.9;
 const PRECO_LIVRO_COMUM_MEMBRO = 80.9;
 
 const PRECO_CAMISA_EVENTO_NAO_MEMBRO = 69.9;
 const PRECO_CAMISA_EVENTO_MEMBRO = 60.9;
-
 const PRECO_KIT_ESPORTIVO_NAO_MEMBRO = 119.9;
 const PRECO_KIT_ESPORTIVO_MEMBRO = 99.9;
-
 const PRECO_CAMISA_JORNADA_NAO_MEMBRO = 99.9;
 const PRECO_CAMISA_JORNADA_MEMBRO = 89.9;
-
 const PRECO_CAMISA_GAMER_NAO_MEMBRO = 99.9;
 const PRECO_CAMISA_GAMER_MEMBRO = 89.9;
 
@@ -177,9 +173,7 @@ const CAMISAS_EVENTOS_OFICIAIS: ProdutoImagem[] = Array.from(
   { length: 3 },
   (_, index) => ({
     titulo: `Camisa Evento Oficial ${String(index + 1).padStart(2, "0")}`,
-    imagem: `/loja-solidaria/camisas/eventos-oficiais-${String(
-      index + 1,
-    ).padStart(2, "0")}.png`,
+    imagem: `/loja-solidaria/camisas/eventos-oficiais-${String(index + 1).padStart(2, "0")}.png`,
     valorNaoMembro: PRECO_CAMISA_EVENTO_NAO_MEMBRO,
     valorMembro: PRECO_CAMISA_EVENTO_MEMBRO,
   }),
@@ -189,10 +183,7 @@ const CAMISAS_ESPORTIVAS: ProdutoImagem[] = Array.from(
   { length: 2 },
   (_, index) => ({
     titulo: `Camisa Evento Esportivo ${String(index + 1).padStart(2, "0")}`,
-    imagem: `/loja-solidaria/camisas/esportiva-${String(index + 1).padStart(
-      2,
-      "0",
-    )}.png`,
+    imagem: `/loja-solidaria/camisas/esportiva-${String(index + 1).padStart(2, "0")}.png`,
     valorNaoMembro: PRECO_KIT_ESPORTIVO_NAO_MEMBRO,
     valorMembro: PRECO_KIT_ESPORTIVO_MEMBRO,
   }),
@@ -200,10 +191,7 @@ const CAMISAS_ESPORTIVAS: ProdutoImagem[] = Array.from(
 
 const CAMISAS_GAMER: ProdutoImagem[] = Array.from({ length: 8 }, (_, index) => ({
   titulo: `Camisa Gamer ${String(index + 1).padStart(2, "0")}`,
-  imagem: `/loja-solidaria/camisas/gamer-${String(index + 1).padStart(
-    2,
-    "0",
-  )}.png`,
+  imagem: `/loja-solidaria/camisas/gamer-${String(index + 1).padStart(2, "0")}.png`,
   valorNaoMembro: PRECO_CAMISA_GAMER_NAO_MEMBRO,
   valorMembro: PRECO_CAMISA_GAMER_MEMBRO,
 }));
@@ -211,12 +199,8 @@ const CAMISAS_GAMER: ProdutoImagem[] = Array.from({ length: 8 }, (_, index) => (
 const CAMISAS_INFANTIS_JORNADA: ProdutoImagem[] = Array.from(
   { length: 8 },
   (_, index) => ({
-    titulo: `Camisa Infantil A Jornada Hot Dogueres ${String(
-      index + 1,
-    ).padStart(2, "0")}`,
-    imagem: `/loja-solidaria/camisas/jornada-infantil-${String(
-      index + 1,
-    ).padStart(2, "0")}.png`,
+    titulo: `Camisa Infantil A Jornada Hot Dogueres ${String(index + 1).padStart(2, "0")}`,
+    imagem: `/loja-solidaria/camisas/jornada-infantil-${String(index + 1).padStart(2, "0")}.png`,
     valorNaoMembro: PRECO_CAMISA_JORNADA_NAO_MEMBRO,
     valorMembro: PRECO_CAMISA_JORNADA_MEMBRO,
   }),
@@ -258,12 +242,12 @@ function formatarMoeda(valor: number) {
 }
 
 function formatarData(data: Date) {
-  return data.toLocaleDateString("pt-BR", {
+  return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  });
+  }).format(data);
 }
 
 function criarData(ano: number, mes: number, dia: number, fimDoDia = false) {
@@ -277,6 +261,25 @@ function criarData(ano: number, mes: number, dia: number, fimDoDia = false) {
       fimDoDia ? 59 : 0,
     ),
   );
+}
+
+function dataCalendarioUTC(data: Date) {
+  return data.toISOString().slice(0, 10);
+}
+
+function dataAtualEmSergipe(data: Date) {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "America/Fortaleza",
+  }).formatToParts(data);
+
+  const ano = partes.find((parte) => parte.type === "year")?.value;
+  const mes = partes.find((parte) => parte.type === "month")?.value;
+  const dia = partes.find((parte) => parte.type === "day")?.value;
+
+  return `${ano}-${mes}-${dia}`;
 }
 
 function gerarLivrosPreVenda({
@@ -301,10 +304,7 @@ function gerarLivrosPreVenda({
       id: `${pasta}-${String(numero).padStart(2, "0")}`,
       numero,
       titulo: `${prefixoTitulo} ${String(numero).padStart(2, "0")}`,
-      imagem: `/loja-solidaria/livros/${pasta}-${String(numero).padStart(
-        2,
-        "0",
-      )}.png`,
+      imagem: `/loja-solidaria/livros/${pasta}-${String(numero).padStart(2, "0")}.png`,
       inicio: criarData(baseAno, mesInicio, 10),
       fechamento: criarData(baseAno, mesInicio + 1, 20, true),
       entrega: criarData(baseAno, mesInicio + 2, 12),
@@ -321,20 +321,30 @@ function gerarLivrosPreVenda({
   });
 }
 
-function statusPreVenda(livro: LivroPreVenda, hoje: Date) {
-  if (hoje < livro.inicio) {
+function statusPreVenda(livro: LivroPreVenda, hoje: Date | null) {
+  if (!hoje) {
     return "futura";
   }
 
-  if (hoje > livro.fechamento) {
+  const hojeCalendario = dataAtualEmSergipe(hoje);
+
+  if (hojeCalendario < dataCalendarioUTC(livro.inicio)) {
+    return "futura";
+  }
+
+  if (hojeCalendario > dataCalendarioUTC(livro.fechamento)) {
     return "encerrada";
   }
 
   return "ativa";
 }
 
-function livroLiberadoParaCompra(livro: LivroPreVenda, hoje: Date) {
-  return hoje >= livro.inicio;
+function livroLiberadoParaCompra(livro: LivroPreVenda, hoje: Date | null) {
+  if (!hoje) {
+    return false;
+  }
+
+  return dataAtualEmSergipe(hoje) >= dataCalendarioUTC(livro.inicio);
 }
 
 function montarLinkCompraLivroLoja({
@@ -401,8 +411,8 @@ function CardKitComQuantidade({
   const cores = CORES_KIT[destaque];
 
   return (
-    <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[400px]">
+    <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
+      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[380px]">
         <Image
           src={kit.imagem}
           alt={kit.titulo}
@@ -413,7 +423,7 @@ function CardKitComQuantidade({
         />
       </div>
 
-      <h3 className="mt-4 text-center text-lg font-black text-red-700">
+      <h3 className="mt-4 text-center text-xl font-black text-red-700">
         {kit.titulo}
       </h3>
 
@@ -422,24 +432,17 @@ function CardKitComQuantidade({
       </p>
 
       <div className="mt-4 rounded-2xl bg-[#fff7e8] p-4 text-center">
-        <p className="text-[10px] font-black uppercase text-gray-500">
-          Valor do kit
-        </p>
-
-        <p className={`mt-1 text-2xl font-black ${cores.valor}`}>
-          {kit.valor}
-        </p>
-
-        <p className="mt-1 text-xs font-bold text-gray-600">
-          {kit.quantidade}
-        </p>
+        <p className="text-xs font-black uppercase text-gray-600">Valor do kit</p>
+        <p className={`mt-1 text-2xl font-black ${cores.valor}`}>{kit.valor}</p>
+        <p className="mt-1 text-sm font-bold text-gray-700">{kit.quantidade}</p>
       </div>
 
       <div className="mt-4 flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => onAlterarQuantidade(kit.id, -1)}
-          className={`flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-xl font-black shadow-md transition ${cores.botaoMenos}`}
+          aria-label={`Diminuir quantidade de ${kit.titulo}`}
+          className={`flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-xl font-black shadow-md transition ${cores.botaoMenos}`}
         >
           -
         </button>
@@ -451,22 +454,19 @@ function CardKitComQuantidade({
         <button
           type="button"
           onClick={() => onAlterarQuantidade(kit.id, 1)}
-          className={`flex h-10 w-10 items-center justify-center rounded-full text-xl font-black text-white shadow-md transition ${cores.botaoMais}`}
+          aria-label={`Aumentar quantidade de ${kit.titulo}`}
+          className={`flex h-11 w-11 items-center justify-center rounded-full text-xl font-black text-white shadow-md transition ${cores.botaoMais}`}
         >
           +
         </button>
       </div>
 
       <div className="mt-4 rounded-2xl bg-gray-50 p-4 text-center">
-        <p className="text-[10px] font-black uppercase text-gray-500">
-          Total selecionado
-        </p>
-
+        <p className="text-xs font-black uppercase text-gray-600">Total selecionado</p>
         <p className="mt-1 text-lg font-black text-gray-950">
           {formatarMoeda(totalValor)}
         </p>
-
-        <p className="mt-1 text-xs font-bold text-green-700">{totalKg} kg</p>
+        <p className="mt-1 text-sm font-bold text-green-700">{totalKg} kg</p>
       </div>
 
       <Link
@@ -482,7 +482,7 @@ function CardKitComQuantidade({
       >
         Comprar agora
       </Link>
-    </div>
+    </article>
   );
 }
 
@@ -518,15 +518,12 @@ function CardCamisa({
       return;
     }
 
-    const cepSergipe = cepLimpo.startsWith("49");
-
-    if (cepSergipe) {
+    if (cepLimpo.startsWith("49")) {
       setFreteCalculado({
         titulo: "Entrega local / Sergipe",
         valor: "R$ 12,00",
         prazo: "até 5 dias úteis após a produção",
       });
-
       return;
     }
 
@@ -538,8 +535,8 @@ function CardCamisa({
   }
 
   return (
-    <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[420px]">
+    <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
+      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[400px]">
         <Image
           src={produto.imagem}
           alt={produto.titulo}
@@ -548,14 +545,13 @@ function CardCamisa({
           className="object-contain p-2"
           unoptimized
         />
-
-        <div className="absolute left-3 top-3 rounded-full bg-yellow-400 px-3 py-1 text-xs font-black text-gray-950 shadow">
+        <div className="absolute left-3 top-3 rounded-full bg-yellow-400 px-4 py-2 text-xs font-black text-gray-950 shadow">
           Pré-venda
         </div>
       </div>
 
       <div className="flex flex-1 flex-col">
-        <h3 className="mt-4 text-center text-lg font-black text-red-700">
+        <h3 className="mt-4 text-center text-xl font-black text-red-700">
           {produto.titulo}
         </h3>
 
@@ -565,39 +561,35 @@ function CardCamisa({
           </p>
         )}
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="flex min-h-[96px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-white px-2 py-4 text-center shadow-sm ring-1 ring-red-100">
-            <p className="w-full text-center text-[10px] font-black uppercase tracking-wide text-red-600">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl bg-white px-3 py-4 text-center shadow-sm ring-1 ring-red-100">
+            <p className="text-xs font-black uppercase tracking-wide text-red-700">
               Não membro
             </p>
-
-            <p className="mt-2 w-full whitespace-nowrap text-center text-xl font-black leading-none tracking-tight text-gray-950">
+            <p className="mt-2 text-xl font-black text-gray-950">
               {formatarMoeda(produto.valorNaoMembro)}
             </p>
           </div>
 
-          <div className="flex min-h-[96px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-green-50 px-2 py-4 text-center shadow-sm ring-1 ring-green-100">
-            <p className="w-full text-center text-[10px] font-black uppercase tracking-wide text-green-700">
+          <div className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl bg-green-50 px-3 py-4 text-center shadow-sm ring-1 ring-green-100">
+            <p className="text-xs font-black uppercase tracking-wide text-green-800">
               Membro
             </p>
-
-            <p className="mt-2 w-full whitespace-nowrap text-center text-xl font-black leading-none tracking-tight text-green-700">
+            <p className="mt-2 text-xl font-black text-green-800">
               {formatarMoeda(produto.valorMembro)}
             </p>
           </div>
         </div>
 
         <div className="mt-5">
-          <p className="mb-3 text-sm font-black text-gray-800">
-            Escolha o tamanho:
-          </p>
-
+          <p className="mb-3 text-sm font-black text-gray-800">Escolha o tamanho:</p>
           <div className="flex flex-wrap gap-2">
             {TAMANHOS_CAMISA.map((tamanho) => (
               <button
                 key={tamanho}
                 type="button"
                 onClick={() => setTamanhoSelecionado(tamanho)}
+                aria-pressed={tamanhoSelecionado === tamanho}
                 className={`rounded-full px-4 py-2 text-sm font-black transition ${
                   tamanhoSelecionado === tamanho
                     ? "bg-red-600 text-white"
@@ -612,15 +604,15 @@ function CardCamisa({
 
         <div className="mt-5 rounded-2xl bg-[#fff7e8] p-4">
           <p className="text-sm font-black text-gray-800">Calcular frete:</p>
-
           <div className="mt-3 flex gap-2">
             <input
               value={cep}
               onChange={(event) => setCep(event.target.value)}
+              inputMode="numeric"
               placeholder="Digite seu CEP"
-              className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2 text-sm font-bold outline-none focus:border-red-500"
+              aria-label={`CEP para calcular o frete de ${produto.titulo}`}
+              className="min-w-0 flex-1 rounded-full border border-gray-300 px-4 py-2 text-sm font-bold text-gray-950 outline-none focus:border-red-500"
             />
-
             <button
               type="button"
               onClick={calcularFrete}
@@ -639,7 +631,7 @@ function CardCamisa({
           )}
         </div>
 
-        <div className="mt-5 rounded-2xl bg-green-100 p-4 text-sm font-bold text-green-800">
+        <div className="mt-5 rounded-2xl bg-green-100 p-4 text-sm font-bold text-green-900">
           Após o pagamento, você receberá a confirmação do pedido e a previsão
           de entrega da camisa.
         </div>
@@ -658,7 +650,6 @@ function CardCamisa({
             >
               Comprar como não membro
             </Link>
-
             <Link
               href={montarLinkCompraCamisaLoja({
                 produto,
@@ -667,7 +658,7 @@ function CardCamisa({
                 valor: produto.valorMembro,
                 tipoPreco: "membro",
               })}
-              className="rounded-full bg-green-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-green-700"
+              className="rounded-full bg-green-700 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-green-800"
             >
               Comprar como membro
             </Link>
@@ -676,13 +667,13 @@ function CardCamisa({
           <button
             type="button"
             disabled
-            className="mt-5 cursor-not-allowed rounded-full bg-gray-300 px-5 py-3 text-center text-sm font-black text-gray-600"
+            className="mt-5 cursor-not-allowed rounded-full bg-gray-300 px-5 py-3 text-center text-sm font-black text-gray-700"
           >
             Escolha um tamanho
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -696,7 +687,7 @@ function GradeCamisas({
   destaque?: "red" | "yellow" | "green";
 }) {
   return (
-    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+    <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
       {produtos.map((produto) => (
         <CardCamisa
           key={produto.imagem}
@@ -709,7 +700,7 @@ function GradeCamisas({
   );
 }
 
-function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
+function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date | null }) {
   const status = statusPreVenda(livro, hoje);
   const compraLiberada = livroLiberadoParaCompra(livro, hoje);
 
@@ -722,19 +713,19 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
 
   const statusClasse =
     status === "ativa"
-      ? "bg-green-100 text-green-800"
+      ? "bg-green-100 text-green-900"
       : status === "futura"
-        ? "bg-yellow-100 text-yellow-800"
-        : "bg-gray-200 text-gray-700";
+        ? "bg-yellow-100 text-yellow-900"
+        : "bg-gray-200 text-gray-800";
 
   return (
-    <div className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg">
-      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[380px]">
+    <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
+      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[420px]">
         <Image
           src={livro.imagem}
           alt={livro.titulo}
           fill
-          sizes="(max-width: 768px) 100vw, 420px"
+          sizes="(max-width: 768px) 100vw, 440px"
           className="object-contain p-2"
           unoptimized
         />
@@ -746,62 +737,57 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
         {statusTexto}
       </div>
 
-      <h3 className="mt-3 text-center text-lg font-black text-red-700">
+      <h3 className="mt-3 text-center text-xl font-black text-red-800">
         {livro.titulo}
       </h3>
 
-      <div className="mt-4 space-y-2 rounded-2xl bg-[#fff7e8] p-4 text-sm font-semibold text-gray-800">
+      <div className="mt-4 space-y-2 rounded-2xl bg-[#fff7e8] p-4 text-sm font-semibold text-gray-900">
         <p>
-          <span className="font-black text-red-700">Abre:</span>{" "}
+          <span className="font-black text-red-800">Abre:</span>{" "}
           {formatarData(livro.inicio)}
         </p>
-
         <p>
-          <span className="font-black text-red-700">Fecha:</span>{" "}
+          <span className="font-black text-red-800">Fecha:</span>{" "}
           {formatarData(livro.fechamento)}
         </p>
-
         <p>
-          <span className="font-black text-red-700">Entrega:</span>{" "}
+          <span className="font-black text-red-800">Entrega:</span>{" "}
           {formatarData(livro.entrega)}
         </p>
       </div>
 
-      <p className="mt-3 text-center text-xs font-semibold leading-relaxed text-gray-600">
+      <p className="mt-3 text-center text-sm font-semibold leading-relaxed text-gray-700">
         Produto em pré-venda. Livros não incluem doação de alimentos, pois o
         custo de produção é alto e o lucro é mínimo.
       </p>
 
       <div className="mt-4 grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="flex min-h-[96px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-white px-2 py-4 text-center shadow-sm ring-1 ring-red-100">
-            <p className="w-full text-center text-[10px] font-black uppercase tracking-wide text-red-600">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl bg-white px-3 py-4 text-center shadow-sm ring-1 ring-red-100">
+            <p className="text-xs font-black uppercase tracking-wide text-red-700">
               Não membro
             </p>
-
-            <p className="mt-2 w-full whitespace-nowrap text-center text-xl font-black leading-none tracking-tight text-gray-950">
+            <p className="mt-2 text-xl font-black text-gray-950">
               {formatarMoeda(livro.valorNaoMembro)}
             </p>
           </div>
 
-          <div className="flex min-h-[96px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-green-50 px-2 py-4 text-center shadow-sm ring-1 ring-green-100">
-            <p className="w-full text-center text-[10px] font-black uppercase tracking-wide text-green-700">
+          <div className="flex min-h-[96px] flex-col items-center justify-center rounded-2xl bg-green-50 px-3 py-4 text-center shadow-sm ring-1 ring-green-100">
+            <p className="text-xs font-black uppercase tracking-wide text-green-800">
               Membro
             </p>
-
-            <p className="mt-2 w-full whitespace-nowrap text-center text-xl font-black leading-none tracking-tight text-green-700">
+            <p className="mt-2 text-xl font-black text-green-800">
               {formatarMoeda(livro.valorMembro)}
             </p>
           </div>
         </div>
 
         {livro.valorPromocional !== undefined && (
-          <div className="flex min-h-[102px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-yellow-400 px-2 py-4 text-center shadow-sm">
-            <p className="w-full text-center text-[10px] font-black uppercase tracking-wide text-gray-800">
+          <div className="flex min-h-[102px] flex-col items-center justify-center rounded-2xl bg-yellow-400 px-3 py-4 text-center shadow-sm">
+            <p className="text-xs font-black uppercase tracking-wide text-gray-950">
               Valor promocional
             </p>
-
-            <p className="mt-2 w-full whitespace-nowrap text-center text-2xl font-black leading-none tracking-tight text-gray-950">
+            <p className="mt-2 text-2xl font-black text-gray-950">
               {formatarMoeda(livro.valorPromocional)}
             </p>
           </div>
@@ -821,7 +807,6 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
                 Comprar promocional
               </Link>
             )}
-
             <Link
               href={montarLinkCompraLivroLoja({
                 livro,
@@ -832,14 +817,13 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
             >
               Comprar como não membro
             </Link>
-
             <Link
               href={montarLinkCompraLivroLoja({
                 livro,
                 valor: livro.valorMembro,
                 tipoPreco: "membro",
               })}
-              className="block w-full rounded-full bg-green-600 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-green-700"
+              className="block w-full rounded-full bg-green-700 px-5 py-3 text-center text-sm font-black text-white shadow-md transition hover:bg-green-800"
             >
               Comprar como membro
             </Link>
@@ -848,13 +832,15 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date }) {
           <button
             type="button"
             disabled
-            className="block w-full cursor-not-allowed rounded-full bg-gray-300 px-5 py-3 text-center text-sm font-black text-gray-600"
+            className="block w-full cursor-not-allowed rounded-full bg-gray-300 px-5 py-3 text-center text-sm font-black text-gray-700"
           >
-            Compra bloqueada até {formatarData(livro.inicio)}
+            {hoje
+              ? `Compra bloqueada até ${formatarData(livro.inicio)}`
+              : "Verificando período da pré-venda..."}
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -867,23 +853,20 @@ function SecaoLivros({
   titulo: string;
   descricao: string;
   livros: LivroPreVenda[];
-  hoje: Date;
+  hoje: Date | null;
 }) {
   return (
-    <div className="mt-10">
+    <div className="mt-12">
       <div className="mb-8 text-center">
-        <h3 className="text-2xl font-black text-red-700 md:text-4xl">
-          {titulo}
-        </h3>
-
-        <p className="mx-auto mt-3 max-w-3xl font-medium leading-relaxed text-gray-800">
+        <h3 className="text-2xl font-black text-red-800 md:text-4xl">{titulo}</h3>
+        <p className="mx-auto mt-3 max-w-3xl text-base font-medium leading-relaxed text-gray-800 md:text-lg">
           {descricao}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
         {livros.map((livro) => (
-          <CardLivro key={livro.imagem} livro={livro} hoje={hoje} />
+          <CardLivro key={livro.id} livro={livro} hoje={hoje} />
         ))}
       </div>
     </div>
@@ -901,7 +884,6 @@ function FormularioProjetoEspecial() {
     const assunto = encodeURIComponent(
       "Interesse em Projeto Especial Hot Dogueres",
     );
-
     const corpo = encodeURIComponent(
       `Nome: ${nome}\nContato: ${contato}\n\nMensagem:\n${mensagem}`,
     );
@@ -914,34 +896,47 @@ function FormularioProjetoEspecial() {
       onSubmit={enviar}
       className="mx-auto mt-8 max-w-2xl space-y-4 rounded-2xl border border-red-100 bg-[#fff7e8] p-5 text-left shadow-sm sm:p-7"
     >
-      <input
-        value={nome}
-        onChange={(event) => setNome(event.target.value)}
-        placeholder="Seu nome"
-        required
-        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
-      />
+      <label className="block">
+        <span className="mb-2 block text-sm font-black text-gray-900">Seu nome</span>
+        <input
+          value={nome}
+          onChange={(event) => setNome(event.target.value)}
+          placeholder="Digite seu nome"
+          required
+          className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
+        />
+      </label>
 
-      <input
-        value={contato}
-        onChange={(event) => setContato(event.target.value)}
-        placeholder="E-mail ou telefone"
-        required
-        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
-      />
+      <label className="block">
+        <span className="mb-2 block text-sm font-black text-gray-900">
+          E-mail ou telefone
+        </span>
+        <input
+          value={contato}
+          onChange={(event) => setContato(event.target.value)}
+          placeholder="Como podemos falar com você?"
+          required
+          className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
+        />
+      </label>
 
-      <textarea
-        value={mensagem}
-        onChange={(event) => setMensagem(event.target.value)}
-        placeholder="Conte um pouco sobre o projeto ou instituição"
-        required
-        rows={4}
-        className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
-      />
+      <label className="block">
+        <span className="mb-2 block text-sm font-black text-gray-900">
+          Conte um pouco sobre o projeto ou instituição
+        </span>
+        <textarea
+          value={mensagem}
+          onChange={(event) => setMensagem(event.target.value)}
+          placeholder="Descreva o projeto, a instituição ou a ação que você gostaria de apoiar."
+          required
+          rows={5}
+          className="w-full rounded-xl border-2 border-gray-300 bg-white px-5 py-4 text-base font-semibold text-gray-950 outline-none placeholder:text-gray-600 focus:border-red-700"
+        />
+      </label>
 
       <button
         type="submit"
-        className="w-full rounded-full bg-[#B91C1C] px-6 py-4 text-base font-black text-white shadow-md transition hover:bg-red-800"
+        className="w-full rounded-full bg-red-700 px-6 py-4 text-base font-black text-white shadow-md transition hover:bg-red-800"
       >
         Enviar interesse
       </button>
@@ -959,7 +954,7 @@ function CardCartoonLojaSolidaria() {
         <div className="relative grid gap-8 md:grid-cols-[0.9fr_1.1fr] md:items-center">
           <div className="mx-auto w-full max-w-xs sm:max-w-md">
             <div className="relative mx-auto rounded-[2rem] border-4 border-gray-950 bg-white p-5 shadow-xl">
-              <div className="absolute left-1/2 -top-5 -translate-x-1/2 rotate-0 rounded-2xl bg-red-600 px-4 py-2 text-sm font-black text-white shadow-lg">
+              <div className="absolute left-1/2 top-[-1.25rem] -translate-x-1/2 rounded-2xl bg-red-600 px-4 py-2 text-sm font-black text-white shadow-lg">
                 Loja Solidária
               </div>
 
@@ -967,30 +962,19 @@ function CardCartoonLojaSolidaria() {
                 <div className="mx-auto grid max-w-xs grid-cols-2 justify-center gap-4 sm:max-w-none">
                   <div className="rounded-3xl border-4 border-red-500 bg-white p-5 text-center shadow-md">
                     <p className="text-5xl">🎟️</p>
-                    <p className="mt-2 text-sm font-black text-red-700">
-                      Ingressos
-                    </p>
+                    <p className="mt-2 text-sm font-black text-red-700">Ingressos</p>
                   </div>
-
                   <div className="rounded-3xl border-4 border-yellow-400 bg-white p-5 text-center shadow-md">
                     <p className="text-5xl">📚</p>
-                    <p className="mt-2 text-sm font-black text-yellow-700">
-                      Livros
-                    </p>
+                    <p className="mt-2 text-sm font-black text-yellow-800">Livros</p>
                   </div>
-
                   <div className="rounded-3xl border-4 border-green-500 bg-white p-5 text-center shadow-md">
                     <p className="text-5xl">👕</p>
-                    <p className="mt-2 text-sm font-black text-green-700">
-                      Camisas
-                    </p>
+                    <p className="mt-2 text-sm font-black text-green-800">Camisas</p>
                   </div>
-
                   <div className="rounded-3xl border-4 border-orange-400 bg-white p-5 text-center shadow-md">
                     <p className="text-5xl">🥫</p>
-                    <p className="mt-2 text-sm font-black text-orange-700">
-                      Kits
-                    </p>
+                    <p className="mt-2 text-sm font-black text-orange-800">Kits</p>
                   </div>
                 </div>
 
@@ -998,10 +982,7 @@ function CardCartoonLojaSolidaria() {
                   <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
                     Cada compra ajuda uma causa
                   </p>
-
-                  <p className="mt-1 text-2xl font-black">
-                    Comprar também é doar
-                  </p>
+                  <p className="mt-1 text-2xl font-black">Comprar também é doar</p>
                 </div>
               </div>
 
@@ -1012,38 +993,36 @@ function CardCartoonLojaSolidaria() {
           </div>
 
           <div className="text-center md:text-left">
-            <span className="inline-flex rounded-full bg-green-100 px-5 py-2 text-sm font-black uppercase tracking-wide text-green-700">
+            <span className="inline-flex rounded-full bg-green-100 px-5 py-2 text-sm font-black uppercase tracking-wide text-green-800">
               Universo Hot Dogueres
             </span>
 
-            <h2 className="mt-5 text-4xl font-black leading-tight text-red-700 md:text-6xl">
+            <h2 className="mt-5 text-4xl font-black leading-tight text-red-800 md:text-6xl">
               Loja Solidária
             </h2>
 
-            <p className="mt-5 text-lg font-semibold leading-relaxed text-gray-800 md:text-xl">
+            <p className="mt-5 text-lg font-semibold leading-relaxed text-gray-900 md:text-xl">
               Ingressos colecionáveis, livros em pré-venda, camisas especiais e
-              kits solidários reunidos em uma experiência divertida, colorida e
-              com impacto social.
+              kits solidários reunidos em um só lugar, com variedade de produtos
+              e impacto social.
             </p>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-3">
               <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-red-100">
-                <p className="text-3xl font-black text-red-600">🎟️</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-600">
+                <p className="text-3xl font-black text-red-700">🎟️</p>
+                <p className="mt-1 text-xs font-black uppercase text-gray-800">
                   Colecionáveis
                 </p>
               </div>
-
-              <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-yellow-100">
-                <p className="text-3xl font-black text-yellow-600">📦</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-600">
+              <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-yellow-200">
+                <p className="text-3xl font-black text-yellow-700">📦</p>
+                <p className="mt-1 text-xs font-black uppercase text-gray-800">
                   Pré-venda
                 </p>
               </div>
-
               <div className="rounded-3xl bg-white p-4 text-center shadow-md ring-1 ring-green-100">
-                <p className="text-3xl font-black text-green-600">🤝</p>
-                <p className="mt-1 text-xs font-black uppercase text-gray-600">
+                <p className="text-3xl font-black text-green-700">🤝</p>
+                <p className="mt-1 text-xs font-black uppercase text-gray-800">
                   Impacto social
                 </p>
               </div>
@@ -1052,14 +1031,13 @@ function CardCartoonLojaSolidaria() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#ingressos-historicos"
-                className="rounded-full bg-red-600 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-700"
+                className="rounded-full bg-red-700 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-red-800"
               >
                 Ver produtos
               </a>
-
               <a
                 href="#kits"
-                className="rounded-full bg-green-600 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-green-700"
+                className="rounded-full bg-green-700 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-1 hover:bg-green-800"
               >
                 Kits solidários
               </a>
@@ -1072,12 +1050,10 @@ function CardCartoonLojaSolidaria() {
 }
 
 export default function LojaSolidariaPage() {
-  const [hoje, setHoje] = useState(new Date(0));
-
+  const [hoje, setHoje] = useState<Date | null>(null);
   const [quantidadesAlimentos, setQuantidadesAlimentos] = useState<
     Record<string, number>
   >({});
-
   const [quantidadesRacao, setQuantidadesRacao] = useState<
     Record<string, number>
   >({});
@@ -1136,7 +1112,7 @@ export default function LojaSolidariaPage() {
       <main className="min-h-screen bg-[#fff7e8] text-gray-950">
         <Link
           href="/"
-          className="fixed left-4 top-1/2 z-50 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-2xl font-black text-red-700 shadow-lg ring-1 ring-red-100 transition hover:scale-105 hover:bg-red-50"
+          className="fixed left-4 top-1/2 z-50 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-2xl font-black text-red-800 shadow-lg ring-1 ring-red-100 transition hover:scale-105 hover:bg-red-50"
           aria-label="Voltar para a página inicial"
           title="Voltar para a página inicial"
         >
@@ -1146,21 +1122,21 @@ export default function LojaSolidariaPage() {
         <CardCartoonLojaSolidaria />
 
         <section className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center">
-          <span className="mb-4 rounded-full bg-green-100 px-5 py-2 text-sm font-bold text-green-700">
+          <span className="mb-4 rounded-full bg-green-100 px-5 py-2 text-sm font-bold text-green-800">
             Loja Solidária Hot Dogueres
           </span>
 
-          <h1 className="max-w-4xl text-4xl font-black leading-tight text-red-700 md:text-6xl">
+          <h1 className="max-w-4xl text-4xl font-black leading-tight text-red-800 md:text-6xl">
             Loja Solidária Completa
           </h1>
 
-          <p className="mt-6 max-w-3xl text-lg font-medium leading-relaxed text-gray-800 md:text-xl">
+          <p className="mt-6 max-w-3xl text-lg font-medium leading-relaxed text-gray-900 md:text-xl">
             Aqui você encontra ingressos colecionáveis, livros, camisas, kits de
             alimentação, kits de ração e produtos especiais do universo Hot
             Dogueres.
           </p>
 
-          <p className="mt-3 max-w-3xl text-base font-semibold leading-relaxed text-gray-700 md:text-lg">
+          <p className="mt-3 max-w-3xl text-base font-semibold leading-relaxed text-gray-800 md:text-lg">
             Livros e camisas trabalham com pré-venda. Os kits solidários possuem
             impacto direto nas ações sociais.
           </p>
@@ -1168,28 +1144,25 @@ export default function LojaSolidariaPage() {
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <a
               href="#ingressos-historicos"
-              className="rounded-full bg-red-600 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-red-700"
+              className="rounded-full bg-red-700 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-red-800"
             >
               Ingressos
             </a>
-
             <a
               href="#livros"
               className="rounded-full bg-yellow-400 px-7 py-3 text-sm font-black text-gray-950 shadow-md transition hover:bg-yellow-500"
             >
               Livros
             </a>
-
             <a
               href="#camisas"
-              className="rounded-full bg-red-600 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-red-700"
+              className="rounded-full bg-red-700 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-red-800"
             >
               Camisas
             </a>
-
             <a
               href="#kits"
-              className="rounded-full bg-green-600 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-green-700"
+              className="rounded-full bg-green-700 px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-green-800"
             >
               Kits Solidários
             </a>
@@ -1201,26 +1174,20 @@ export default function LojaSolidariaPage() {
         <section className="bg-white px-4 py-12">
           <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
             <div className="rounded-3xl border-4 border-red-600 bg-[#fff7e8] p-6 text-center shadow-lg">
-              <h2 className="text-3xl font-black text-red-700">
-                106 toneladas
-              </h2>
-              <p className="mt-2 font-bold text-gray-800">
+              <h2 className="text-3xl font-black text-red-800">106 toneladas</h2>
+              <p className="mt-2 font-bold text-gray-900">
                 Meta de alimentos arrecadados
               </p>
             </div>
-
             <div className="rounded-3xl border-4 border-yellow-400 bg-[#fff7e8] p-6 text-center shadow-lg">
-              <h2 className="text-3xl font-black text-yellow-600">
-                Pré-venda
-              </h2>
-              <p className="mt-2 font-bold text-gray-800">
+              <h2 className="text-3xl font-black text-yellow-800">Pré-venda</h2>
+              <p className="mt-2 font-bold text-gray-900">
                 Livros e camisas vendidos por encomenda
               </p>
             </div>
-
             <div className="rounded-3xl border-4 border-green-600 bg-[#fff7e8] p-6 text-center shadow-lg">
-              <h2 className="text-3xl font-black text-green-700">Kits</h2>
-              <p className="mt-2 font-bold text-gray-800">
+              <h2 className="text-3xl font-black text-green-800">Kits</h2>
+              <p className="mt-2 font-bold text-gray-900">
                 Alimentação, ração e ações sociais
               </p>
             </div>
@@ -1228,13 +1195,12 @@ export default function LojaSolidariaPage() {
         </section>
 
         <section id="livros" className="bg-white px-4 py-14">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-7xl">
             <div className="text-center">
-              <h2 className="text-3xl font-black text-red-700 md:text-5xl">
+              <h2 className="text-3xl font-black text-red-800 md:text-5xl">
                 Livros em Pré-venda
               </h2>
-
-              <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-800">
+              <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-900">
                 Todas as capas aparecem na loja, mas a compra só fica liberada
                 no período correto de pré-venda. O ritmo usado é: abre todo dia
                 10, fecha dia 20 do mês seguinte e entrega dia 12 do mês
@@ -1248,7 +1214,6 @@ export default function LojaSolidariaPage() {
               livros={livrosInfantis}
               hoje={hoje}
             />
-
             <SecaoLivros
               titulo="Livros Infantojuvenis"
               descricao="Série infantojuvenil planejada com 15 livros, seguindo o mesmo sistema de pré-venda."
@@ -1258,27 +1223,24 @@ export default function LojaSolidariaPage() {
           </div>
         </section>
 
-        <section id="camisas" className="mx-auto max-w-6xl px-4 py-14">
+        <section id="camisas" className="mx-auto max-w-7xl px-4 py-14">
           <div className="mb-8 text-center">
-            <h2 className="text-3xl font-black text-red-700 md:text-5xl">
+            <h2 className="text-3xl font-black text-red-800 md:text-5xl">
               Camisas em Pré-venda
             </h2>
-
-            <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-800">
+            <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-900">
               As camisas serão feitas por pré-venda. Elas não incluem doação de
               alimentos, porque o custo de produção é alto e o lucro é mínimo.
             </p>
           </div>
 
-          <div className="rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-center text-2xl font-black text-red-700">
+          <div className="rounded-3xl bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-8">
+            <h3 className="text-center text-2xl font-black text-red-800">
               Camisas dos Eventos Oficiais
             </h3>
-
-            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-800">
+            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-900">
               Modelos oficiais ligados aos eventos Hot Dogueres.
             </p>
-
             <div className="mt-8">
               <GradeCamisas
                 produtos={CAMISAS_EVENTOS_OFICIAIS}
@@ -1288,17 +1250,15 @@ export default function LojaSolidariaPage() {
             </div>
           </div>
 
-          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-center text-2xl font-black text-red-700">
+          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-8">
+            <h3 className="text-center text-2xl font-black text-red-800">
               Camisas para Eventos Esportivos
             </h3>
-
-            <p className="mx-auto mt-3 max-w-4xl text-center font-medium leading-relaxed text-gray-800">
+            <p className="mx-auto mt-3 max-w-4xl text-center font-medium leading-relaxed text-gray-900">
               Essas camisas serão criadas de acordo com cada instituição
               ajudada. Exemplo: na Avosos, pode ser feito um concurso de desenho
               entre as crianças, e o desenho vencedor será estampado na camisa.
             </p>
-
             <div className="mt-8">
               <GradeCamisas
                 produtos={CAMISAS_ESPORTIVAS}
@@ -1308,16 +1268,14 @@ export default function LojaSolidariaPage() {
             </div>
           </div>
 
-          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-center text-2xl font-black text-red-700">
+          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-8">
+            <h3 className="text-center text-2xl font-black text-red-800">
               Camisas Gamer
             </h3>
-
-            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-800">
+            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-900">
               Linha gamer Hot Dogueres, com 8 modelos disponíveis para
               pré-venda.
             </p>
-
             <div className="mt-8">
               <GradeCamisas
                 produtos={CAMISAS_GAMER}
@@ -1327,16 +1285,14 @@ export default function LojaSolidariaPage() {
             </div>
           </div>
 
-          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-center text-2xl font-black text-red-700">
+          <div className="mt-10 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-red-100 md:p-8">
+            <h3 className="text-center text-2xl font-black text-red-800">
               Camisas Infantis A Jornada Hot Dogueres
             </h3>
-
-            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-800">
+            <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-900">
               Linha infantil inspirada na Jornada Hot Dogueres, com 8 modelos
               para a criançada.
             </p>
-
             <div className="mt-8">
               <GradeCamisas
                 produtos={CAMISAS_INFANTIS_JORNADA}
@@ -1348,30 +1304,27 @@ export default function LojaSolidariaPage() {
         </section>
 
         <section id="kits" className="bg-white px-4 py-14">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-7xl">
             <div className="mb-8 text-center">
-              <h2 className="text-3xl font-black text-red-700 md:text-5xl">
+              <h2 className="text-3xl font-black text-red-800 md:text-5xl">
                 Kits Solidários
               </h2>
-
-              <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-800">
+              <p className="mx-auto mt-4 max-w-4xl text-lg font-medium leading-relaxed text-gray-900">
                 Os kits são produtos com impacto direto nas ações sociais. Aqui
                 entram os kits de alimentação, kits de ração e projetos
                 especiais ligados a corridas e instituições.
               </p>
             </div>
 
-            <div className="rounded-3xl border-4 border-green-600 bg-[#fff7e8] p-6 shadow-xl">
-              <h3 className="text-center text-2xl font-black text-green-700">
+            <div className="rounded-3xl border-4 border-green-600 bg-[#fff7e8] p-6 shadow-xl md:p-8">
+              <h3 className="text-center text-2xl font-black text-green-800">
                 Kits Alimentação
               </h3>
-
-              <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-800">
+              <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-900">
                 Kits voltados para arrecadação e apoio alimentar nas campanhas
                 solidárias Hot Dogueres.
               </p>
-
-              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
                 {KITS_ALIMENTOS.map((kit) => (
                   <CardKitComQuantidade
                     key={kit.id}
@@ -1384,17 +1337,15 @@ export default function LojaSolidariaPage() {
               </div>
             </div>
 
-            <div className="mt-10 rounded-3xl border-4 border-blue-600 bg-[#fff7e8] p-6 shadow-xl">
-              <h3 className="text-center text-2xl font-black text-blue-700">
+            <div className="mt-10 rounded-3xl border-4 border-blue-600 bg-[#fff7e8] p-6 shadow-xl md:p-8">
+              <h3 className="text-center text-2xl font-black text-blue-800">
                 Kits Ração
               </h3>
-
-              <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-800">
+              <p className="mx-auto mt-3 max-w-3xl text-center font-medium leading-relaxed text-gray-900">
                 Kits voltados para apoio a animais, protetores e campanhas de
                 arrecadação de ração.
               </p>
-
-              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <div className="mt-8 grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
                 {KITS_RACAO.map((kit) => (
                   <CardKitComQuantidade
                     key={kit.id}
@@ -1409,37 +1360,33 @@ export default function LojaSolidariaPage() {
 
             <div className="mt-10 rounded-3xl border-2 border-red-700 bg-white p-6 shadow-xl md:p-10">
               <div className="mx-auto max-w-4xl text-center">
-                <span className="inline-flex rounded-full bg-red-100 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-800">
+                <span className="inline-flex rounded-full bg-red-100 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-900">
                   Projetos com impacto
                 </span>
-
                 <h3 className="mt-4 text-3xl font-black text-gray-950 md:text-4xl">
                   Kits de Corrida e Projetos Especiais
                 </h3>
-
-                <p className="mx-auto mt-4 text-lg font-semibold leading-relaxed text-gray-800">
+                <p className="mx-auto mt-4 text-lg font-semibold leading-relaxed text-gray-900">
                   Nos projetos de corrida e ações especiais, o valor arrecadado
-                  será dividido com transparência:
+                  será dividido da seguinte forma:
                 </p>
               </div>
 
               <div className="mt-8 grid gap-5 md:grid-cols-3">
                 <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
-                  <p className="text-5xl font-black text-[#B91C1C]">50%</p>
+                  <p className="text-5xl font-black text-red-800">50%</p>
                   <p className="mt-3 text-lg font-black text-gray-950">
                     Para a instituição ajudada
                   </p>
                 </div>
-
                 <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
-                  <p className="text-5xl font-black text-[#B91C1C]">10%</p>
+                  <p className="text-5xl font-black text-red-800">10%</p>
                   <p className="mt-3 text-lg font-black text-gray-950">
                     Para ajuda humanitária
                   </p>
                 </div>
-
                 <div className="rounded-2xl border-2 border-red-200 bg-[#fff7e8] p-6 text-center shadow-sm">
-                  <p className="text-5xl font-black text-[#B91C1C]">40%</p>
+                  <p className="text-5xl font-black text-red-800">40%</p>
                   <p className="mt-3 text-lg font-black text-gray-950">
                     Para confecção dos kits
                   </p>
@@ -1447,13 +1394,13 @@ export default function LojaSolidariaPage() {
               </div>
 
               <p className="mx-auto mt-7 max-w-3xl text-center text-base font-semibold leading-relaxed text-gray-900">
-                Você também pode doar brinquedos, livros e outros itens de apoio
-                para as campanhas.
+                Além disso, quem quiser também poderá doar brinquedos, livros e
+                outros itens de apoio às campanhas.
               </p>
 
-              <p className="mx-auto mt-5 max-w-2xl rounded-2xl bg-red-50 p-4 text-center text-base font-black leading-relaxed text-[#991B1B]">
-                Não há preço fixo: o valor depende de cada projeto. Conte pra
-                gente o que você quer apoiar.
+              <p className="mx-auto mt-5 max-w-2xl rounded-2xl bg-red-50 p-4 text-center text-base font-black leading-relaxed text-red-900">
+                Sem preço fixo: o valor depende do projeto. Conte pra gente o
+                que você quer apoiar.
               </p>
 
               <FormularioProjetoEspecial />
