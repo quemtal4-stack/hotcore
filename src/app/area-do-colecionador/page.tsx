@@ -52,43 +52,49 @@ type ApiColecionadorResponse = {
 const ingressosColecao: IngressoColecao[] = [
   {
     id: "ingresso-01",
-    titulo: `Ingresso 01 ${ANO_COLECAO}`,
-    descricao: `Primeiro ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 01 — Mestre Dogueiro`,
+    descricao:
+      "Na pracinha do vilarejo, o Mestre Dogueiro prepara seus hot dogs como aprendeu com a mãe. Depois que ela se foi, ele assumiu o lugar dela e manteve viva essa tradição.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-01-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
   {
     id: "ingresso-02",
-    titulo: `Ingresso 02 ${ANO_COLECAO}`,
-    descricao: `Segundo ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 02 — As roupas do pai`,
+    descricao:
+      "Quando era pequeno, ele ouvia as aventuras contadas pelo pai. Agora, chegou a hora de vestir essas lembranças e começar a escrever a própria história.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-02-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
   {
     id: "ingresso-03",
-    titulo: `Ingresso 03 ${ANO_COLECAO}`,
-    descricao: `Terceiro ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 03 — O Criador`,
+    descricao:
+      "Depois de perder a esposa e o filho, o cientista passou a viver isolado em uma ilha distante. Ali, dedica seus dias à criação de novas tecnologias.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-03-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
   {
     id: "ingresso-04",
-    titulo: `Ingresso 04 ${ANO_COLECAO}`,
-    descricao: `Quarto ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 04 — Grande Robô`,
+    descricao:
+      "O segundo robô criado pelo cientista é conhecido como Final Boss. Sua aparência e seu jeito assustador fazem qualquer um pensar duas vezes antes de se aproximar.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-04-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
   {
     id: "ingresso-05",
-    titulo: `Ingresso 05 ${ANO_COLECAO}`,
-    descricao: `Quinto ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 05 — Eraldo`,
+    descricao:
+      "Eraldo foi o primeiro robô criado pelo cientista, pensado inicialmente como um presente para o filho. Com o tempo, tornou-se seu assistente — e é superinteligente.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-05-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
   {
     id: "ingresso-06",
-    titulo: `Ingresso 06 ${ANO_COLECAO}`,
-    descricao: `Sexto ingresso da Coleção Especial ${ANO_COLECAO}.`,
+    titulo: `Ingresso 06 — Os condimentos especiais`,
+    descricao:
+      "Aqui estão os condimentos especiais. Cada um guarda um sabor único — e talvez um segredo…",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-06-${ANO_COLECAO}.png`,
     tag: `Coleção ${ANO_COLECAO}`,
   },
@@ -96,7 +102,7 @@ const ingressosColecao: IngressoColecao[] = [
     id: "ingresso-eternizados",
     titulo: `Eternizados ${ANO_COLECAO}`,
     descricao:
-      "Ingresso especial para quem desbloqueia a peça mais exclusiva da coleção.",
+      "O primeiro encontro do protagonista com o Grande Robô, conhecido como Final Boss. A aparência assustadora do robô anuncia um desafio que ninguém vai esquecer.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-eternizados-${ANO_COLECAO}.png`,
     tag: `Ingresso oficial ${ANO_COLECAO}`,
     especial: true,
@@ -114,14 +120,10 @@ function limparNumero(valor: string) {
 function formatarCpf(valor: string) {
   const numeros = limparNumero(valor).slice(0, 11);
 
-  if (numeros.length <= 3) {
-    return numeros;
-  }
-
+  if (numeros.length <= 3) return numeros;
   if (numeros.length <= 6) {
     return `${numeros.slice(0, 3)}.${numeros.slice(3)}`;
   }
-
   if (numeros.length <= 9) {
     return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6)}`;
   }
@@ -132,14 +134,32 @@ function formatarCpf(valor: string) {
   )}-${numeros.slice(9)}`;
 }
 
+function formatarTelefone(valor: string) {
+  const numeros = limparNumero(valor).slice(0, 11);
+
+  if (numeros.length <= 2) return numeros;
+  if (numeros.length <= 6) {
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+  }
+  if (numeros.length <= 10) {
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 6)}-${numeros.slice(6)}`;
+  }
+
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+}
+
 function formatarCpfExibicao(cpf: string) {
   const numeros = limparNumero(cpf).slice(0, 11);
 
-  if (numeros.length !== 11) {
-    return numeros;
-  }
-
+  if (numeros.length !== 11) return numeros;
   return `***.${numeros.slice(3, 6)}.${numeros.slice(6, 9)}-**`;
+}
+
+function formatarTelefoneExibicao(telefone: string) {
+  const numeros = limparNumero(telefone);
+
+  if (numeros.length < 10) return "telefone cadastrado";
+  return `(${numeros.slice(0, 2)}) *****-${numeros.slice(-4)}`;
 }
 
 function normalizarIngresso(apiIngresso: ApiIngresso): IngressoNaPasta {
@@ -168,10 +188,6 @@ function normalizarIngresso(apiIngresso: ApiIngresso): IngressoNaPasta {
     nomeEternizado: apiIngresso.nome_eternizado || "",
   };
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Subcomponentes
-// ─────────────────────────────────────────────────────────────────────────────
 
 function Section({
   children,
@@ -217,7 +233,6 @@ function Tag({
 }) {
   const base =
     "inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide";
-
   const styles = {
     red: "bg-red-600 text-white",
     yellow: "bg-yellow-400 text-gray-950",
@@ -359,17 +374,16 @@ function IngressoCard({
           loading="lazy"
           unoptimized
         />
-
         <span className="absolute bottom-4 right-4 rounded-full bg-gray-950 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg">
           Ver maior
         </span>
       </button>
 
       <div className="p-5">
-        <Tag variant={ingresso.especial ? "yellow" : "red"}>{ingresso.tag}</Tag>
-
+        <Tag variant={ingresso.especial ? "yellow" : "red"}>
+          {ingresso.tag}
+        </Tag>
         <h3 className="mt-3 text-2xl font-black">{ingresso.titulo}</h3>
-
         <p className="mt-2 text-sm leading-relaxed text-gray-600">
           {ingresso.descricao}
         </p>
@@ -387,9 +401,7 @@ function ModalIngresso({
 }) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
+      if (event.key === "Escape") onClose();
     }
 
     document.body.style.overflow = "hidden";
@@ -418,12 +430,10 @@ function ModalIngresso({
             <Tag variant={ingresso.especial ? "yellow" : "red"}>
               {ingresso.tag}
             </Tag>
-
             <h2 className="mt-1 text-2xl font-black md:text-4xl">
               {ingresso.titulo}
             </h2>
           </div>
-
           <button
             type="button"
             onClick={onClose}
@@ -449,13 +459,11 @@ function ModalIngresso({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Página principal
-// ─────────────────────────────────────────────────────────────────────────────
-
 export default function AreaDoColecionadorPage() {
   const [cpf, setCpf] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [cpfAcessado, setCpfAcessado] = useState("");
+  const [telefoneAcessado, setTelefoneAcessado] = useState("");
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -465,64 +473,86 @@ export default function AreaDoColecionadorPage() {
     useState<IngressoColecao | null>(null);
   const [nomeEternizado, setNomeEternizado] = useState("");
 
-  const totalIngressosNaPasta = useMemo(() => {
-    return colecaoCpf.reduce(
-      (total, ingresso) => total + ingresso.quantidade,
-      0,
-    );
-  }, [colecaoCpf]);
+  const totalIngressosNaPasta = useMemo(
+    () =>
+      colecaoCpf.reduce(
+        (total, ingresso) => total + ingresso.quantidade,
+        0,
+      ),
+    [colecaoCpf],
+  );
 
-  const possuiEternizado = useMemo(() => {
-    return colecaoCpf.some((ingresso) => ingresso.especial);
-  }, [colecaoCpf]);
+  const possuiEternizado = useMemo(
+    () => colecaoCpf.some((ingresso) => ingresso.especial),
+    [colecaoCpf],
+  );
 
-  const totalComuns = useMemo(() => {
-    return colecaoCpf
-      .filter((ingresso) => !ingresso.especial)
-      .reduce((total, ingresso) => total + ingresso.quantidade, 0);
-  }, [colecaoCpf]);
+  const totalComuns = useMemo(
+    () =>
+      colecaoCpf
+        .filter((ingresso) => !ingresso.especial)
+        .reduce((total, ingresso) => total + ingresso.quantidade, 0),
+    [colecaoCpf],
+  );
 
   async function acessarPasta(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setErro("");
     setMensagem("");
+
+    const cpfLimpo = limparNumero(cpf);
+    const telefoneLimpo = limparNumero(telefone);
+
+    if (cpfLimpo.length !== 11) {
+      setErro("Informe um CPF válido para acessar sua pasta.");
+      return;
+    }
+
+    if (telefoneLimpo.length !== 10 && telefoneLimpo.length !== 11) {
+      setErro("Informe o telefone usado na compra, com DDD.");
+      return;
+    }
+
     setCarregando(true);
 
     try {
-      const cpfLimpo = limparNumero(cpf);
-
-      if (cpfLimpo.length !== 11) {
-        setErro("Informe um CPF válido para acessar sua pasta.");
-        return;
-      }
-
-      const resposta = await fetch(`/api/colecionador?cpf=${cpfLimpo}`, {
-        method: "GET",
-        cache: "no-store",
+      const parametros = new URLSearchParams({
+        cpf: cpfLimpo,
+        telefone: telefoneLimpo,
       });
+
+      const resposta = await fetch(
+        `/api/colecionador?${parametros.toString()}`,
+        {
+          method: "GET",
+          cache: "no-store",
+        },
+      );
 
       const dados = (await resposta.json()) as ApiColecionadorResponse;
 
       if (!resposta.ok) {
-        setErro(dados.error || "Erro ao acessar a pasta do colecionador.");
+        setErro(
+          dados.error ||
+            "Não foi possível confirmar os dados. Confira o CPF e o telefone.",
+        );
         return;
       }
 
       const ingressos = (dados.ingressos || []).map(normalizarIngresso);
 
       setCpfAcessado(cpfLimpo);
+      setTelefoneAcessado(telefoneLimpo);
       setColecaoCpf(ingressos);
 
       const ingressoEternizado = ingressos.find(
         (ingresso) => ingresso.especial,
       );
-
       setNomeEternizado(ingressoEternizado?.nomeEternizado || "");
 
       if (ingressos.length === 0 && !dados.pasta?.id) {
         setMensagem(
-          "Nenhuma pasta encontrada para este CPF. Após a aprovação da compra, seus ingressos aparecerão aqui.",
+          "Nenhuma pasta encontrada com esses dados. Após a aprovação da compra, seus ingressos aparecerão aqui.",
         );
       }
     } catch {
@@ -533,7 +563,7 @@ export default function AreaDoColecionadorPage() {
   }
 
   async function salvarNomeEternizado() {
-    if (!cpfAcessado) return;
+    if (!cpfAcessado || !telefoneAcessado) return;
 
     setErro("");
     setMensagem("");
@@ -547,27 +577,28 @@ export default function AreaDoColecionadorPage() {
         },
         body: JSON.stringify({
           cpf: cpfAcessado,
+          telefone: telefoneAcessado,
           nomeEternizado: nomeEternizado.trim().slice(0, 60),
         }),
       });
 
-      const dados = await resposta.json();
+      const dados = (await resposta.json()) as ApiColecionadorResponse;
 
       if (!resposta.ok) {
         setErro(dados.error || "Erro ao salvar nome eternizado.");
         return;
       }
 
-      const novaColecao = colecaoCpf.map((ingresso) => {
-        if (!ingresso.especial) return ingresso;
-
-        return {
-          ...ingresso,
-          nomeEternizado: nomeEternizado.trim().slice(0, 60),
-        };
-      });
-
-      setColecaoCpf(novaColecao);
+      setColecaoCpf((colecaoAtual) =>
+        colecaoAtual.map((ingresso) =>
+          ingresso.especial
+            ? {
+                ...ingresso,
+                nomeEternizado: nomeEternizado.trim().slice(0, 60),
+              }
+            : ingresso,
+        ),
+      );
       setMensagem("Nome eternizado salvo com sucesso.");
     } catch {
       setErro("Não foi possível salvar o nome agora. Tente novamente.");
@@ -578,6 +609,7 @@ export default function AreaDoColecionadorPage() {
 
   function limparPasta() {
     setCpfAcessado("");
+    setTelefoneAcessado("");
     setColecaoCpf([]);
     setNomeEternizado("");
     setErro("");
@@ -588,9 +620,7 @@ export default function AreaDoColecionadorPage() {
     window.print();
   }
 
-  if (!ingressoDestaque) {
-    return null;
-  }
+  if (!ingressoDestaque) return null;
 
   return (
     <>
@@ -619,15 +649,15 @@ export default function AreaDoColecionadorPage() {
               </h1>
 
               <p className="mt-5 max-w-3xl text-lg leading-relaxed text-gray-700">
-                Acesse sua coleção pelo CPF, visualize seus ingressos
-                colecionáveis, personalize o ingresso Eternizados e imprima sua
-                lembrança da Hot Dogueres Solidária.
+                Acesse sua coleção com o CPF e o telefone usados na compra,
+                visualize seus ingressos, personalize o Eternizados e imprima
+                sua lembrança da Hot Dogueres Solidária.
               </p>
 
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                <StatBox value="CPF" label="Acesso à pasta" color="red" />
+                <StatBox value="CPF + telefone" label="Acesso à pasta" color="red" />
                 <StatBox value={ANO_COLECAO} label="Coleção oficial" color="yellow" />
-                <StatBox value="Print" label="Imprimir ingresso" color="green" />
+                <StatBox value="Print" label="Imprimir coleção" color="green" />
               </div>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -662,14 +692,12 @@ export default function AreaDoColecionadorPage() {
                 <p className="text-xs font-black uppercase tracking-wide text-yellow-300">
                   Ingresso especial
                 </p>
-
                 <h2 className="mt-2 text-3xl font-black">
                   Eternizados {ANO_COLECAO}
                 </h2>
-
                 <p className="mt-2 text-sm leading-relaxed text-gray-300">
-                  A peça mais exclusiva da coleção, com possibilidade de nome
-                  personalizado na pasta do colecionador.
+                  A peça especial da coleção, com possibilidade de salvar um
+                  nome personalizado na pasta do colecionador.
                 </p>
               </div>
             </Card>
@@ -680,16 +708,15 @@ export default function AreaDoColecionadorPage() {
           <Card className="p-6 md:p-10">
             <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
               <div>
-                <Tag variant="yellow">Pasta do CPF</Tag>
+                <Tag variant="yellow">Pasta do colecionador</Tag>
 
                 <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
                   Acesse seus colecionáveis
                 </h2>
 
                 <p className="mt-4 text-lg leading-relaxed text-gray-700">
-                  Digite o CPF usado na compra para abrir sua pasta de
-                  ingressos. Aqui ficarão guardados os ingressos aprovados e
-                  personalizados.
+                  Informe o CPF e o telefone cadastrados na compra para abrir
+                  sua pasta. Os ingressos aprovados serão exibidos aqui.
                 </p>
 
                 <form onSubmit={acessarPasta} className="mt-6 space-y-4">
@@ -700,15 +727,39 @@ export default function AreaDoColecionadorPage() {
                     >
                       CPF do comprador
                     </label>
-
                     <input
                       id="cpf"
                       type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
                       value={cpf}
                       onChange={(event) =>
                         setCpf(formatarCpf(event.target.value))
                       }
                       placeholder="000.000.000-00"
+                      required
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none transition focus:border-red-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="telefone"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      Telefone usado na compra
+                    </label>
+                    <input
+                      id="telefone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={telefone}
+                      onChange={(event) =>
+                        setTelefone(formatarTelefone(event.target.value))
+                      }
+                      placeholder="(00) 00000-0000"
+                      required
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none transition focus:border-red-500"
                     />
                   </div>
@@ -730,33 +781,41 @@ export default function AreaDoColecionadorPage() {
                     disabled={carregando}
                     className="w-full rounded-full bg-red-600 px-6 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
                   >
-                    {carregando ? "Abrindo pasta..." : "Abrir minha pasta"}
+                    {carregando ? "Validando dados..." : "Abrir minha pasta"}
                   </button>
                 </form>
 
                 <p className="mt-4 text-sm leading-relaxed text-gray-500">
-                  Os ingressos aparecem automaticamente após a aprovação da
-                  compra vinculada ao CPF informado.
+                  O acesso deve ser confirmado com os dois dados cadastrados na
+                  compra. Os ingressos aparecem após a aprovação do pagamento.
                 </p>
               </div>
 
               <div className="rounded-[2rem] bg-gray-50 p-5">
                 {cpfAcessado ? (
                   <>
-                    <div className="mb-4 flex items-center justify-between">
-                      <p className="text-sm font-bold text-gray-600">
-                        Pasta do CPF:{" "}
-                        <span className="text-gray-950">
-                          {formatarCpfExibicao(cpfAcessado)}
-                        </span>
-                      </p>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-sm font-bold text-gray-600">
+                        <p>
+                          CPF:{" "}
+                          <span className="text-gray-950">
+                            {formatarCpfExibicao(cpfAcessado)}
+                          </span>
+                        </p>
+                        <p className="mt-1">
+                          Telefone:{" "}
+                          <span className="text-gray-950">
+                            {formatarTelefoneExibicao(telefoneAcessado)}
+                          </span>
+                        </p>
+                      </div>
 
                       <button
                         type="button"
                         onClick={limparPasta}
                         className="text-sm font-black text-red-600 hover:underline"
                       >
-                        Trocar CPF
+                        Fechar pasta
                       </button>
                     </div>
 
@@ -792,14 +851,12 @@ export default function AreaDoColecionadorPage() {
                     {colecaoCpf.length === 0 ? (
                       <div className="mt-6 rounded-3xl bg-white p-6 text-center shadow-sm">
                         <p className="text-xl font-black text-gray-950">
-                          Nenhum ingresso encontrado para este CPF.
+                          Nenhum ingresso encontrado.
                         </p>
-
                         <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                          Quando a compra for aprovada, os ingressos aparecerão
-                          aqui automaticamente.
+                          Quando a compra vinculada a esses dados for aprovada,
+                          os ingressos aparecerão aqui.
                         </p>
-
                         <Link
                           href="/#ingressos"
                           className="mt-5 inline-flex rounded-full bg-red-600 px-6 py-3 text-sm font-black uppercase tracking-wide text-white transition hover:bg-red-700"
@@ -814,15 +871,12 @@ export default function AreaDoColecionadorPage() {
                             <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
                               Nome no ingresso Eternizados
                             </p>
-
                             <h3 className="mt-2 text-2xl font-black text-gray-950">
                               Personalize sua lembrança
                             </h3>
-
                             <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                              Digite o nome que deverá aparecer no ingresso
-                              Eternizados. Essa informação ficará salva na sua
-                              pasta.
+                              Digite o nome que deseja salvar na sua pasta para
+                              acompanhar o ingresso Eternizados.
                             </p>
 
                             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -837,7 +891,6 @@ export default function AreaDoColecionadorPage() {
                                 placeholder="Nome para eternizar"
                                 className="rounded-2xl border border-yellow-200 px-5 py-4 text-gray-900 outline-none focus:border-yellow-500"
                               />
-
                               <Button
                                 variant="yellow"
                                 onClick={salvarNomeEternizado}
@@ -871,7 +924,7 @@ export default function AreaDoColecionadorPage() {
                                 onClick={() =>
                                   setIngressoAmpliado(ingresso)
                                 }
-                                className="relative h-96 w-full bg-[#fff7e8]"
+                                className="relative h-[420px] w-full bg-[#fff7e8]"
                                 aria-label={`Ampliar ${ingresso.titulo}`}
                               >
                                 <Image
@@ -892,11 +945,9 @@ export default function AreaDoColecionadorPage() {
                                 >
                                   {ingresso.tag}
                                 </Tag>
-
                                 <h3 className="mt-3 text-2xl font-black text-gray-950">
                                   {ingresso.titulo}
                                 </h3>
-
                                 <p className="mt-2 text-sm leading-relaxed text-gray-600">
                                   {ingresso.descricao}
                                 </p>
@@ -913,7 +964,6 @@ export default function AreaDoColecionadorPage() {
                                   <span className="text-sm font-bold text-gray-600">
                                     Quantidade
                                   </span>
-
                                   <strong className="text-xl text-gray-950">
                                     {ingresso.quantidade}
                                   </strong>
@@ -937,15 +987,13 @@ export default function AreaDoColecionadorPage() {
                   <div className="flex min-h-[420px] items-center justify-center rounded-[2rem] bg-white p-8 text-center shadow-sm">
                     <div>
                       <p className="text-5xl">🎟️</p>
-
                       <h3 className="mt-4 text-2xl font-black text-gray-950">
                         Sua pasta aparecerá aqui
                       </h3>
-
                       <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-600">
-                        Informe o CPF usado na compra para visualizar os
-                        ingressos colecionáveis, personalizar o Eternizados e
-                        imprimir sua coleção.
+                        Informe o CPF e o telefone usados na compra para
+                        visualizar seus ingressos, personalizar o Eternizados e
+                        imprimir a coleção.
                       </p>
                     </div>
                   </div>
@@ -959,25 +1007,22 @@ export default function AreaDoColecionadorPage() {
           <div className="grid gap-5 md:grid-cols-4">
             <FeatureCard
               emoji="🗂️"
-              title="Pasta por CPF"
-              description="Cada comprador acessa seus ingressos usando o CPF informado na compra."
+              title="Pasta protegida"
+              description="O acesso à pasta utiliza o CPF e o telefone cadastrados na compra."
               ringColor="ring-red-100"
             />
-
             <FeatureCard
               emoji="⭐"
               title="Nome Eternizado"
-              description="Quem desbloquear o ingresso especial poderá salvar o nome na pasta."
+              description="Quem desbloquear o ingresso especial poderá salvar um nome na pasta."
               ringColor="ring-yellow-200"
             />
-
             <FeatureCard
               emoji="🖨️"
               title="Impressão"
-              description="O colecionador poderá imprimir sua coleção ou salvar em PDF."
+              description="Imprima sua coleção ou escolha salvar a página em PDF pelo navegador."
               ringColor="ring-green-100"
             />
-
             <FeatureCard
               emoji="🏆"
               title="Ranking"
@@ -991,14 +1036,13 @@ export default function AreaDoColecionadorPage() {
           <Card className="p-6 md:p-10">
             <div className="text-center">
               <Tag>Coleção Especial {ANO_COLECAO}</Tag>
-
               <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
                 Os ingressos oficiais da campanha
               </h2>
-
               <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-gray-700">
-                Conheça os modelos da coleção e acompanhe sua jornada como
-                colecionador da Hot Dogueres Solidária.
+                Conheça os modelos da coleção e as histórias de cada ingresso.
+                As narrativas aparecem abaixo das artes para preservar a
+                leitura e o visual dos colecionáveis.
               </p>
             </div>
 
@@ -1011,6 +1055,18 @@ export default function AreaDoColecionadorPage() {
                 />
               ))}
             </div>
+
+            <div className="mt-12 rounded-[2rem] bg-[#fff7e8] p-7 text-center ring-1 ring-red-100 md:p-10">
+              <h3 className="text-2xl font-black md:text-4xl">
+                Quer saber como essa história termina?
+              </h3>
+              <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-gray-700 md:text-lg">
+                Descubra nos livros do Ecossistema Hot Dogueres.
+              </p>
+              <Button href="/loja-solidaria" className="mt-6">
+                Encontrar os livros
+              </Button>
+            </div>
           </Card>
         </Section>
 
@@ -1018,35 +1074,23 @@ export default function AreaDoColecionadorPage() {
           <Card className="bg-gray-950 p-6 text-white md:p-10">
             <div className="text-center">
               <Tag variant="yellow">Ranking dos colecionadores</Tag>
-
               <h2 className="mt-4 text-3xl font-black md:text-5xl">
                 Top Colecionadores da Solidariedade
               </h2>
-
               <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-gray-300">
                 Em breve, os colecionadores poderão aparecer no ranking conforme
                 suas compras aprovadas e participação nas campanhas.
               </p>
             </div>
 
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <div className="rounded-3xl bg-white p-5 text-gray-950">
-                <p className="text-3xl font-black text-red-600">1º</p>
-                <p className="mt-2 font-black">Em breve</p>
-                <p className="mt-1 text-sm text-gray-500">Lenda da Coleção</p>
-              </div>
-
-              <div className="rounded-3xl bg-white p-5 text-gray-950">
-                <p className="text-3xl font-black text-yellow-700">2º</p>
-                <p className="mt-2 font-black">Em breve</p>
-                <p className="mt-1 text-sm text-gray-500">Diamante</p>
-              </div>
-
-              <div className="rounded-3xl bg-white p-5 text-gray-950">
-                <p className="text-3xl font-black text-green-700">3º</p>
-                <p className="mt-2 font-black">Em breve</p>
-                <p className="mt-1 text-sm text-gray-500">Guardião</p>
-              </div>
+            <div className="mt-8 rounded-3xl bg-white p-6 text-center text-gray-950">
+              <p className="text-xl font-black text-yellow-700">
+                Ranking em breve
+              </p>
+              <p className="mt-2 text-sm text-gray-600">
+                As posições serão exibidas quando houver uma classificação
+                oficial disponível.
+              </p>
             </div>
           </Card>
         </Section>
@@ -1056,16 +1100,14 @@ export default function AreaDoColecionadorPage() {
             <h2 className="text-3xl font-black md:text-5xl">
               Já faz parte da coleção?
             </h2>
-
             <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-gray-700">
-              Acesse sua pasta pelo CPF, confira seus ingressos, personalize seu
-              Eternizados e guarde sua história.
+              Acesse sua pasta com CPF e telefone, confira seus ingressos,
+              personalize seu Eternizados e guarde sua história.
             </p>
-
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button href="#minha-pasta">Abrir minha pasta</Button>
-              <Button href="/#ingressos" variant="secondary">
-                Comprar ingressos
+              <Button href="/loja-solidaria" variant="secondary">
+                Encontrar os livros
               </Button>
             </div>
           </Card>
@@ -1077,7 +1119,6 @@ export default function AreaDoColecionadorPage() {
               <p className="font-black text-gray-950">
                 Hot Dogueres Solidária
               </p>
-
               <p className="mt-1 text-sm text-gray-500">
                 Transformando solidariedade em história.
               </p>
