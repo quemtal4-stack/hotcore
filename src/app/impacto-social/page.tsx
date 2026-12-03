@@ -191,7 +191,6 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
               <p className="text-sm font-black uppercase tracking-wide text-gray-500">
                 Foto em breve
               </p>
-
               <p className="mt-2 text-lg font-black text-gray-950">
                 {midia.titulo}
               </p>
@@ -201,7 +200,6 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
 
         <div className="p-5">
           <h4 className="text-lg font-black text-gray-950">{midia.titulo}</h4>
-
           {midia.descricao && (
             <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-600">
               {midia.descricao}
@@ -230,7 +228,6 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
             <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
               Vídeo em breve
             </p>
-
             <p className="mt-2 text-lg font-black text-white">{midia.titulo}</p>
           </div>
         </div>
@@ -238,7 +235,6 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
 
       <div className="p-5">
         <h4 className="text-lg font-black text-gray-950">{midia.titulo}</h4>
-
         {midia.descricao && (
           <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-600">
             {midia.descricao}
@@ -246,6 +242,103 @@ function CardMidia({ midia }: { midia: MidiaImpacto }) {
         )}
       </div>
     </div>
+  );
+}
+
+function CabecalhoSecao({
+  etiqueta,
+  titulo,
+  descricao,
+}: {
+  etiqueta: string;
+  titulo: string;
+  descricao: string;
+}) {
+  return (
+    <div className="mx-auto max-w-3xl text-center">
+      <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+        {etiqueta}
+      </p>
+      <h2 className="mt-4 text-3xl font-black text-gray-950 md:text-4xl">
+        {titulo}
+      </h2>
+      <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
+        {descricao}
+      </p>
+    </div>
+  );
+}
+
+function CardProjeto({ projeto }: { projeto: ProjetoImpacto }) {
+  return (
+    <article className="overflow-hidden rounded-[2rem] bg-white shadow-xl">
+      <div className="grid gap-6 p-6 md:p-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className={`inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide ${obterClasseStatus(
+                projeto.status,
+              )}`}
+            >
+              {projeto.status}
+            </span>
+            <span className="text-sm font-black uppercase tracking-wide text-red-600">
+              {projeto.mesAno}
+            </span>
+          </div>
+
+          <h3 className="mt-4 text-3xl font-black text-gray-950">
+            {projeto.titulo}
+          </h3>
+
+          {projeto.local && (
+            <p className="mt-2 text-sm font-black text-gray-600">
+              Local: {projeto.local}
+            </p>
+          )}
+
+          <p className="mt-4 text-sm font-bold leading-relaxed text-gray-600 md:text-base">
+            {projeto.descricao}
+          </p>
+
+          {projeto.destaque && (
+            <p className="mt-5 rounded-2xl bg-yellow-50 p-4 text-sm font-black leading-relaxed text-yellow-800 ring-1 ring-yellow-100">
+              {projeto.destaque}
+            </p>
+          )}
+
+          <div className="mt-auto flex flex-col gap-3 pt-6 sm:flex-row sm:flex-wrap">
+            <Link
+              href="/parceiros-empresas#fazer-parte"
+              className="rounded-full bg-green-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-green-700"
+            >
+              Apoiar este projeto
+            </Link>
+            <Link
+              href="/loja-solidaria"
+              className="rounded-full bg-red-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-red-700"
+            >
+              Ver Loja Solidária
+            </Link>
+            <Link
+              href="/ranking-do-bem"
+              className="rounded-full bg-yellow-400 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-md transition hover:bg-yellow-500"
+            >
+              Ver Ranking do Bem
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid content-start gap-5 sm:grid-cols-2">
+          {projeto.midias.map((midia) => (
+            <CardMidia
+              key={`${projeto.titulo}-${midia.titulo}`}
+              midia={midia}
+            />
+          ))}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -259,77 +352,79 @@ export default function ImpactoSocialPage() {
         labelProxima="Ir para Área do Parceiro"
       />
 
-      <section className="relative overflow-hidden px-4 py-10">
+      <section className="relative overflow-hidden px-4 py-10 md:py-14">
         <div className="absolute left-[-180px] top-[-180px] h-[360px] w-[360px] rounded-full bg-red-200/50 blur-3xl" />
         <div className="absolute bottom-[-200px] right-[-150px] h-[420px] w-[420px] rounded-full bg-green-200/60 blur-3xl" />
 
-        <div className="relative mx-auto max-w-6xl rounded-[2rem] bg-white p-6 text-center shadow-xl md:p-10">
-          <p className="inline-flex rounded-full bg-green-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-            Projetos, ações, fotos, vídeos e vidas impactadas
-          </p>
+        <div className="relative mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-stretch">
+          <div className="flex flex-col rounded-[2rem] bg-white p-6 shadow-xl md:p-10">
+            <p className="inline-flex w-fit rounded-full bg-green-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+              Projetos, ações, fotos, vídeos e vidas impactadas
+            </p>
 
-          <h1 className="mt-5 text-4xl font-black leading-tight text-gray-950 md:text-6xl">
-            Impacto Social Hot Dogueres
-          </h1>
+            <h1 className="mt-5 text-4xl font-black leading-tight text-gray-950 md:text-6xl">
+              Impacto Social Hot Dogueres
+            </h1>
 
-          <p className="mx-auto mt-5 max-w-3xl text-base font-bold leading-relaxed text-gray-700 md:text-lg">
-            Um espaço para registrar cada ação, evento, escola, corrida, live,
-            depoimento e projeto social realizado pelo Ecossistema Hot Dogueres.
-          </p>
+            <p className="mt-5 max-w-3xl text-base font-bold leading-relaxed text-gray-700 md:text-lg">
+              Um espaço para registrar cada ação, evento, escola, corrida, live,
+              depoimento e projeto social realizado pelo Ecossistema Hot Dogueres.
+            </p>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="rounded-3xl bg-red-50 p-5 ring-1 ring-red-100">
+            <div className="mt-auto flex flex-col gap-3 pt-8 sm:flex-row sm:flex-wrap">
+              <a
+                href="#projetos"
+                className="rounded-full bg-red-600 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+              >
+                Ver projetos
+              </a>
+
+              <Link
+                href="/parceiros-empresas#fazer-parte"
+                className="rounded-full bg-green-600 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-green-700"
+              >
+                Quero apoiar como empresa
+              </Link>
+
+              <Link
+                href="/clube-de-membros"
+                className="rounded-full bg-yellow-400 px-7 py-4 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:bg-yellow-500"
+              >
+                Entrar no Clube
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="flex items-center gap-5 rounded-3xl bg-red-50 p-5 ring-1 ring-red-100 sm:flex-col sm:justify-center sm:text-center lg:flex-row lg:justify-start lg:text-left">
               <p className="text-4xl font-black text-red-600">
                 {PROJETOS_IMPACTO.length}
               </p>
-              <p className="mt-1 text-sm font-black uppercase text-gray-600">
+              <p className="text-sm font-black uppercase text-gray-600">
                 Projetos iniciais
               </p>
             </div>
 
-            <div className="rounded-3xl bg-yellow-50 p-5 ring-1 ring-yellow-100">
+            <div className="flex items-center gap-5 rounded-3xl bg-yellow-50 p-5 ring-1 ring-yellow-100 sm:flex-col sm:justify-center sm:text-center lg:flex-row lg:justify-start lg:text-left">
               <p className="text-4xl font-black text-yellow-600">10</p>
-              <p className="mt-1 text-sm font-black uppercase text-gray-600">
+              <p className="text-sm font-black uppercase text-gray-600">
                 Escolas planejadas
               </p>
             </div>
 
-            <div className="rounded-3xl bg-green-50 p-5 ring-1 ring-green-100">
+            <div className="flex items-center gap-5 rounded-3xl bg-green-50 p-5 ring-1 ring-green-100 sm:flex-col sm:justify-center sm:text-center lg:flex-row lg:justify-start lg:text-left">
               <p className="text-4xl font-black text-green-600">2</p>
-              <p className="mt-1 text-sm font-black uppercase text-gray-600">
+              <p className="text-sm font-black uppercase text-gray-600">
                 Corridas por ano
               </p>
             </div>
           </div>
-
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a
-              href="#projetos"
-              className="rounded-full bg-red-600 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
-            >
-              Ver projetos
-            </a>
-
-            <Link
-              href="/parceiros-empresas#fazer-parte"
-              className="rounded-full bg-green-600 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-green-700"
-            >
-              Quero apoiar como empresa
-            </Link>
-
-            <Link
-              href="/clube-de-membros"
-              className="rounded-full bg-yellow-400 px-7 py-4 text-sm font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:bg-yellow-500"
-            >
-              Entrar no Clube
-            </Link>
-          </div>
         </div>
       </section>
 
-      <section id="projetos" className="px-4 pb-10">
+      <section id="lives" className="px-4 pb-12">
         <div className="mx-auto max-w-6xl rounded-[2rem] bg-gray-950 p-6 text-white shadow-xl md:p-10">
-          <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-center">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
               <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
                 Lives Hot Dogueres
@@ -349,7 +444,6 @@ export default function ImpactoSocialPage() {
                 <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
                   Futuramente
                 </p>
-
                 <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-300">
                   Também podemos criar uma área administrativa para cadastrar
                   lives, fotos, vídeos, depoimentos e projetos sem mexer no
@@ -364,11 +458,9 @@ export default function ImpactoSocialPage() {
                   <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
                     TV Hot Dogueres
                   </p>
-
                   <h3 className="mt-3 text-2xl font-black text-white">
                     Live em breve
                   </h3>
-
                   <p className="mx-auto mt-3 max-w-md text-sm font-semibold leading-relaxed text-gray-300">
                     Quando a transmissão oficial estiver disponível, o vídeo ao
                     vivo será exibido aqui.
@@ -380,90 +472,56 @@ export default function ImpactoSocialPage() {
         </div>
       </section>
 
-      <section className="px-4 pb-10">
+      <section id="projetos" className="scroll-mt-8 px-4 pb-12">
         <div className="mx-auto max-w-6xl">
-          <div className="text-center">
-            <p className="inline-flex rounded-full bg-red-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-              Linha do tempo social
-            </p>
+          <CabecalhoSecao
+            etiqueta="Linha do tempo social"
+            titulo="Projetos por mês e evento"
+            descricao="Cada projeto poderá ter sua própria galeria de fotos, vídeos, depoimentos e registros oficiais."
+          />
 
-            <h2 className="mt-4 text-3xl font-black text-gray-950 md:text-4xl">
-              Projetos por mês e evento
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-3xl text-sm font-bold leading-relaxed text-gray-600">
-              Cada projeto poderá ter sua própria galeria de fotos, vídeos,
-              depoimentos e registros oficiais.
-            </p>
-          </div>
-
-          <div className="mt-8 space-y-8">
+          <div className="mt-8 space-y-6">
             {PROJETOS_IMPACTO.map((projeto) => (
+              <CardProjeto key={projeto.titulo} projeto={projeto} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="escolas" className="px-4 pb-12">
+        <div className="mx-auto max-w-6xl rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
+          <CabecalhoSecao
+            etiqueta="Hot Dogueres na Escola"
+            titulo="10 escolas participantes"
+            descricao="Cada escola poderá ter uma página ou seção própria com foto da equipe, alunos, professores, vídeos e depoimentos."
+          />
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ESCOLAS_HOT_DOGUERES.map((escola) => (
               <article
-                key={projeto.titulo}
-                className="rounded-[2rem] bg-white p-6 shadow-xl md:p-8"
+                key={escola.numero}
+                className="flex flex-col rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-200"
               >
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex items-start justify-between gap-4">
                   <div>
-                    <span
-                      className={`inline-flex rounded-full px-5 py-2 text-xs font-black uppercase tracking-wide ${obterClasseStatus(
-                        projeto.status
-                      )}`}
-                    >
-                      {projeto.status}
-                    </span>
-
-                    <h3 className="mt-4 text-3xl font-black text-gray-950">
-                      {projeto.titulo}
+                    <p className="text-xs font-black uppercase tracking-wide text-red-600">
+                      Escola {String(escola.numero).padStart(2, "0")}
+                    </p>
+                    <h3 className="mt-1 text-lg font-black text-gray-950">
+                      {escola.nome}
                     </h3>
-
-                    <p className="mt-2 text-sm font-black uppercase tracking-wide text-red-600">
-                      {projeto.mesAno}
-                      {projeto.local ? ` • ${projeto.local}` : ""}
-                    </p>
-
-                    <p className="mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
-                      {projeto.descricao}
-                    </p>
-
-                    {projeto.destaque && (
-                      <p className="mt-4 rounded-2xl bg-yellow-50 p-4 text-sm font-black leading-relaxed text-yellow-800 ring-1 ring-yellow-100">
-                        {projeto.destaque}
-                      </p>
-                    )}
                   </div>
+
+                  <span className="shrink-0 rounded-full bg-white px-4 py-2 text-xs font-black text-gray-700 shadow-sm">
+                    {escola.status}
+                  </span>
                 </div>
 
-                <div className="mt-6 grid gap-5 md:grid-cols-2">
-                  {projeto.midias.map((midia) => (
-                    <CardMidia
-                      key={`${projeto.titulo}-${midia.titulo}`}
-                      midia={midia}
-                    />
-                  ))}
-                </div>
-
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <Link
-                    href="/parceiros-empresas#fazer-parte"
-                    className="rounded-full bg-green-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-green-700"
-                  >
-                    Apoiar este projeto
-                  </Link>
-
-                  <Link
-                    href="/loja-solidaria"
-                    className="rounded-full bg-red-600 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-red-700"
-                  >
-                    Ver Loja Solidária
-                  </Link>
-
-                  <Link
-                    href="/ranking-do-bem"
-                    className="rounded-full bg-yellow-400 px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-gray-950 shadow-md transition hover:bg-yellow-500"
-                  >
-                    Ver Ranking do Bem
-                  </Link>
+                <div className="mt-4 flex min-h-28 flex-1 items-center justify-center rounded-2xl bg-white p-4 text-center ring-1 ring-gray-100">
+                  <p className="text-sm font-bold leading-relaxed text-gray-500">
+                    Espaço reservado para foto oficial da escola com alunos,
+                    professores e equipe Hot Dogueres.
+                  </p>
                 </div>
               </article>
             ))}
@@ -471,90 +529,28 @@ export default function ImpactoSocialPage() {
         </div>
       </section>
 
-      <section className="px-4 pb-10">
+      <section id="depoimentos" className="px-4 pb-12">
         <div className="mx-auto max-w-6xl rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-          <div className="text-center">
-            <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-              Hot Dogueres na Escola
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black text-gray-950">
-              10 escolas participantes
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-3xl text-sm font-bold leading-relaxed text-gray-600">
-              Cada escola poderá ter uma página ou seção própria com foto da
-              equipe, alunos, professores, vídeos e depoimentos.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {ESCOLAS_HOT_DOGUERES.map((escola) => (
-              <div
-                key={escola.numero}
-                className="rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-200"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-wide text-red-600">
-                      Escola {String(escola.numero).padStart(2, "0")}
-                    </p>
-
-                    <h3 className="mt-1 text-lg font-black text-gray-950">
-                      {escola.nome}
-                    </h3>
-                  </div>
-
-                  <span className="rounded-full bg-white px-4 py-2 text-xs font-black text-gray-700 shadow-sm">
-                    {escola.status}
-                  </span>
-                </div>
-
-                <div className="mt-4 rounded-2xl bg-white p-4 text-center ring-1 ring-gray-100">
-                  <p className="text-sm font-bold text-gray-500">
-                    Espaço reservado para foto oficial da escola com alunos,
-                    professores e equipe Hot Dogueres.
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 pb-10">
-        <div className="mx-auto max-w-6xl rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-          <div className="text-center">
-            <p className="inline-flex rounded-full bg-green-600 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
-              Depoimentos
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black text-gray-950">
-              Vozes do impacto
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-3xl text-sm font-bold leading-relaxed text-gray-600">
-              Aqui entrarão falas de alunos, voluntários, parceiros, professores,
-              atletas e pessoas impactadas pelas ações.
-            </p>
-          </div>
+          <CabecalhoSecao
+            etiqueta="Depoimentos"
+            titulo="Vozes do impacto"
+            descricao="Aqui entrarão falas de alunos, voluntários, parceiros, professores, atletas e pessoas impactadas pelas ações."
+          />
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {DEPOIMENTOS.map((depoimento) => (
-              <div
+              <article
                 key={depoimento.nome}
-                className="rounded-3xl bg-green-50 p-6 ring-1 ring-green-100"
+                className="flex flex-col rounded-3xl bg-green-50 p-6 ring-1 ring-green-100"
               >
                 <p className="text-4xl font-black text-green-600">“</p>
-
-                <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+                <p className="mt-2 flex-1 text-sm font-bold leading-relaxed text-gray-700">
                   {depoimento.texto}
                 </p>
-
                 <p className="mt-4 text-sm font-black text-gray-950">
                   {depoimento.nome}
                 </p>
-              </div>
+              </article>
             ))}
           </div>
         </div>
@@ -576,7 +572,7 @@ export default function ImpactoSocialPage() {
             mês e ano.
           </p>
 
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href="/loja-solidaria"
               className="rounded-full bg-gray-950 px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-gray-800"
