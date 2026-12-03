@@ -714,18 +714,7 @@ function HeroRanking() {
 
       <div className="relative mx-auto max-w-6xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="rounded-full border border-[#E9DDC9] bg-white px-4 py-2.5 text-sm font-bold text-[#514A42] transition hover:bg-[#FFF8EC]"
-          >
-            ← Voltar ao início
-          </Link>
-          <Link
-            href="/projeto-revela#apoie"
-            className="rounded-full bg-[#D94A3C] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#B93B31]"
-          >
-            Apoiar o Projeto Revela →
-          </Link>
+         
         </div>
 
         <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.09)] lg:grid-cols-[1.05fr_0.95fr]">
