@@ -328,7 +328,15 @@ export default function ParceirosEmpresasPage() {
   const anoAtual = new Date().getFullYear();
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
+    <main className="min-h-screen bg-slate-50">
+      <style>
+        {`
+          .bg-slate-50 {
+            background-color: #fff7e8 !important;
+          }
+        `}
+      </style>
+
       <SetasNavegacao
         anterior="/impacto-social"
         proxima="/cadastro-parceiro"
