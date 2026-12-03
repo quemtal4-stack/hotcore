@@ -689,13 +689,13 @@ export default function AreaDoColecionadorPage() {
               </div>
 
               <div className="mt-5 text-center">
-                <p className="text-xs font-black uppercase tracking-wide text-yellow-300">
+                <p className="text-xs font-black uppercase tracking-wide text-yellow-200">
                   Ingresso especial
                 </p>
                 <h2 className="mt-2 text-3xl font-black">
                   Eternizados {ANO_COLECAO}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-gray-300">
+                <p className="mt-2 text-sm leading-relaxed text-white">
                   A peça especial da coleção, com possibilidade de salvar um
                   nome personalizado na pasta do colecionador.
                 </p>
@@ -1083,11 +1083,11 @@ export default function AreaDoColecionadorPage() {
               </p>
             </div>
 
-            <div className="mt-8 rounded-3xl bg-white p-6 text-center text-gray-950">
-              <p className="text-xl font-black text-yellow-700">
+            <div className="mt-8 rounded-3xl bg-yellow-50 p-6 text-center text-gray-950 ring-1 ring-yellow-200">
+              <p className="text-xl font-black text-gray-950">
                 Ranking em breve
               </p>
-              <p className="mt-2 text-sm text-gray-600">
+              <p className="mt-2 text-sm text-gray-800">
                 As posições serão exibidas quando houver uma classificação
                 oficial disponível.
               </p>
