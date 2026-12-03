@@ -288,18 +288,7 @@ export default function ClubeDeMembrosClient() {
         <section className="px-4 pb-14 pt-8 sm:px-6 md:pb-20 md:pt-12">
           <div className="mx-auto max-w-6xl">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <Link
-                href="/"
-                className="rounded-full border border-[#E9DDC9] bg-white px-4 py-2.5 text-sm font-bold text-[#514A42] transition hover:bg-[#FFF8EC]"
-              >
-                ← Voltar ao início
-              </Link>
-              <Link
-                href="#planos"
-                className="rounded-full bg-[#2D2A26] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#514A42]"
-              >
-                Conhecer os planos →
-              </Link>
+              
             </div>
 
             <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.10)] lg:grid-cols-[1.05fr_0.95fr]">
