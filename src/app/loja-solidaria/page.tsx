@@ -1642,12 +1642,7 @@ export default function LojaSolidariaPage() {
         )}
 
         <div className="px-4 py-8 text-center">
-          <Link
-            href="/"
-            className="rounded-full bg-gray-950 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-gray-800"
-          >
-            Voltar para a página principal
-          </Link>
+         
         </div>
       </main>
     </>
