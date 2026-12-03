@@ -689,7 +689,7 @@ export default function AreaDoColecionadorPage() {
               </div>
 
               <div className="mt-5 text-center">
-                <p className="text-xs font-black uppercase tracking-wide text-yellow-200">
+                <p className="text-xs font-black uppercase tracking-wide text-red-400">
                   Ingresso especial
                 </p>
                 <h2 className="mt-2 text-3xl font-black">
@@ -1073,11 +1073,11 @@ export default function AreaDoColecionadorPage() {
         <Section id="ranking" className="pb-12 print:hidden">
           <Card className="bg-gray-950 p-6 text-white md:p-10">
             <div className="text-center">
-              <Tag variant="yellow">Ranking dos colecionadores</Tag>
+              <Tag>Ranking dos colecionadores</Tag>
               <h2 className="mt-4 text-3xl font-black md:text-5xl">
                 Top Colecionadores da Solidariedade
               </h2>
-              <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-gray-300">
+              <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-white">
                 Em breve, os colecionadores poderão aparecer no ranking conforme
                 suas compras aprovadas e participação nas campanhas.
               </p>
