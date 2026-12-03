@@ -1640,11 +1640,7 @@ export default function LojaSolidariaPage() {
             onClose={() => setProdutoAmpliado(null)}
           />
         )}
-
-        <div className="px-4 py-8 text-center">
-         
-        </div>
       </main>
     </>
   );
-}
+}     
