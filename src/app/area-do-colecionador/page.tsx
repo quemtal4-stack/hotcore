@@ -689,13 +689,13 @@ export default function AreaDoColecionadorPage() {
               </div>
 
               <div className="mt-5 rounded-[2rem] bg-white p-5 text-center">
-                <p className="text-xs font-black uppercase tracking-wide text-red-600">
+                <p className="text-xs font-black uppercase tracking-wide text-red-700">
                   Ingresso especial
                 </p>
                 <h2 className="mt-2 text-3xl font-black text-gray-950">
                   Eternizados {ANO_COLECAO}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-gray-950">
+                <p className="mt-2 text-sm font-semibold leading-relaxed text-gray-950">
                   A peça especial da coleção, com possibilidade de salvar um
                   nome personalizado na pasta do colecionador.
                 </p>
@@ -1074,10 +1074,10 @@ export default function AreaDoColecionadorPage() {
           <Card className="bg-gray-950 p-6 text-white md:p-10">
             <div className="text-center">
               <Tag>Ranking dos colecionadores</Tag>
-              <h2 className="mt-4 text-3xl font-black text-red-300 md:text-5xl">
+              <h2 className="mt-4 text-3xl font-black text-red-500 md:text-5xl">
                 Top Colecionadores da Solidariedade
               </h2>
-              <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-red-300">
+              <p className="mx-auto mt-4 max-w-3xl text-lg font-semibold leading-relaxed text-red-500">
                 Em breve, os colecionadores poderão aparecer no ranking conforme
                 suas compras aprovadas e participação nas campanhas.
               </p>
