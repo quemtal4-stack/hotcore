@@ -380,7 +380,7 @@ export default function SecaoCamisasEventos() {
   }
 
   return (
-    <>
+    <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-2">
       {camisasHome.map((camisa, index) => {
         const formulario = obterFormulario(camisa.id);
         const primeiraCamisa = index === 0;
@@ -655,6 +655,6 @@ export default function SecaoCamisasEventos() {
           </article>
         );
       })}
-    </>
+    </div>
   );
 }
