@@ -415,7 +415,9 @@ function ImagemProduto({
   if (imagemIndisponivel) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#fff7e8] p-6 text-center text-gray-600">
-        <span className="text-5xl" aria-hidden="true">🖼️</span>
+        <span className="text-5xl" aria-hidden="true">
+          🖼️
+        </span>
         <span className="text-sm font-bold">Imagem em preparação</span>
       </div>
     );
@@ -486,7 +488,9 @@ function ModalZoomProduto({
         <div className="relative min-h-[50vh] flex-1 bg-[#fff7e8]">
           {imagemIndisponivel ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-gray-700">
-              <span className="text-6xl" aria-hidden="true">🖼️</span>
+              <span className="text-6xl" aria-hidden="true">
+                🖼️
+              </span>
               <p className="text-lg font-black">Imagem em preparação</p>
               <p className="max-w-md text-sm">
                 A ampliação estará disponível assim que a imagem deste produto
@@ -586,7 +590,9 @@ function CardKitComQuantidade({
       </div>
 
       <div className="mt-4 rounded-2xl bg-gray-50 p-4 text-center">
-        <p className="text-xs font-black uppercase text-gray-600">Total selecionado</p>
+        <p className="text-xs font-black uppercase text-gray-600">
+          Total selecionado
+        </p>
         <p className="mt-1 text-lg font-black text-gray-950">
           {formatarMoeda(totalValor)}
         </p>
@@ -716,7 +722,9 @@ function CardCamisa({
         </div>
 
         <div className="mt-5">
-          <p className="mb-3 text-sm font-black text-gray-800">Escolha o tamanho:</p>
+          <p className="mb-3 text-sm font-black text-gray-800">
+            Escolha o tamanho:
+          </p>
           <div className="flex flex-wrap gap-2">
             {TAMANHOS_CAMISA.map((tamanho) => (
               <button
@@ -1011,7 +1019,9 @@ function SecaoLivros({
   return (
     <div className="mt-12">
       <div className="mb-8 text-center">
-        <h3 className="text-2xl font-black text-red-800 md:text-4xl">{titulo}</h3>
+        <h3 className="text-2xl font-black text-red-800 md:text-4xl">
+          {titulo}
+        </h3>
         <p className="mx-auto mt-3 max-w-3xl text-base font-medium leading-relaxed text-gray-800 md:text-lg">
           {descricao}
         </p>
@@ -1050,7 +1060,9 @@ function FormularioProjetoEspecial() {
       className="mx-auto mt-8 max-w-2xl space-y-4 rounded-2xl border border-red-100 bg-[#fff7e8] p-5 text-left shadow-sm sm:p-7"
     >
       <label className="block">
-        <span className="mb-2 block text-sm font-black text-gray-900">Seu nome</span>
+        <span className="mb-2 block text-sm font-black text-gray-900">
+          Seu nome
+        </span>
         <input
           value={nome}
           onChange={(event) => setNome(event.target.value)}
@@ -1256,6 +1268,30 @@ export default function LojaSolidariaPage() {
     }));
   }
 
+  function ampliarIngresso(event: React.MouseEvent<HTMLDivElement>) {
+    const alvo = event.target;
+
+    if (!(alvo instanceof HTMLElement)) {
+      return;
+    }
+
+    const imagem =
+      alvo instanceof HTMLImageElement
+        ? alvo
+        : alvo
+            .closest("button[aria-label*='Ampliar'], a")
+            ?.querySelector("img");
+
+    if (!imagem || !imagem.alt) {
+      return;
+    }
+
+    setProdutoAmpliado({
+      imagem: imagem.currentSrc || imagem.src,
+      titulo: imagem.alt,
+    });
+  }
+
   const livrosInfantis = useMemo(
     () =>
       gerarLivrosPreVenda({
@@ -1349,7 +1385,9 @@ export default function LojaSolidariaPage() {
           </div>
         </section>
 
-        <SecaoIngressosHistoricosLojaSolidaria />
+        <div onClick={ampliarIngresso}>
+          <SecaoIngressosHistoricosLojaSolidaria />
+        </div>
 
         <section className="bg-white px-4 py-12">
           <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
