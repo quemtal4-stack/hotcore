@@ -58,6 +58,11 @@ type LivroPreVenda = {
   valorPromocional?: number;
 };
 
+type DadosZoomProduto = {
+  titulo: string;
+  imagem: string;
+};
+
 const KITS_ALIMENTOS: KitSolidario[] = [
   {
     id: "alimento-essencial-2kg",
@@ -394,16 +399,129 @@ function montarLinkCompraCamisaLoja({
   return `${CHECKOUT_CAMISAS_URL}?${parametros.toString()}`;
 }
 
+function ImagemProduto({
+  src,
+  alt,
+  sizes,
+  className,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  className: string;
+}) {
+  const [imagemIndisponivel, setImagemIndisponivel] = useState(false);
+
+  if (imagemIndisponivel) {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#fff7e8] p-6 text-center text-gray-600">
+        <span className="text-5xl" aria-hidden="true">🖼️</span>
+        <span className="text-sm font-bold">Imagem em preparação</span>
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      className={className}
+      unoptimized
+      onError={() => setImagemIndisponivel(true)}
+    />
+  );
+}
+
+function ModalZoomProduto({
+  produto,
+  onClose,
+}: {
+  produto: DadosZoomProduto;
+  onClose: () => void;
+}) {
+  const [imagemIndisponivel, setImagemIndisponivel] = useState(false);
+
+  useEffect(() => {
+    function fecharComEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+
+    document.addEventListener("keydown", fecharComEscape);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", fecharComEscape);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Imagem ampliada: ${produto.titulo}`}
+      onClick={onClose}
+    >
+      <div
+        className="relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-4">
+          <h2 className="text-lg font-black text-gray-950 sm:text-2xl">
+            {produto.titulo}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar imagem ampliada"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-950 text-2xl font-black text-white transition hover:bg-red-700"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="relative min-h-[50vh] flex-1 bg-[#fff7e8]">
+          {imagemIndisponivel ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-gray-700">
+              <span className="text-6xl" aria-hidden="true">🖼️</span>
+              <p className="text-lg font-black">Imagem em preparação</p>
+              <p className="max-w-md text-sm">
+                A ampliação estará disponível assim que a imagem deste produto
+                for adicionada.
+              </p>
+            </div>
+          ) : (
+            <Image
+              src={produto.imagem}
+              alt={produto.titulo}
+              fill
+              sizes="100vw"
+              className="object-contain p-3 sm:p-6"
+              unoptimized
+              onError={() => setImagemIndisponivel(true)}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CardKitComQuantidade({
   kit,
   quantidade,
   onAlterarQuantidade,
   destaque = "red",
+  onZoom,
 }: {
   kit: KitSolidario;
   quantidade: number;
   onAlterarQuantidade: (id: string, valor: number) => void;
   destaque?: "red" | "blue";
+  onZoom: (produto: DadosZoomProduto) => void;
 }) {
   const quantidadeAtual = Math.max(1, quantidade || 1);
   const totalValor = quantidadeAtual * kit.valorNumero;
@@ -412,16 +530,22 @@ function CardKitComQuantidade({
 
   return (
     <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[380px]">
-        <Image
+      <button
+        type="button"
+        onClick={() => onZoom({ imagem: kit.imagem, titulo: kit.titulo })}
+        aria-label={`Ampliar imagem de ${kit.titulo}`}
+        className="group relative h-[340px] w-full overflow-hidden rounded-2xl bg-[#fff7e8] text-left sm:h-[380px]"
+      >
+        <ImagemProduto
           src={kit.imagem}
           alt={kit.titulo}
-          fill
           sizes="(max-width: 768px) 100vw, 420px"
-          className="object-contain p-2"
-          unoptimized
+          className="object-contain p-2 transition duration-300 group-hover:scale-105"
         />
-      </div>
+        <span className="absolute bottom-3 right-3 rounded-full bg-gray-950/90 px-4 py-2 text-xs font-black text-white shadow">
+          ⌕ Ampliar
+        </span>
+      </button>
 
       <h3 className="mt-4 text-center text-xl font-black text-red-700">
         {kit.titulo}
@@ -490,10 +614,12 @@ function CardCamisa({
   produto,
   observacao,
   destaque = "red",
+  onZoom,
 }: {
   produto: ProdutoImagem;
   observacao?: string;
   destaque?: "red" | "yellow" | "green";
+  onZoom: (produto: DadosZoomProduto) => void;
 }) {
   const [tamanhoSelecionado, setTamanhoSelecionado] = useState("");
   const [cep, setCep] = useState("");
@@ -536,16 +662,24 @@ function CardCamisa({
 
   return (
     <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-[340px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[400px]">
-        <Image
-          src={produto.imagem}
-          alt={produto.titulo}
-          fill
-          sizes="(max-width: 768px) 100vw, 420px"
-          className="object-contain p-2"
-          unoptimized
-        />
-        <div className="absolute left-3 top-3 rounded-full bg-yellow-400 px-4 py-2 text-xs font-black text-gray-950 shadow">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => onZoom({ imagem: produto.imagem, titulo: produto.titulo })}
+          aria-label={`Ampliar imagem de ${produto.titulo}`}
+          className="group relative block h-[340px] w-full overflow-hidden rounded-2xl bg-[#fff7e8] text-left sm:h-[400px]"
+        >
+          <ImagemProduto
+            src={produto.imagem}
+            alt={produto.titulo}
+            sizes="(max-width: 768px) 100vw, 420px"
+            className="object-contain p-2 transition duration-300 group-hover:scale-105"
+          />
+          <span className="absolute bottom-3 right-3 rounded-full bg-gray-950/90 px-4 py-2 text-xs font-black text-white shadow">
+            ⌕ Ampliar
+          </span>
+        </button>
+        <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-yellow-400 px-4 py-2 text-xs font-black text-gray-950 shadow">
           Pré-venda
         </div>
       </div>
@@ -681,10 +815,12 @@ function GradeCamisas({
   produtos,
   observacao,
   destaque = "red",
+  onZoom,
 }: {
   produtos: ProdutoImagem[];
   observacao?: string;
   destaque?: "red" | "yellow" | "green";
+  onZoom: (produto: DadosZoomProduto) => void;
 }) {
   return (
     <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
@@ -694,13 +830,22 @@ function GradeCamisas({
           produto={produto}
           observacao={observacao}
           destaque={destaque}
+          onZoom={onZoom}
         />
       ))}
     </div>
   );
 }
 
-function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date | null }) {
+function CardLivro({
+  livro,
+  hoje,
+  onZoom,
+}: {
+  livro: LivroPreVenda;
+  hoje: Date | null;
+  onZoom: (produto: DadosZoomProduto) => void;
+}) {
   const status = statusPreVenda(livro, hoje);
   const compraLiberada = livroLiberadoParaCompra(livro, hoje);
 
@@ -720,16 +865,22 @@ function CardLivro({ livro, hoje }: { livro: LivroPreVenda; hoje: Date | null })
 
   return (
     <article className="flex h-full flex-col rounded-3xl border-2 border-red-100 bg-white p-4 shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-[360px] overflow-hidden rounded-2xl bg-[#fff7e8] sm:h-[420px]">
-        <Image
+      <button
+        type="button"
+        onClick={() => onZoom({ imagem: livro.imagem, titulo: livro.titulo })}
+        aria-label={`Ampliar imagem de ${livro.titulo}`}
+        className="group relative h-[360px] w-full overflow-hidden rounded-2xl bg-[#fff7e8] text-left sm:h-[420px]"
+      >
+        <ImagemProduto
           src={livro.imagem}
           alt={livro.titulo}
-          fill
           sizes="(max-width: 768px) 100vw, 440px"
-          className="object-contain p-2"
-          unoptimized
+          className="object-contain p-2 transition duration-300 group-hover:scale-105"
         />
-      </div>
+        <span className="absolute bottom-3 right-3 rounded-full bg-gray-950/90 px-4 py-2 text-xs font-black text-white shadow">
+          ⌕ Ampliar
+        </span>
+      </button>
 
       <div
         className={`mx-auto mt-4 w-fit rounded-full px-4 py-2 text-xs font-black ${statusClasse}`}
@@ -849,11 +1000,13 @@ function SecaoLivros({
   descricao,
   livros,
   hoje,
+  onZoom,
 }: {
   titulo: string;
   descricao: string;
   livros: LivroPreVenda[];
   hoje: Date | null;
+  onZoom: (produto: DadosZoomProduto) => void;
 }) {
   return (
     <div className="mt-12">
@@ -866,7 +1019,7 @@ function SecaoLivros({
 
       <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
         {livros.map((livro) => (
-          <CardLivro key={livro.id} livro={livro} hoje={hoje} />
+          <CardLivro key={livro.id} livro={livro} hoje={hoje} onZoom={onZoom} />
         ))}
       </div>
     </div>
@@ -1082,6 +1235,8 @@ export default function LojaSolidariaPage() {
   const [quantidadesRacao, setQuantidadesRacao] = useState<
     Record<string, number>
   >({});
+  const [produtoAmpliado, setProdutoAmpliado] =
+    useState<DadosZoomProduto | null>(null);
 
   useEffect(() => {
     setHoje(new Date());
@@ -1238,12 +1393,14 @@ export default function LojaSolidariaPage() {
               descricao="Primeira temporada com 18 livros infantis do universo Hot Dogueres."
               livros={livrosInfantis}
               hoje={hoje}
+              onZoom={setProdutoAmpliado}
             />
             <SecaoLivros
               titulo="Livros Infantojuvenis"
               descricao="Série infantojuvenil planejada com 15 livros, seguindo o mesmo sistema de pré-venda."
               livros={livrosInfantojuvenis}
               hoje={hoje}
+              onZoom={setProdutoAmpliado}
             />
           </div>
         </section>
@@ -1271,6 +1428,7 @@ export default function LojaSolidariaPage() {
                 produtos={CAMISAS_EVENTOS_OFICIAIS}
                 observacao="Produto em pré-venda. Não inclui doação de alimentos."
                 destaque="yellow"
+                onZoom={setProdutoAmpliado}
               />
             </div>
           </div>
@@ -1289,6 +1447,7 @@ export default function LojaSolidariaPage() {
                 produtos={CAMISAS_ESPORTIVAS}
                 observacao="Modelo especial por instituição. Produção sob projeto."
                 destaque="green"
+                onZoom={setProdutoAmpliado}
               />
             </div>
           </div>
@@ -1306,6 +1465,7 @@ export default function LojaSolidariaPage() {
                 produtos={CAMISAS_GAMER}
                 observacao="Produto em pré-venda. Não inclui doação de alimentos."
                 destaque="red"
+                onZoom={setProdutoAmpliado}
               />
             </div>
           </div>
@@ -1323,6 +1483,7 @@ export default function LojaSolidariaPage() {
                 produtos={CAMISAS_INFANTIS_JORNADA}
                 observacao="Produto em pré-venda. Não inclui doação de alimentos."
                 destaque="yellow"
+                onZoom={setProdutoAmpliado}
               />
             </div>
           </div>
@@ -1357,6 +1518,7 @@ export default function LojaSolidariaPage() {
                     quantidade={quantidadesAlimentos[kit.id] || 1}
                     onAlterarQuantidade={alterarQuantidadeAlimento}
                     destaque="red"
+                    onZoom={setProdutoAmpliado}
                   />
                 ))}
               </div>
@@ -1378,6 +1540,7 @@ export default function LojaSolidariaPage() {
                     quantidade={quantidadesRacao[kit.id] || 1}
                     onAlterarQuantidade={alterarQuantidadeRacao}
                     destaque="blue"
+                    onZoom={setProdutoAmpliado}
                   />
                 ))}
               </div>
@@ -1432,6 +1595,13 @@ export default function LojaSolidariaPage() {
             </div>
           </div>
         </section>
+
+        {produtoAmpliado && (
+          <ModalZoomProduto
+            produto={produtoAmpliado}
+            onClose={() => setProdutoAmpliado(null)}
+          />
+        )}
 
         <div className="px-4 py-8 text-center">
           <Link
