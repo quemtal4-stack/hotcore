@@ -13,6 +13,7 @@ const kitsAlimentos = {
     valorNumero: 22,
     kg: 2,
     tipo: "kit-alimento",
+    categoria: "kit-alimentacao",
   },
   "cesta-solidaria-5kg": {
     id: "cesta-solidaria-5kg",
@@ -21,6 +22,7 @@ const kitsAlimentos = {
     valorNumero: 55,
     kg: 5,
     tipo: "kit-alimento",
+    categoria: "kit-alimentacao",
   },
   "familia-protegida-10kg": {
     id: "familia-protegida-10kg",
@@ -29,6 +31,7 @@ const kitsAlimentos = {
     valorNumero: 120,
     kg: 10,
     tipo: "kit-alimento",
+    categoria: "kit-alimentacao",
   },
   "cesta-basica-14kg": {
     id: "cesta-basica-14kg",
@@ -37,6 +40,7 @@ const kitsAlimentos = {
     valorNumero: 150,
     kg: 14,
     tipo: "kit-alimento",
+    categoria: "kit-alimentacao",
   },
 } as const;
 
@@ -98,6 +102,9 @@ export default async function CheckoutAlimentosPage({
 
   const kit = kitsAlimentos[kitSelecionado];
 
+  const kgTotal = kit.kg * quantidade;
+  const valorTotal = kit.valorNumero * quantidade;
+
   let linkPagamento: string | null = null;
 
   try {
@@ -107,10 +114,37 @@ export default async function CheckoutAlimentosPage({
       valorUnitario: kit.valorNumero,
       metadata: {
         tipo: "kit-alimento",
+        categoria: "kit-alimentacao",
+        produto: kit.id,
+        titulo: kit.titulo,
+
         kit: kitSelecionado,
+        kit_id: kit.id,
+        kitId: kit.id,
+
         quantidade,
+        quantidade_total: quantidade,
+        quantidadeTotal: quantidade,
+        quantidade_total_compra: quantidade,
+        quantidadeTotalCompra: quantidade,
+
+        kg_por_kit: kit.kg,
         kgPorKit: kit.kg,
-        kgTotal: kit.kg * quantidade,
+
+        kg_total: kgTotal,
+        kgTotal,
+
+        kg_alimentos: kgTotal,
+        kgAlimentos: kgTotal,
+        alimentos_kg: kgTotal,
+        alimentosKg: kgTotal,
+        kg: kgTotal,
+
+        valor_unitario: kit.valorNumero,
+        valorUnitario: kit.valorNumero,
+        valor_total: valorTotal,
+        valorTotal,
+
         admin: modoTeste,
         teste: modoTeste,
       },
