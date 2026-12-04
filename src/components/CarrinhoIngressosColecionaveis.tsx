@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 const META_DOACAO_KG = 106000;
 
@@ -22,18 +23,33 @@ function formatarMoeda(valor: number) {
 }
 
 export default function CarrinhoIngressosColecionaveis() {
-  const [quantidadeComum, setQuantidadeComum] = useState(1);
+  const router = useRouter();
+
+  const [quantidadeComum, setQuantidadeComum] = useState(MIN_INGRESSOS_COMUNS);
   const [incluirSextoIngresso, setIncluirSextoIngresso] = useState(false);
 
   const sextoIngressoLiberado = quantidadeComum === MAX_INGRESSOS_COMUNS;
 
-  const quantidadeTotal = quantidadeComum + (incluirSextoIngresso ? 1 : 0);
+  useEffect(() => {
+    if (!sextoIngressoLiberado && incluirSextoIngresso) {
+      setIncluirSextoIngresso(false);
+    }
+  }, [sextoIngressoLiberado, incluirSextoIngresso]);
 
-  const total =
-    quantidadeComum * VALOR_INGRESSO_COMUM +
-    (incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0);
+  const quantidadeTotal = useMemo(() => {
+    return quantidadeComum + (incluirSextoIngresso ? 1 : 0);
+  }, [quantidadeComum, incluirSextoIngresso]);
 
-  const kgAbatidos = quantidadeComum + (incluirSextoIngresso ? 3 : 0);
+  const total = useMemo(() => {
+    return (
+      quantidadeComum * VALOR_INGRESSO_COMUM +
+      (incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0)
+    );
+  }, [quantidadeComum, incluirSextoIngresso]);
+
+  const kgAbatidos = useMemo(() => {
+    return quantidadeComum + (incluirSextoIngresso ? 3 : 0);
+  }, [quantidadeComum, incluirSextoIngresso]);
 
   const kgRestantes = Math.max(META_DOACAO_KG - kgAbatidos, 0);
 
@@ -42,20 +58,14 @@ export default function CarrinhoIngressosColecionaveis() {
   }, [kgAbatidos]);
 
   function diminuir() {
-    setQuantidadeComum((valorAtual) => {
-      const novoValor = Math.max(valorAtual - 1, MIN_INGRESSOS_COMUNS);
-
-      if (novoValor < MAX_INGRESSOS_COMUNS) {
-        setIncluirSextoIngresso(false);
-      }
-
-      return novoValor;
-    });
+    setQuantidadeComum((valorAtual) =>
+      Math.max(valorAtual - 1, MIN_INGRESSOS_COMUNS),
+    );
   }
 
   function aumentar() {
     setQuantidadeComum((valorAtual) =>
-      Math.min(valorAtual + 1, MAX_INGRESSOS_COMUNS)
+      Math.min(valorAtual + 1, MAX_INGRESSOS_COMUNS),
     );
   }
 
@@ -78,7 +88,7 @@ export default function CarrinhoIngressosColecionaveis() {
       valor: String(total),
     });
 
-    window.location.href = `/cadastro?${params.toString()}`;
+    router.push(`/cadastro?${params.toString()}`);
   }
 
   return (
@@ -105,6 +115,7 @@ export default function CarrinhoIngressosColecionaveis() {
               <p className="text-sm font-bold text-red-700">
                 Meta da campanha
               </p>
+
               <p className="mt-2 text-3xl font-black text-red-700">
                 {formatarKg(META_DOACAO_KG)} kg
               </p>
@@ -114,6 +125,7 @@ export default function CarrinhoIngressosColecionaveis() {
               <p className="text-sm font-bold text-green-700">
                 Sua compra reduz
               </p>
+
               <p className="mt-2 text-3xl font-black text-green-700">
                 {formatarKg(kgAbatidos)} kg
               </p>
@@ -123,6 +135,7 @@ export default function CarrinhoIngressosColecionaveis() {
               <p className="text-sm font-bold text-yellow-800">
                 Total da coleção
               </p>
+
               <p className="mt-2 text-3xl font-black text-yellow-900">
                 {quantidadeTotal} ingresso(s)
               </p>
@@ -186,7 +199,9 @@ export default function CarrinhoIngressosColecionaveis() {
               <button
                 type="button"
                 onClick={diminuir}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-2xl font-black text-gray-700 hover:bg-gray-200"
+                disabled={quantidadeComum <= MIN_INGRESSOS_COMUNS}
+                aria-label="Diminuir quantidade de ingressos colecionáveis"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-2xl font-black text-gray-700 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 -
               </button>
@@ -199,7 +214,8 @@ export default function CarrinhoIngressosColecionaveis() {
                 type="button"
                 onClick={aumentar}
                 disabled={quantidadeComum >= MAX_INGRESSOS_COMUNS}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-2xl font-black text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Aumentar quantidade de ingressos colecionáveis"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-2xl font-black text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 +
               </button>
@@ -211,7 +227,7 @@ export default function CarrinhoIngressosColecionaveis() {
           </div>
 
           <div
-            className={`mt-5 rounded-3xl border p-5 ${
+            className={`mt-5 rounded-3xl border p-5 transition ${
               sextoIngressoLiberado
                 ? "border-yellow-300 bg-yellow-50"
                 : "border-gray-200 bg-white opacity-70"
@@ -238,10 +254,11 @@ export default function CarrinhoIngressosColecionaveis() {
                 type="button"
                 onClick={alternarSextoIngresso}
                 disabled={!sextoIngressoLiberado}
-                className={`rounded-full px-4 py-2 text-sm font-black ${
+                aria-pressed={incluirSextoIngresso}
+                className={`rounded-full px-4 py-2 text-sm font-black transition ${
                   incluirSextoIngresso
-                    ? "bg-green-600 text-white"
-                    : "bg-gray-900 text-white"
+                    ? "bg-green-600 text-white hover:bg-green-700"
+                    : "bg-gray-900 text-white hover:bg-gray-800"
                 } disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500`}
               >
                 {incluirSextoIngresso ? "Adicionado" : "Adicionar"}
@@ -272,6 +289,7 @@ export default function CarrinhoIngressosColecionaveis() {
 
             <div className="flex justify-between border-t border-gray-200 pt-4 text-xl">
               <span className="font-black text-gray-900">Total</span>
+
               <span className="font-black text-red-600">
                 {formatarMoeda(total)}
               </span>
@@ -281,7 +299,7 @@ export default function CarrinhoIngressosColecionaveis() {
           <button
             type="button"
             onClick={continuarParaCadastro}
-            className="mt-6 w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700"
+            className="mt-6 w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 active:scale-95"
           >
             Continuar com meus colecionáveis
           </button>
