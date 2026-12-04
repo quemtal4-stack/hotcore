@@ -3,11 +3,23 @@
 import { useMetaImpacto } from "@/hooks/useMetaImpacto";
 
 function formatarNumero(valor: number) {
-  return new Intl.NumberFormat("pt-BR").format(valor);
+  const numeroSeguro = Number.isFinite(valor) ? valor : 0;
+
+  return new Intl.NumberFormat("pt-BR").format(numeroSeguro);
 }
 
 function formatarPercentual(valor: number) {
-  return `${valor.toFixed(2).replace(".", ",")}%`;
+  const numeroSeguro = Number.isFinite(valor) ? valor : 0;
+
+  return `${numeroSeguro.toFixed(2).replace(".", ",")}%`;
+}
+
+function calcularPercentual(valorAtual: number, meta: number) {
+  if (!Number.isFinite(valorAtual) || !Number.isFinite(meta) || meta <= 0) {
+    return 0;
+  }
+
+  return Math.min((valorAtual / meta) * 100, 100);
 }
 
 function BarraProgresso({
@@ -54,6 +66,32 @@ export function TermometroImpacto() {
     );
   }
 
+  const metaIngressos = data.meta?.ingressos ?? 0;
+  const ingressosVendidos = data.ingressos?.vendidos ?? 0;
+  const ingressosComuns = data.ingressos?.comuns ?? 0;
+  const ingressosEternizados = data.ingressos?.eternizados ?? 0;
+  const ingressosRestantes =
+    data.ingressos?.restantes ?? Math.max(metaIngressos - ingressosVendidos, 0);
+  const percentualIngressos =
+    data.ingressos?.percentual ??
+    calcularPercentual(ingressosVendidos, metaIngressos);
+
+  const metaAlimentosKg = data.meta?.alimentos_kg ?? 0;
+  const metaAlimentosToneladas =
+    data.meta?.alimentos_toneladas ?? metaAlimentosKg / 1000;
+
+  const alimentosKg = data.alimentos?.kg ?? 0;
+  const alimentosRestantesKg =
+    data.alimentos?.restantes_kg ?? Math.max(metaAlimentosKg - alimentosKg, 0);
+  const percentualAlimentos =
+    data.alimentos?.percentual ??
+    calcularPercentual(alimentosKg, metaAlimentosKg);
+
+  const alimentosPorIngressos = data.fontes?.ingressos_kg ?? 0;
+  const alimentosPorKits = data.fontes?.kits_kg ?? 0;
+  const alimentosPorMembros = data.fontes?.membros_kg ?? 0;
+  const alimentosPorOutros = data.fontes?.outros_kg ?? 0;
+
   return (
     <section className="grid gap-6 md:grid-cols-2">
       <article className="rounded-3xl border border-red-100 bg-white p-6 shadow-lg md:p-8">
@@ -63,31 +101,28 @@ export function TermometroImpacto() {
           </p>
 
           <h2 className="mt-2 text-3xl font-black leading-tight text-zinc-950 md:text-4xl">
-            {formatarNumero(data.ingressos.vendidos)} de{" "}
-            {formatarNumero(data.meta.ingressos)} ingressos
+            {formatarNumero(ingressosVendidos)} de{" "}
+            {formatarNumero(metaIngressos)} ingressos
           </h2>
 
           <p className="mt-3 text-lg font-bold leading-relaxed text-zinc-700 md:text-xl">
             Faltam{" "}
             <span className="font-black text-red-600">
-              {formatarNumero(data.ingressos.restantes)}
+              {formatarNumero(ingressosRestantes)}
             </span>{" "}
             ingressos para batermos a meta.
           </p>
         </div>
 
-        <BarraProgresso
-          percentual={data.ingressos.percentual}
-          cor="bg-red-600"
-        />
+        <BarraProgresso percentual={percentualIngressos} cor="bg-red-600" />
 
         <div className="mt-4 flex items-center justify-between gap-3 text-base font-black text-zinc-700 md:text-lg">
           <span className="rounded-full bg-red-50 px-4 py-2 text-red-600">
-            {formatarPercentual(data.ingressos.percentual)}
+            {formatarPercentual(percentualIngressos)}
           </span>
 
           <span className="rounded-full bg-zinc-100 px-4 py-2 text-zinc-800">
-            Meta: {formatarNumero(data.meta.ingressos)}
+            Meta: {formatarNumero(metaIngressos)}
           </span>
         </div>
 
@@ -98,7 +133,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.ingressos.comuns)}
+              {formatarNumero(ingressosComuns)}
             </p>
           </div>
 
@@ -108,7 +143,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.ingressos.eternizados)}
+              {formatarNumero(ingressosEternizados)}
             </p>
           </div>
         </div>
@@ -121,31 +156,28 @@ export function TermometroImpacto() {
           </p>
 
           <h2 className="mt-2 text-3xl font-black leading-tight text-zinc-950 md:text-4xl">
-            {formatarNumero(data.alimentos.kg)} kg de{" "}
-            {formatarNumero(data.meta.alimentos_kg)} kg
+            {formatarNumero(alimentosKg)} kg de{" "}
+            {formatarNumero(metaAlimentosKg)} kg
           </h2>
 
           <p className="mt-3 text-lg font-bold leading-relaxed text-zinc-700 md:text-xl">
             Meta total:{" "}
             <span className="font-black text-green-700">
-              {data.meta.alimentos_toneladas} toneladas
+              {formatarNumero(metaAlimentosToneladas)} toneladas
             </span>{" "}
             de alimentos não perecíveis.
           </p>
         </div>
 
-        <BarraProgresso
-          percentual={data.alimentos.percentual}
-          cor="bg-green-600"
-        />
+        <BarraProgresso percentual={percentualAlimentos} cor="bg-green-600" />
 
         <div className="mt-4 flex items-center justify-between gap-3 text-base font-black text-zinc-700 md:text-lg">
           <span className="rounded-full bg-green-50 px-4 py-2 text-green-700">
-            {formatarPercentual(data.alimentos.percentual)}
+            {formatarPercentual(percentualAlimentos)}
           </span>
 
           <span className="rounded-full bg-zinc-100 px-4 py-2 text-zinc-800">
-            Faltam {formatarNumero(data.alimentos.restantes_kg)} kg
+            Faltam {formatarNumero(alimentosRestantesKg)} kg
           </span>
         </div>
 
@@ -156,7 +188,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.fontes.ingressos_kg)} kg
+              {formatarNumero(alimentosPorIngressos)} kg
             </p>
           </div>
 
@@ -166,7 +198,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.fontes.kits_kg)} kg
+              {formatarNumero(alimentosPorKits)} kg
             </p>
           </div>
 
@@ -176,7 +208,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.fontes.membros_kg)} kg
+              {formatarNumero(alimentosPorMembros)} kg
             </p>
           </div>
 
@@ -186,7 +218,7 @@ export function TermometroImpacto() {
             </p>
 
             <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(data.fontes.outros_kg)} kg
+              {formatarNumero(alimentosPorOutros)} kg
             </p>
           </div>
         </div>
