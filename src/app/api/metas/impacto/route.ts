@@ -80,6 +80,14 @@ function inteiroSeguro(valor: unknown, padrao = 0) {
   return numero;
 }
 
+function normalizarTexto(valor: unknown) {
+  return textoSeguro(valor)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 function booleanoSeguro(valor: unknown) {
   if (typeof valor === "boolean") {
     return valor;
@@ -98,14 +106,6 @@ function booleanoSeguro(valor: unknown) {
     texto === "yes" ||
     texto === "s"
   );
-}
-
-function normalizarTexto(valor: unknown) {
-  return textoSeguro(valor)
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
 }
 
 function limitarPercentual(valor: number) {
@@ -172,18 +172,6 @@ function primeiroNumeroPositivo(...valores: unknown[]) {
   }
 
   return 0;
-}
-
-function primeiraString(...valores: unknown[]) {
-  for (const valor of valores) {
-    const texto = textoSeguro(valor);
-
-    if (texto) {
-      return texto;
-    }
-  }
-
-  return "";
 }
 
 function montarTextoBusca(pedido: PedidoBanco, metadata: MetadataPedido) {
@@ -545,7 +533,10 @@ export async function GET() {
         fixos: resumoIngressos.fixos,
         eventos: resumoIngressos.eventos,
         eternizados: resumoIngressos.eternizados,
+
+        arquivo: resumoIngressos.arquivos,
         arquivos: resumoIngressos.arquivos,
+
         outros: resumoIngressos.outros,
 
         restantes: ingressosRestantes,
@@ -571,14 +562,24 @@ export async function GET() {
       },
 
       regra: {
-        ingressos_fixos: "Ingressos fixos/colecionáveis contam como 1 ingresso vendido.",
-        ingressos_eventos: "Ingressos de eventos contam como 1 ingresso vendido.",
-        ingressos_arquivos: "Ingressos Arquivo contam como 1 ingresso vendido.",
-        ingressos_eternizados: "Ingressos Eternizados contam como 1 ingresso vendido e 3 kg de alimentos.",
-        ingressos_comuns: "Ingressos comuns, fixos, eventos e arquivos contam como 1 kg de alimento quando houver impacto alimentar informado.",
-        clube_apoiador: "Planos mensais de 1 kg contam 1 kg por pagamento aprovado.",
-        clube_guardiao: "Plano Guardião conta 3 kg por pagamento aprovado.",
-        clube_eternizado: "Plano anual Eternizados conta 14 kg por pagamento aprovado.",
+        ingressos_fixos:
+          "Ingressos fixos/colecionáveis contam como 1 ingresso vendido.",
+        ingressos_eventos:
+          "Ingressos de eventos contam como 1 ingresso vendido.",
+        ingressos_arquivo:
+          "Ingressos Arquivo contam como 1 ingresso vendido.",
+        ingressos_arquivos:
+          "Ingressos Arquivo contam como 1 ingresso vendido.",
+        ingressos_eternizados:
+          "Ingressos Eternizados contam como 1 ingresso vendido e 3 kg de alimentos.",
+        ingressos_comuns:
+          "Ingressos comuns, fixos, eventos e arquivos contam como 1 kg de alimento quando houver impacto alimentar informado.",
+        clube_apoiador:
+          "Planos mensais de 1 kg contam 1 kg por pagamento aprovado.",
+        clube_guardiao:
+          "Plano Guardião conta 3 kg por pagamento aprovado.",
+        clube_eternizado:
+          "Plano anual Eternizados conta 14 kg por pagamento aprovado.",
         meta_total: "Meta total de alimentos: 106 toneladas.",
       },
 
