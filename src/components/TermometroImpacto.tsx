@@ -43,6 +43,27 @@ function BarraProgresso({
   );
 }
 
+function CardResumo({
+  titulo,
+  valor,
+  sufixo = "",
+}: {
+  titulo: string;
+  valor: number;
+  sufixo?: string;
+}) {
+  return (
+    <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
+      <p className="text-base font-bold text-zinc-600 md:text-lg">{titulo}</p>
+
+      <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
+        {formatarNumero(valor)}
+        {sufixo}
+      </p>
+    </div>
+  );
+}
+
 export function TermometroImpacto() {
   const { data, loading, error } = useMetaImpacto();
 
@@ -67,11 +88,23 @@ export function TermometroImpacto() {
   }
 
   const metaIngressos = data.meta?.ingressos ?? 0;
+
   const ingressosVendidos = data.ingressos?.vendidos ?? 0;
   const ingressosComuns = data.ingressos?.comuns ?? 0;
+  const ingressosFixos = data.ingressos?.fixos ?? 0;
+  const ingressosEventos = data.ingressos?.eventos ?? 0;
   const ingressosEternizados = data.ingressos?.eternizados ?? 0;
+  const ingressosArquivo =
+    data.ingressos?.arquivo ?? data.ingressos?.arquivos ?? 0;
+
+  const ingressosOutros = Math.max(
+    ingressosComuns - ingressosFixos - ingressosEventos - ingressosArquivo,
+    0,
+  );
+
   const ingressosRestantes =
     data.ingressos?.restantes ?? Math.max(metaIngressos - ingressosVendidos, 0);
+
   const percentualIngressos =
     data.ingressos?.percentual ??
     calcularPercentual(ingressosVendidos, metaIngressos);
@@ -127,25 +160,25 @@ export function TermometroImpacto() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Ingressos comuns
-            </p>
+          <CardResumo titulo="Ingressos fixos" valor={ingressosFixos} />
+          <CardResumo titulo="Ingressos eventos" valor={ingressosEventos} />
+          <CardResumo titulo="Eternizados" valor={ingressosEternizados} />
+          <CardResumo titulo="Ingresso Arquivo" valor={ingressosArquivo} />
 
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(ingressosComuns)}
-            </p>
-          </div>
+          {ingressosOutros > 0 && (
+            <CardResumo titulo="Outros ingressos" valor={ingressosOutros} />
+          )}
+        </div>
 
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Eternizados
-            </p>
+        <div className="mt-5 rounded-2xl bg-red-50 p-4">
+          <p className="text-sm font-black uppercase tracking-wide text-red-600">
+            Contagem incluída no termômetro
+          </p>
 
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(ingressosEternizados)}
-            </p>
-          </div>
+          <p className="mt-2 text-sm font-bold leading-relaxed text-zinc-700 md:text-base">
+            Entram aqui os ingressos fixos, ingressos de eventos, ingressos
+            eternizados e Ingresso Arquivo aprovados no pagamento.
+          </p>
         </div>
       </article>
 
@@ -182,45 +215,25 @@ export function TermometroImpacto() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Por ingressos
-            </p>
+          <CardResumo
+            titulo="Por ingressos"
+            valor={alimentosPorIngressos}
+            sufixo=" kg"
+          />
 
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(alimentosPorIngressos)} kg
-            </p>
-          </div>
+          <CardResumo titulo="Por kits" valor={alimentosPorKits} sufixo=" kg" />
 
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Por kits
-            </p>
+          <CardResumo
+            titulo="Por membros"
+            valor={alimentosPorMembros}
+            sufixo=" kg"
+          />
 
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(alimentosPorKits)} kg
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Por membros
-            </p>
-
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(alimentosPorMembros)} kg
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
-            <p className="text-base font-bold text-zinc-600 md:text-lg">
-              Outros
-            </p>
-
-            <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
-              {formatarNumero(alimentosPorOutros)} kg
-            </p>
-          </div>
+          <CardResumo
+            titulo="Outros"
+            valor={alimentosPorOutros}
+            sufixo=" kg"
+          />
         </div>
       </article>
     </section>
