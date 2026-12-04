@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-type MetaImpacto = {
+export type MetaImpacto = {
   meta: {
     ingressos: number;
     alimentos_kg: number;
@@ -44,6 +44,82 @@ type EstadoMetaImpacto = {
   error: string | null;
 };
 
+const INTERVALO_ATUALIZACAO_MS = 15000;
+
+function limitarPercentual(valor: number) {
+  if (!Number.isFinite(valor)) return 0;
+
+  return Math.min(Math.max(valor, 0), 100);
+}
+
+function normalizarNumero(valor: unknown) {
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return valor;
+  }
+
+  return 0;
+}
+
+function normalizarMetaImpacto(json: MetaImpacto): MetaImpacto {
+  const metaIngressos = normalizarNumero(json?.meta?.ingressos);
+  const metaAlimentosKg = normalizarNumero(json?.meta?.alimentos_kg);
+  const alimentosKg = normalizarNumero(json?.alimentos?.kg);
+  const ingressosVendidos = normalizarNumero(json?.ingressos?.vendidos);
+  const ingressosComuns = normalizarNumero(json?.ingressos?.comuns);
+  const ingressosEternizados = normalizarNumero(json?.ingressos?.eternizados);
+
+  const alimentosToneladas = alimentosKg / 1000;
+  const restantesKg = Math.max(metaAlimentosKg - alimentosKg, 0);
+  const ingressosRestantes = Math.max(metaIngressos - ingressosVendidos, 0);
+
+  return {
+    meta: {
+      ingressos: metaIngressos,
+      alimentos_kg: metaAlimentosKg,
+      alimentos_toneladas:
+        normalizarNumero(json?.meta?.alimentos_toneladas) ||
+        metaAlimentosKg / 1000,
+    },
+    ingressos: {
+      vendidos: ingressosVendidos,
+      comuns: ingressosComuns,
+      eternizados: ingressosEternizados,
+      restantes:
+        normalizarNumero(json?.ingressos?.restantes) || ingressosRestantes,
+      percentual: limitarPercentual(
+        normalizarNumero(json?.ingressos?.percentual),
+      ),
+    },
+    alimentos: {
+      kg: alimentosKg,
+      toneladas:
+        normalizarNumero(json?.alimentos?.toneladas) || alimentosToneladas,
+      restantes_kg:
+        normalizarNumero(json?.alimentos?.restantes_kg) || restantesKg,
+      restantes_toneladas:
+        normalizarNumero(json?.alimentos?.restantes_toneladas) ||
+        restantesKg / 1000,
+      percentual: limitarPercentual(
+        normalizarNumero(json?.alimentos?.percentual),
+      ),
+    },
+    fontes: {
+      ingressos_kg: normalizarNumero(json?.fontes?.ingressos_kg),
+      kits_kg: normalizarNumero(json?.fontes?.kits_kg),
+      membros_kg: normalizarNumero(json?.fontes?.membros_kg),
+      outros_kg: normalizarNumero(json?.fontes?.outros_kg),
+    },
+    regra: {
+      ingressos_comuns: json?.regra?.ingressos_comuns || "",
+      ingressos_eternizados: json?.regra?.ingressos_eternizados || "",
+      clube_apoiador: json?.regra?.clube_apoiador || "",
+      clube_fundador: json?.regra?.clube_fundador || "",
+      clube_eternizado: json?.regra?.clube_eternizado || "",
+      meta_total: json?.regra?.meta_total || "",
+    },
+  };
+}
+
 export function useMetaImpacto() {
   const [estado, setEstado] = useState<EstadoMetaImpacto>({
     data: null,
@@ -51,64 +127,77 @@ export function useMetaImpacto() {
     error: null,
   });
 
+  const carregarMeta = useCallback(async (signal?: AbortSignal) => {
+    setEstado((estadoAtual) => ({
+      ...estadoAtual,
+      loading: estadoAtual.data === null,
+      error: null,
+    }));
+
+    try {
+      const resposta = await fetch("/api/metas/impacto", {
+        method: "GET",
+        cache: "no-store",
+        signal,
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao carregar a meta de impacto.");
+      }
+
+      const json = (await resposta.json()) as MetaImpacto;
+      const dadosNormalizados = normalizarMetaImpacto(json);
+
+      setEstado({
+        data: dadosNormalizados,
+        loading: false,
+        error: null,
+      });
+    } catch (error) {
+      if (signal?.aborted) {
+        return;
+      }
+
+      setEstado((estadoAtual) => ({
+        data: estadoAtual.data,
+        loading: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Erro desconhecido ao carregar a meta.",
+      }));
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
-    let montado = true;
 
-    async function carregarMeta() {
-      try {
-        if (montado) {
-          setEstado((estadoAtual) => ({
-            ...estadoAtual,
-            loading: true,
-            error: null,
-          }));
-        }
+    carregarMeta(controller.signal);
 
-        const resposta = await fetch("/api/metas/impacto", {
-          method: "GET",
-          cache: "no-store",
-          signal: controller.signal,
-        });
+    const intervalo = window.setInterval(() => {
+      carregarMeta();
+    }, INTERVALO_ATUALIZACAO_MS);
 
-        if (!resposta.ok) {
-          throw new Error("Erro ao carregar a meta de impacto.");
-        }
-
-        const json = (await resposta.json()) as MetaImpacto;
-
-        if (montado) {
-          setEstado({
-            data: json,
-            loading: false,
-            error: null,
-          });
-        }
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (montado) {
-          setEstado({
-            data: null,
-            loading: false,
-            error:
-              error instanceof Error
-                ? error.message
-                : "Erro desconhecido ao carregar a meta.",
-          });
-        }
+    function atualizarAoVoltarParaAba() {
+      if (document.visibilityState === "visible") {
+        carregarMeta();
       }
     }
 
-    carregarMeta();
+    document.addEventListener("visibilitychange", atualizarAoVoltarParaAba);
 
     return () => {
-      montado = false;
       controller.abort();
+      window.clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", atualizarAoVoltarParaAba);
     };
-  }, []);
+  }, [carregarMeta]);
 
-  return estado;
+  return {
+    ...estado,
+    refetch: carregarMeta,
+  };
 }
