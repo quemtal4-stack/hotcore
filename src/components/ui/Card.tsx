@@ -1,11 +1,27 @@
-import { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
+
+type CardVariant = "default" | "elevated" | "outline";
+type CardPadding = "none" | "sm" | "md" | "lg";
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  variant?: "default" | "elevated" | "outline";
-  padding?: "none" | "sm" | "md" | "lg";
+  variant?: CardVariant;
+  padding?: CardPadding;
 }
+
+const cardVariants: Record<CardVariant, string> = {
+  default: "bg-white shadow-card",
+  elevated: "bg-white shadow-hotcore",
+  outline: "border border-gray-200 bg-white",
+};
+
+const cardPaddings: Record<CardPadding, string> = {
+  none: "p-0",
+  sm: "p-3",
+  md: "p-4",
+  lg: "p-6",
+};
 
 export function Card({
   children,
@@ -14,26 +30,13 @@ export function Card({
   className,
   ...props
 }: CardProps) {
-  const variants = {
-    default: "bg-white shadow-card",
-    elevated: "bg-white shadow-hotcore",
-    outline: "bg-white border border-gray-200",
-  };
-
-  const paddings = {
-    none: "p-0",
-    sm: "p-3",
-    md: "p-4",
-    lg: "p-6",
-  };
-
   return (
     <div
       className={twMerge(
         "rounded-hotcore",
-        variants[variant],
-        paddings[padding],
-        className
+        cardVariants[variant],
+        cardPaddings[padding],
+        className,
       )}
       {...props}
     >
