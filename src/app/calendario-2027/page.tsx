@@ -841,9 +841,8 @@ export default function Calendario2027Page() {
     <>
       <SetasNavegacao
         anterior="/cadastro-parceiro"
-        proxima="/parceiros-empresas"
         labelAnterior="Voltar para cadastro de parceiro"
-        labelProxima="Ir para parceiros empresas"
+        
       />
 
       <main>
