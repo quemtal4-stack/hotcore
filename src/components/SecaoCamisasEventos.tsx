@@ -34,7 +34,7 @@ const CAMISAS_EVENTOS: CamisaEvento[] = [
   {
     id: "camisa-hot-dogueres-salva-vidas-2027",
     titulo: "Camisa Hot Dogueres Salva Vidas",
-    projeto:"HEMOSE",
+    projeto:"FUTURO",
     descricao:
       "Camisa oficial do projeto. A compra será feita pelo site e a retirada acontecerá no local do evento.",
     imagem: "/camisas/camisa-gastronomia-que-salva-vidas.png",
@@ -47,13 +47,13 @@ const CAMISAS_EVENTOS: CamisaEvento[] = [
   {
     id: "camisa-gastronomia-que-salva-vidas-hemose-2027",
     titulo: "Camisa Gastronomia que Salva Vidas",
-    projeto: "HEMOSE",
+    projeto: "FUTURO",
     descricao:
       "Camisa oficial da ação Gastronomia que Salva Vidas. Entrega no evento, sem venda em dinheiro no local.",
     imagem: "/camisas/camisa-gastronomia-que-salva-vidas.png",
     valor: VALOR_PADRAO_CAMISA_EVENTO,
     dataEvento: "2027-03-30T17:00:00-03:00",
-    localRetirada: "Local do evento HEMOSE — ponto de retirada será informado.",
+    localRetirada: "Local do evento a definir — ponto de retirada será informado.",
     observacaoRetirada:
       "Leve documento com CPF para conferência. A retirada será feita pela lista gerada no site.",
   },
