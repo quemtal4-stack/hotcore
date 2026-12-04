@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const META_INGRESSOS = 2562;
+const META_INGRESSOS = 102000;
 const META_ALIMENTOS_KG = 106000;
 
 const STATUS_PAGOS = [
