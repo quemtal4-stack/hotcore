@@ -37,7 +37,8 @@ function numeroSeguro(valor: unknown, padrao = 0) {
   }
 
   if (typeof valor === "string") {
-    const numero = Number(valor);
+    const texto = valor.trim().replace(",", ".");
+    const numero = Number(texto);
 
     if (Number.isFinite(numero)) {
       return numero;
@@ -71,8 +72,12 @@ function ehStatusPago(status: unknown) {
   );
 }
 
+function obterMetadata(pedido: PedidoMeta) {
+  return pedido.metadata || {};
+}
+
 function ehPedidoDeRacao(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
+  const metadata = obterMetadata(pedido);
 
   return (
     contem(pedido.tipo, ["racao", "ração", "pet", "animal"]) ||
@@ -90,7 +95,7 @@ function ehPedidoDeRacao(pedido: PedidoMeta) {
 }
 
 function ehPedidoDeIngresso(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
+  const metadata = obterMetadata(pedido);
 
   return (
     contem(pedido.tipo, [
@@ -185,7 +190,7 @@ function ehPedidoDeIngresso(pedido: PedidoMeta) {
 }
 
 function ehIngressoEternizado(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
+  const metadata = obterMetadata(pedido);
 
   return (
     ehPedidoDeIngresso(pedido) &&
@@ -203,12 +208,128 @@ function ehIngressoEternizado(pedido: PedidoMeta) {
   );
 }
 
-function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
+function obterQuantidade(pedido: PedidoMeta) {
+  const metadata = obterMetadata(pedido);
+
+  const quantidade =
+    numeroSeguro(pedido.quantidade) ||
+    numeroSeguro(metadata.quantidade_total_compra) ||
+    numeroSeguro(metadata.quantidadeTotalCompra) ||
+    numeroSeguro(metadata.quantidade_total) ||
+    numeroSeguro(metadata.quantidadeTotal) ||
+    numeroSeguro(metadata.quantidade) ||
+    numeroSeguro(metadata.ingressos) ||
+    0;
+
+  return Math.max(0, Math.floor(quantidade));
+}
+
+function obterQuantidadeIngressosComuns(pedido: PedidoMeta) {
+  const metadata = obterMetadata(pedido);
+
+  const quantidade =
+    numeroSeguro(metadata.ingressos) ||
+    numeroSeguro(metadata.quantidade_ingressos) ||
+    numeroSeguro(metadata.quantidadeIngressos) ||
+    numeroSeguro(metadata.quantidade_total) ||
+    numeroSeguro(metadata.quantidadeTotal) ||
+    numeroSeguro(pedido.quantidade) ||
+    0;
+
+  return Math.max(0, Math.floor(quantidade));
+}
+
+function obterIngressosSimbolicos(pedido: PedidoMeta) {
+  const metadata = obterMetadata(pedido);
+
+  const ingressos =
+    numeroSeguro(metadata.ingressos_simbolicos) ||
+    numeroSeguro(metadata.ingressosSimbolicos) ||
+    numeroSeguro(metadata.ingressos_equivalentes) ||
+    numeroSeguro(metadata.ingressosEquivalentes) ||
+    0;
+
+  return Math.max(0, Math.floor(ingressos));
+}
+
+function obterKgAlimentosInformado(pedido: PedidoMeta) {
   if (ehPedidoDeRacao(pedido)) {
+    return 0;
+  }
+
+  const metadata = obterMetadata(pedido);
+
+  return Math.max(
+    0,
+    numeroSeguro(metadata.kg_alimentos) ||
+      numeroSeguro(metadata.kgAlimentos) ||
+      numeroSeguro(metadata.alimentos_kg) ||
+      numeroSeguro(metadata.alimentosKg) ||
+      numeroSeguro(metadata.kg) ||
+      0,
+  );
+}
+
+function obterPesoKgUnitarioPorTexto(pedido: PedidoMeta) {
+  const metadata = obterMetadata(pedido);
+
+  const texto = [
+    pedido.tipo,
+    pedido.categoria,
+    pedido.produto,
+    metadata.tipo,
+    metadata.categoria,
+    metadata.produto,
+    metadata.titulo,
+    metadata.kit,
+  ]
+    .map((valor) => normalizarTexto(valor))
+    .filter(Boolean)
+    .join(" ");
+
+  const match = texto.match(/(\d+(?:[.,]\d+)?)\s*kg/);
+
+  if (!match) {
+    return 0;
+  }
+
+  return numeroSeguro(match[1]);
+}
+
+function obterKgKitAlimentacao(pedido: PedidoMeta) {
+  if (ehPedidoDeRacao(pedido)) {
+    return 0;
+  }
+
+  const metadata = obterMetadata(pedido);
+  const quantidade = obterQuantidade(pedido) || 1;
+
+  const kgInformado = obterKgAlimentosInformado(pedido);
+
+  if (kgInformado > 0) {
+    return kgInformado;
+  }
+
+  const pesoUnitario =
+    numeroSeguro(metadata.peso_kg) ||
+    numeroSeguro(metadata.pesoKg) ||
+    numeroSeguro(metadata.kg_unitario) ||
+    numeroSeguro(metadata.kgUnitario) ||
+    obterPesoKgUnitarioPorTexto(pedido);
+
+  if (pesoUnitario > 0) {
+    return pesoUnitario * quantidade;
+  }
+
+  return 0;
+}
+
+function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
+  if (ehPedidoDeRacao(pedido) || ehPedidoDeIngresso(pedido)) {
     return false;
   }
 
-  const metadata = pedido.metadata || {};
+  const metadata = obterMetadata(pedido);
 
   const temKit =
     contem(pedido.tipo, ["kit", "combo"]) ||
@@ -217,7 +338,8 @@ function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
     contem(metadata.tipo, ["kit", "combo"]) ||
     contem(metadata.categoria, ["kit", "combo"]) ||
     contem(metadata.produto, ["kit", "combo"]) ||
-    contem(metadata.titulo, ["kit", "combo"]);
+    contem(metadata.titulo, ["kit", "combo"]) ||
+    contem(metadata.kit, ["kit", "combo"]);
 
   const temAlimento =
     contem(pedido.tipo, ["alimento", "alimentacao", "alimentação", "cesta"]) ||
@@ -258,69 +380,7 @@ function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
       "cesta",
     ]);
 
-  return temKit && temAlimento;
-}
-
-function obterQuantidade(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
-
-  const quantidade =
-    numeroSeguro(pedido.quantidade) ||
-    numeroSeguro(metadata.quantidade_total_compra) ||
-    numeroSeguro(metadata.quantidadeTotalCompra) ||
-    numeroSeguro(metadata.quantidade_total) ||
-    numeroSeguro(metadata.quantidadeTotal) ||
-    numeroSeguro(metadata.quantidade) ||
-    numeroSeguro(metadata.ingressos) ||
-    0;
-
-  return Math.max(0, Math.floor(quantidade));
-}
-
-function obterQuantidadeIngressosComuns(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
-
-  const quantidade =
-    numeroSeguro(metadata.ingressos) ||
-    numeroSeguro(metadata.quantidade_ingressos) ||
-    numeroSeguro(metadata.quantidadeIngressos) ||
-    numeroSeguro(metadata.quantidade_total) ||
-    numeroSeguro(metadata.quantidadeTotal) ||
-    numeroSeguro(pedido.quantidade) ||
-    0;
-
-  return Math.max(0, Math.floor(quantidade));
-}
-
-function obterIngressosSimbolicos(pedido: PedidoMeta) {
-  const metadata = pedido.metadata || {};
-
-  const ingressos =
-    numeroSeguro(metadata.ingressos_simbolicos) ||
-    numeroSeguro(metadata.ingressosSimbolicos) ||
-    numeroSeguro(metadata.ingressos_equivalentes) ||
-    numeroSeguro(metadata.ingressosEquivalentes) ||
-    0;
-
-  return Math.max(0, Math.floor(ingressos));
-}
-
-function obterKgAlimentosInformado(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return 0;
-  }
-
-  const metadata = pedido.metadata || {};
-
-  return Math.max(
-    0,
-    numeroSeguro(metadata.kg_alimentos) ||
-      numeroSeguro(metadata.kgAlimentos) ||
-      numeroSeguro(metadata.alimentos_kg) ||
-      numeroSeguro(metadata.alimentosKg) ||
-      numeroSeguro(metadata.kg) ||
-      0,
-  );
+  return (temKit && temAlimento) || obterKgKitAlimentacao(pedido) > 0;
 }
 
 function calcularKgMembro(pedido: PedidoMeta) {
@@ -328,7 +388,7 @@ function calcularKgMembro(pedido: PedidoMeta) {
     return 0;
   }
 
-  const metadata = pedido.metadata || {};
+  const metadata = obterMetadata(pedido);
   const tipo = normalizarTexto(pedido.tipo || metadata.tipo);
 
   if (tipo !== "clube_membro" && tipo !== "clube-membro") {
@@ -398,7 +458,6 @@ export async function GET() {
 
         if (eternizado) {
           const qtdEternizados = quantidade || 1;
-          const kgEternizados = kgInformado > 0 ? kgInformado : qtdEternizados * 3;
 
           ingressosVendidosBruto += qtdEternizados;
           ingressosEternizadosVendidosBruto += qtdEternizados;
@@ -406,8 +465,7 @@ export async function GET() {
           continue;
         }
 
-        const qtdComuns = obterQuantidadeIngressosComuns(pedido) || quantidade;
-        const kgComuns = kgInformado > 0 ? kgInformado : qtdComuns;
+        const qtdComuns = obterQuantidadeIngressosComuns(pedido) || quantidade || 1;
 
         ingressosVendidosBruto += qtdComuns;
         ingressosComunsVendidosBruto += qtdComuns;
@@ -421,6 +479,7 @@ export async function GET() {
         ingressosVendidosBruto += ingressosSimbolicos;
         ingressosComunsVendidosBruto += ingressosSimbolicos;
         kgOutros += Math.max(kgInformado, ingressosSimbolicos);
+
         continue;
       }
 
@@ -428,11 +487,17 @@ export async function GET() {
 
       if (kgMembro > 0) {
         kgPorMembros += Math.max(kgMembro, kgInformado);
+
         continue;
       }
 
       if (ehPedidoDeKitAlimentacao(pedido)) {
-        kgPorKits += kgInformado || quantidade;
+        const kgKit = obterKgKitAlimentacao(pedido);
+
+        if (kgKit > 0) {
+          kgPorKits += kgKit;
+        }
+
         continue;
       }
 
@@ -572,9 +637,23 @@ export async function GET() {
         nao_membro:
           "O valor de R$ 85,00 para não membro não altera a regra do termômetro; o que conta é quantidade e kg_alimentos.",
         kits_alimentacao:
-          "Kits de alimentação contam somente em alimentos, não em ingressos.",
+          "Kits de alimentação contam somente em alimentos, não em ingressos. O sistema aceita kg_alimentos, kgAlimentos, alimentos_kg, alimentosKg, kg ou peso no nome do kit, como 12kg.",
         kits_racao:
           "Kits de ração não entram neste termômetro; entram apenas no termômetro de ração.",
+        clube_apoiador:
+          "Apoiador: 1 kg por pagamento mensal aprovado.",
+        clube_lendario:
+          "Lendário: 1 kg por pagamento mensal aprovado.",
+        clube_fundador:
+          "Fundador: 1 kg por pagamento mensal aprovado.",
+        clube_colecionador:
+          "Colecionador: 1 kg por pagamento mensal aprovado.",
+        clube_guardiao:
+          "Guardião: 3 kg por pagamento mensal aprovado.",
+        clube_eternizado:
+          "Eternizados: 14 kg no pagamento anual aprovado.",
+        meta_total:
+          "Meta de 102.000 ingressos no total, sendo 100.000 comuns e 2.000 Eternizados, além de 106 toneladas de alimentos.",
       },
     });
   } catch (error) {
