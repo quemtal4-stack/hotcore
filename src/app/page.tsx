@@ -12,7 +12,7 @@ import SecaoCamisasEventos from "@/components/SecaoCamisasEventos";
 import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
 
-const META_DOACAO_KG = 108000;
+const META_DOACAO_KG = 106000;
 const ALIMENTOS_ARRECADADOS_ATUAL_KG = 0;
 
 const CHECKOUT_ALIMENTO_URL = "/checkout/alimentos";
