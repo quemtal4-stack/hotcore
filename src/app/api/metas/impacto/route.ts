@@ -4,19 +4,38 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const META_INGRESSOS = 102000;
-const META_INGRESSOS_COMUNS = 100000;
-const LIMITE_INGRESSOS_ETERNIZADOS = 2000;
+const META_INGRESSOS = 2562;
 const META_ALIMENTOS_KG = 106000;
 
-type PedidoMeta = {
-  status?: string | null;
-  tipo?: string | null;
-  categoria?: string | null;
-  produto?: string | null;
-  plano?: string | null;
-  quantidade?: number | string | null;
-  metadata?: Record<string, unknown> | null;
+const STATUS_PAGOS = [
+  "pago",
+  "approved",
+  "aprovado",
+  "confirmado",
+  "concluido",
+  "concluído",
+  "paid",
+];
+
+type PedidoBanco = Record<string, unknown>;
+
+type MetadataPedido = Record<string, unknown>;
+
+type ResumoIngressos = {
+  vendidos: number;
+  comuns: number;
+  fixos: number;
+  eventos: number;
+  eternizados: number;
+  arquivos: number;
+  outros: number;
+};
+
+type ResumoAlimentos = {
+  ingressosKg: number;
+  kitsKg: number;
+  membrosKg: number;
+  outrosKg: number;
 };
 
 function textoSeguro(valor: unknown, padrao = "") {
@@ -28,6 +47,10 @@ function textoSeguro(valor: unknown, padrao = "") {
     return String(valor);
   }
 
+  if (typeof valor === "boolean") {
+    return valor ? "true" : "false";
+  }
+
   return padrao;
 }
 
@@ -37,8 +60,7 @@ function numeroSeguro(valor: unknown, padrao = 0) {
   }
 
   if (typeof valor === "string") {
-    const texto = valor.trim().replace(",", ".");
-    const numero = Number(texto);
+    const numero = Number(valor.replace(",", "."));
 
     if (Number.isFinite(numero)) {
       return numero;
@@ -48,45 +70,169 @@ function numeroSeguro(valor: unknown, padrao = 0) {
   return padrao;
 }
 
+function inteiroSeguro(valor: unknown, padrao = 0) {
+  const numero = Math.floor(numeroSeguro(valor, padrao));
+
+  if (!Number.isFinite(numero) || numero < 0) {
+    return padrao;
+  }
+
+  return numero;
+}
+
+function booleanoSeguro(valor: unknown) {
+  if (typeof valor === "boolean") {
+    return valor;
+  }
+
+  if (typeof valor === "number") {
+    return valor === 1;
+  }
+
+  const texto = normalizarTexto(valor);
+
+  return (
+    texto === "sim" ||
+    texto === "true" ||
+    texto === "1" ||
+    texto === "yes" ||
+    texto === "s"
+  );
+}
+
 function normalizarTexto(valor: unknown) {
   return textoSeguro(valor)
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 }
 
-function contem(valor: unknown, termos: string[]) {
-  const texto = normalizarTexto(valor);
+function limitarPercentual(valor: number) {
+  if (!Number.isFinite(valor)) {
+    return 0;
+  }
 
-  return termos.some((termo) => texto.includes(normalizarTexto(termo)));
+  return Math.min(Math.max(valor, 0), 100);
 }
 
-function ehStatusPago(status: unknown) {
-  const texto = normalizarTexto(status);
+function calcularPercentual(valorAtual: number, meta: number) {
+  if (!Number.isFinite(valorAtual) || !Number.isFinite(meta) || meta <= 0) {
+    return 0;
+  }
 
-  return (
-    texto === "pago" ||
-    texto === "approved" ||
-    texto === "aprovado" ||
-    texto === "accredited"
+  return limitarPercentual((valorAtual / meta) * 100);
+}
+
+function transformarErroEmTexto(error: unknown) {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (typeof error === "object" && error !== null) {
+    return JSON.stringify(error);
+  }
+
+  return String(error);
+}
+
+function obterMetadata(pedido: PedidoBanco): MetadataPedido {
+  const metadata = pedido.metadata;
+
+  if (!metadata) {
+    return {};
+  }
+
+  if (typeof metadata === "object" && metadata !== null) {
+    return metadata as MetadataPedido;
+  }
+
+  if (typeof metadata === "string") {
+    try {
+      const parsed = JSON.parse(metadata);
+
+      if (typeof parsed === "object" && parsed !== null) {
+        return parsed as MetadataPedido;
+      }
+    } catch {
+      return {};
+    }
+  }
+
+  return {};
+}
+
+function primeiroNumeroPositivo(...valores: unknown[]) {
+  for (const valor of valores) {
+    const numero = numeroSeguro(valor);
+
+    if (numero > 0) {
+      return numero;
+    }
+  }
+
+  return 0;
+}
+
+function primeiraString(...valores: unknown[]) {
+  for (const valor of valores) {
+    const texto = textoSeguro(valor);
+
+    if (texto) {
+      return texto;
+    }
+  }
+
+  return "";
+}
+
+function montarTextoBusca(pedido: PedidoBanco, metadata: MetadataPedido) {
+  return normalizarTexto(
+    [
+      pedido.tipo,
+      pedido.categoria,
+      pedido.produto,
+      pedido.titulo,
+      pedido.nome_produto,
+
+      metadata.tipo,
+      metadata.categoria,
+      metadata.produto,
+      metadata.produto_id,
+      metadata.produtoId,
+      metadata.titulo,
+      metadata.descricao,
+
+      metadata.evento_id,
+      metadata.eventoId,
+      metadata.nome_evento,
+      metadata.nomeEvento,
+
+      metadata.ingresso_modelo_id,
+      metadata.ingressoModeloId,
+
+      metadata.plano,
+      metadata.projeto,
+      metadata.origem,
+    ]
+      .map((item) => textoSeguro(item))
+      .filter(Boolean)
+      .join(" "),
   );
 }
 
-function obterMetadata(pedido: PedidoMeta) {
-  return pedido.metadata || {};
+function statusEstaPago(pedido: PedidoBanco) {
+  const status = normalizarTexto(pedido.status);
+
+  return STATUS_PAGOS.some((statusPago) => normalizarTexto(statusPago) === status);
 }
 
-function ehPedidoDeRacao(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
+function ehPedidoDeRacao(textoBusca: string, metadata: MetadataPedido) {
   return (
-    contem(pedido.tipo, ["racao", "ração", "pet", "animal"]) ||
-    contem(pedido.categoria, ["racao", "ração", "pet", "animal"]) ||
-    contem(pedido.produto, ["racao", "ração", "pet", "animal"]) ||
-    contem(metadata.tipo, ["racao", "ração", "pet", "animal"]) ||
-    contem(metadata.categoria, ["racao", "ração", "pet", "animal"]) ||
-    contem(metadata.produto, ["racao", "ração", "pet", "animal"]) ||
-    contem(metadata.titulo, ["racao", "ração", "pet", "animal"]) ||
+    textoBusca.includes("racao") ||
+    textoBusca.includes("ração") ||
+    textoBusca.includes("pet") ||
+    textoBusca.includes("animal") ||
     numeroSeguro(metadata.kg_racao) > 0 ||
     numeroSeguro(metadata.kgRacao) > 0 ||
     numeroSeguro(metadata.racao_kg) > 0 ||
@@ -94,574 +240,357 @@ function ehPedidoDeRacao(pedido: PedidoMeta) {
   );
 }
 
-function ehPedidoDeIngresso(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
+function ehPedidoDeClube(textoBusca: string) {
+  return (
+    textoBusca.includes("clube") ||
+    textoBusca.includes("clube_membro") ||
+    textoBusca.includes("clube-membro") ||
+    textoBusca.includes("membro")
+  );
+}
+
+function ehPedidoDeKitAlimentacao(textoBusca: string) {
+  return (
+    textoBusca.includes("kit-alimento") ||
+    textoBusca.includes("kit_alimento") ||
+    textoBusca.includes("kit aliment") ||
+    textoBusca.includes("alimentacao") ||
+    textoBusca.includes("alimentação") ||
+    textoBusca.includes("cesta") ||
+    textoBusca.includes("alimento")
+  );
+}
+
+function ehPedidoDeIngresso(textoBusca: string) {
+  if (textoBusca.includes("cota-projeto-revela")) {
+    return false;
+  }
 
   return (
-    contem(pedido.tipo, [
-      "ingresso",
-      "ingresso_evento",
-      "ingresso-evento",
-      "ingresso_fixo",
-      "ingresso-fixo",
-      "ingresso_historico",
-      "ingresso-historico",
-      "city quest",
-      "hemose",
-      "gastronomia que salva vidas",
-    ]) ||
-    contem(pedido.categoria, [
-      "ingresso",
-      "ingresso_evento",
-      "ingresso-evento",
-      "ingresso_fixo",
-      "ingresso-fixo",
-      "ingresso_historico",
-      "ingresso-historico",
-      "city quest",
-      "hemose",
-      "gastronomia que salva vidas",
-    ]) ||
-    contem(pedido.produto, [
-      "ingresso",
-      "city quest",
-      "hemose",
-      "gastronomia que salva vidas",
-      "eternizado",
-      "eternizados",
-    ]) ||
-    contem(metadata.tipo, [
-      "ingresso",
-      "ingresso_evento",
-      "ingresso-evento",
-      "ingresso_fixo",
-      "ingresso-fixo",
-      "ingresso_historico",
-      "ingresso-historico",
-    ]) ||
-    contem(metadata.categoria, [
-      "ingresso",
-      "ingresso_evento",
-      "ingresso-evento",
-      "ingresso_fixo",
-      "ingresso-fixo",
-      "ingresso_historico",
-      "ingresso-historico",
-    ]) ||
-    contem(metadata.produto, [
-      "ingresso",
-      "city quest",
-      "hemose",
-      "gastronomia que salva vidas",
-      "eternizado",
-      "eternizados",
-    ]) ||
-    contem(metadata.titulo, [
-      "ingresso",
-      "city quest",
-      "hemose",
-      "gastronomia que salva vidas",
-      "eternizado",
-      "eternizados",
-    ]) ||
-    contem(metadata.evento_id, [
-      "city quest",
-      "hemose",
-      "gastronomia",
-      "ingresso",
-    ]) ||
-    contem(metadata.eventoId, [
-      "city quest",
-      "hemose",
-      "gastronomia",
-      "ingresso",
-    ]) ||
-    contem(metadata.ingresso_modelo_id, [
-      "ingresso",
-      "eternizado",
-      "eternizados",
-    ]) ||
-    contem(metadata.ingressoModeloId, [
-      "ingresso",
-      "eternizado",
-      "eternizados",
-    ])
+    textoBusca.includes("ingresso") ||
+    textoBusca.includes("hot-dog-day") ||
+    textoBusca.includes("hot dog day") ||
+    textoBusca.includes("city quest") ||
+    textoBusca.includes("evento")
   );
 }
 
-function ehIngressoEternizado(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
+function ehIngressoArquivo(textoBusca: string) {
   return (
-    ehPedidoDeIngresso(pedido) &&
-    (contem(pedido.tipo, ["eternizado", "eternizados"]) ||
-      contem(pedido.categoria, ["eternizado", "eternizados"]) ||
-      contem(pedido.produto, ["eternizado", "eternizados"]) ||
-      contem(metadata.tipo, ["eternizado", "eternizados"]) ||
-      contem(metadata.categoria, ["eternizado", "eternizados"]) ||
-      contem(metadata.produto, ["eternizado", "eternizados"]) ||
-      contem(metadata.titulo, ["eternizado", "eternizados"]) ||
-      contem(metadata.ingresso_modelo_id, ["eternizado", "eternizados"]) ||
-      contem(metadata.ingressoModeloId, ["eternizado", "eternizados"]) ||
-      Boolean(metadata.nome_ingresso_eternizado) ||
-      Boolean(metadata.nomeIngressoEternizado))
+    textoBusca.includes("arquivo") ||
+    textoBusca.includes("acervo") ||
+    textoBusca.includes("historico") ||
+    textoBusca.includes("histórico")
   );
 }
 
-function obterQuantidade(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
-  const quantidade =
-    numeroSeguro(pedido.quantidade) ||
-    numeroSeguro(metadata.quantidade_total_compra) ||
-    numeroSeguro(metadata.quantidadeTotalCompra) ||
-    numeroSeguro(metadata.quantidade_total) ||
-    numeroSeguro(metadata.quantidadeTotal) ||
-    numeroSeguro(metadata.quantidade) ||
-    numeroSeguro(metadata.ingressos) ||
-    0;
-
-  return Math.max(0, Math.floor(quantidade));
-}
-
-function obterQuantidadeIngressosComuns(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
-  const quantidade =
-    numeroSeguro(metadata.ingressos) ||
-    numeroSeguro(metadata.quantidade_ingressos) ||
-    numeroSeguro(metadata.quantidadeIngressos) ||
-    numeroSeguro(metadata.quantidade_total) ||
-    numeroSeguro(metadata.quantidadeTotal) ||
-    numeroSeguro(pedido.quantidade) ||
-    0;
-
-  return Math.max(0, Math.floor(quantidade));
-}
-
-function obterIngressosSimbolicos(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
-  const ingressos =
-    numeroSeguro(metadata.ingressos_simbolicos) ||
-    numeroSeguro(metadata.ingressosSimbolicos) ||
-    numeroSeguro(metadata.ingressos_equivalentes) ||
-    numeroSeguro(metadata.ingressosEquivalentes) ||
-    0;
-
-  return Math.max(0, Math.floor(ingressos));
-}
-
-function obterKgAlimentosInformado(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return 0;
-  }
-
-  const metadata = obterMetadata(pedido);
-
-  return Math.max(
-    0,
-    numeroSeguro(metadata.kg_alimentos) ||
-      numeroSeguro(metadata.kgAlimentos) ||
-      numeroSeguro(metadata.alimentos_kg) ||
-      numeroSeguro(metadata.alimentosKg) ||
-      numeroSeguro(metadata.kg) ||
-      0,
+function ehIngressoEvento(textoBusca: string) {
+  return (
+    textoBusca.includes("ingresso-evento") ||
+    textoBusca.includes("ingresso_evento") ||
+    textoBusca.includes("evento") ||
+    textoBusca.includes("hot-dog-day") ||
+    textoBusca.includes("hot dog day") ||
+    textoBusca.includes("city quest")
   );
 }
 
-function obterPesoKgUnitarioPorTexto(pedido: PedidoMeta) {
-  const metadata = obterMetadata(pedido);
-
-  const texto = [
-    pedido.tipo,
-    pedido.categoria,
-    pedido.produto,
-    metadata.tipo,
-    metadata.categoria,
-    metadata.produto,
-    metadata.titulo,
-    metadata.kit,
-  ]
-    .map((valor) => normalizarTexto(valor))
-    .filter(Boolean)
-    .join(" ");
-
-  const match = texto.match(/(\d+(?:[.,]\d+)?)\s*kg/);
-
-  if (!match) {
-    return 0;
-  }
-
-  return numeroSeguro(match[1]);
+function ehIngressoFixo(textoBusca: string) {
+  return (
+    textoBusca.includes("ingresso-fixo") ||
+    textoBusca.includes("ingresso_fixo") ||
+    textoBusca.includes("fixo") ||
+    textoBusca.includes("colecionavel") ||
+    textoBusca.includes("colecionável") ||
+    textoBusca.includes("ingresso-solidario-colecionavel") ||
+    textoBusca.includes("ingresso solidario colecionavel")
+  );
 }
 
-function obterKgKitAlimentacao(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return 0;
+function obterQuantidadeTotalIngressos(
+  pedido: PedidoBanco,
+  metadata: MetadataPedido,
+) {
+  const quantidade = primeiroNumeroPositivo(
+    pedido.quantidade,
+    metadata.quantidade_total_compra,
+    metadata.quantidadeTotalCompra,
+    metadata.quantidade_total,
+    metadata.quantidadeTotal,
+    metadata.ingressos,
+    metadata.quantidade,
+  );
+
+  return Math.max(1, inteiroSeguro(quantidade, 1));
+}
+
+function obterQuantidadeEternizada(
+  textoBusca: string,
+  quantidadeTotal: number,
+  metadata: MetadataPedido,
+) {
+  const temSextoIngresso =
+    booleanoSeguro(metadata.sexto_ingresso) ||
+    booleanoSeguro(metadata.sextoIngresso);
+
+  const temNomeEternizado =
+    textoSeguro(metadata.nome_ingresso_eternizado) ||
+    textoSeguro(metadata.nomeIngressoEternizado);
+
+  if (temSextoIngresso || temNomeEternizado) {
+    return Math.min(1, quantidadeTotal);
   }
 
-  const metadata = obterMetadata(pedido);
-  const quantidade = obterQuantidade(pedido) || 1;
-
-  const kgInformado = obterKgAlimentosInformado(pedido);
-
-  if (kgInformado > 0) {
-    return kgInformado;
-  }
-
-  const pesoUnitario =
-    numeroSeguro(metadata.peso_kg) ||
-    numeroSeguro(metadata.pesoKg) ||
-    numeroSeguro(metadata.kg_unitario) ||
-    numeroSeguro(metadata.kgUnitario) ||
-    obterPesoKgUnitarioPorTexto(pedido);
-
-  if (pesoUnitario > 0) {
-    return pesoUnitario * quantidade;
+  if (
+    textoBusca.includes("eternizado") ||
+    textoBusca.includes("eternizados") ||
+    textoBusca.includes("6 ingresso") ||
+    textoBusca.includes("6º ingresso") ||
+    textoBusca.includes("sexto ingresso")
+  ) {
+    return quantidadeTotal;
   }
 
   return 0;
 }
 
-function ehPedidoDeKitAlimentacao(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido) || ehPedidoDeIngresso(pedido)) {
-    return false;
-  }
-
-  const metadata = obterMetadata(pedido);
-
-  const temKit =
-    contem(pedido.tipo, ["kit", "combo"]) ||
-    contem(pedido.categoria, ["kit", "combo"]) ||
-    contem(pedido.produto, ["kit", "combo"]) ||
-    contem(metadata.tipo, ["kit", "combo"]) ||
-    contem(metadata.categoria, ["kit", "combo"]) ||
-    contem(metadata.produto, ["kit", "combo"]) ||
-    contem(metadata.titulo, ["kit", "combo"]) ||
-    contem(metadata.kit, ["kit", "combo"]);
-
-  const temAlimento =
-    contem(pedido.tipo, ["alimento", "alimentacao", "alimentação", "cesta"]) ||
-    contem(pedido.categoria, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(pedido.produto, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.tipo, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.categoria, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.produto, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]) ||
-    contem(metadata.titulo, [
-      "alimento",
-      "alimentacao",
-      "alimentação",
-      "cesta",
-    ]);
-
-  return (temKit && temAlimento) || obterKgKitAlimentacao(pedido) > 0;
-}
-
-function calcularKgMembro(pedido: PedidoMeta) {
-  if (ehPedidoDeRacao(pedido)) {
-    return 0;
-  }
-
-  const metadata = obterMetadata(pedido);
-  const tipo = normalizarTexto(pedido.tipo || metadata.tipo);
-
-  if (tipo !== "clube_membro" && tipo !== "clube-membro") {
-    return 0;
-  }
-
-  const plano = normalizarTexto(
-    pedido.plano ||
-      metadata.plano ||
-      metadata.produto ||
-      metadata.titulo ||
-      metadata.nome,
+function obterKgAlimentosDoPedido(
+  textoBusca: string,
+  quantidadeTotalIngressos: number,
+  quantidadeEternizada: number,
+  metadata: MetadataPedido,
+) {
+  const kgInformado = primeiroNumeroPositivo(
+    metadata.kg_alimentos,
+    metadata.kgAlimentos,
+    metadata.alimentos_kg,
+    metadata.alimentosKg,
+    metadata.kg_total,
+    metadata.kgTotal,
+    metadata.kg,
   );
 
-  if (plano.includes("guardiao")) {
-    return 3;
+  if (kgInformado > 0) {
+    return kgInformado;
   }
 
-  if (plano.includes("eternizado")) {
-    return 14;
+  if (ehPedidoDeIngresso(textoBusca)) {
+    const ingressosComuns = Math.max(
+      quantidadeTotalIngressos - quantidadeEternizada,
+      0,
+    );
+
+    return ingressosComuns + quantidadeEternizada * 3;
   }
 
-  return 1;
+  return 0;
+}
+
+function somarResumoIngressos(pedido: PedidoBanco, resumo: ResumoIngressos) {
+  const metadata = obterMetadata(pedido);
+  const textoBusca = montarTextoBusca(pedido, metadata);
+
+  if (!ehPedidoDeIngresso(textoBusca)) {
+    return;
+  }
+
+  const quantidadeTotal = obterQuantidadeTotalIngressos(pedido, metadata);
+  const quantidadeEternizada = obterQuantidadeEternizada(
+    textoBusca,
+    quantidadeTotal,
+    metadata,
+  );
+
+  const quantidadeComum = Math.max(quantidadeTotal - quantidadeEternizada, 0);
+
+  resumo.vendidos += quantidadeTotal;
+  resumo.eternizados += quantidadeEternizada;
+  resumo.comuns += quantidadeComum;
+
+  if (quantidadeComum <= 0) {
+    return;
+  }
+
+  if (ehIngressoArquivo(textoBusca)) {
+    resumo.arquivos += quantidadeComum;
+    return;
+  }
+
+  if (ehIngressoEvento(textoBusca)) {
+    resumo.eventos += quantidadeComum;
+    return;
+  }
+
+  if (ehIngressoFixo(textoBusca)) {
+    resumo.fixos += quantidadeComum;
+    return;
+  }
+
+  resumo.outros += quantidadeComum;
+}
+
+function somarResumoAlimentos(pedido: PedidoBanco, resumo: ResumoAlimentos) {
+  const metadata = obterMetadata(pedido);
+  const textoBusca = montarTextoBusca(pedido, metadata);
+
+  if (ehPedidoDeRacao(textoBusca, metadata)) {
+    return;
+  }
+
+  const quantidadeTotalIngressos = obterQuantidadeTotalIngressos(pedido, metadata);
+  const quantidadeEternizada = obterQuantidadeEternizada(
+    textoBusca,
+    quantidadeTotalIngressos,
+    metadata,
+  );
+
+  const kgAlimentos = obterKgAlimentosDoPedido(
+    textoBusca,
+    quantidadeTotalIngressos,
+    quantidadeEternizada,
+    metadata,
+  );
+
+  if (kgAlimentos <= 0) {
+    return;
+  }
+
+  if (ehPedidoDeIngresso(textoBusca)) {
+    resumo.ingressosKg += kgAlimentos;
+    return;
+  }
+
+  if (ehPedidoDeKitAlimentacao(textoBusca)) {
+    resumo.kitsKg += kgAlimentos;
+    return;
+  }
+
+  if (ehPedidoDeClube(textoBusca)) {
+    resumo.membrosKg += kgAlimentos;
+    return;
+  }
+
+  resumo.outrosKg += kgAlimentos;
+}
+
+async function buscarPedidosPagos() {
+  const { data, error } = await supabaseAdmin
+    .from("pedidos")
+    .select("*")
+    .in("status", STATUS_PAGOS)
+    .order("created_at", { ascending: false })
+    .range(0, 9999);
+
+  if (error) {
+    throw new Error(`Erro ao buscar pedidos pagos: ${error.message}`);
+  }
+
+  return (data || []) as PedidoBanco[];
 }
 
 export async function GET() {
   try {
-    const { data, error } = await supabaseAdmin
-      .from("pedidos")
-      .select("status, tipo, categoria, produto, plano, quantidade, metadata")
-      .in("status", ["pago", "approved", "aprovado", "accredited"]);
+    const pedidos = await buscarPedidosPagos();
 
-    if (error) {
-      console.error("ERRO AO BUSCAR PEDIDOS PARA META DE IMPACTO:", error);
+    const resumoIngressos: ResumoIngressos = {
+      vendidos: 0,
+      comuns: 0,
+      fixos: 0,
+      eventos: 0,
+      eternizados: 0,
+      arquivos: 0,
+      outros: 0,
+    };
 
-      return NextResponse.json(
-        {
-          error: "Erro ao buscar dados da meta de impacto.",
-          detalhe: error.message,
-        },
-        { status: 500 },
-      );
-    }
-
-    const pedidos = ((data || []) as PedidoMeta[]).filter((pedido) =>
-      ehStatusPago(pedido.status),
-    );
-
-    let ingressosVendidosBruto = 0;
-    let ingressosComunsVendidosBruto = 0;
-    let ingressosEternizadosVendidosBruto = 0;
-
-    let kgPorKits = 0;
-    let kgPorMembros = 0;
-    let kgOutros = 0;
+    const resumoAlimentos: ResumoAlimentos = {
+      ingressosKg: 0,
+      kitsKg: 0,
+      membrosKg: 0,
+      outrosKg: 0,
+    };
 
     for (const pedido of pedidos) {
-      if (ehPedidoDeRacao(pedido)) {
+      if (!statusEstaPago(pedido)) {
         continue;
       }
 
-      const quantidade = obterQuantidade(pedido);
-      const kgInformado = obterKgAlimentosInformado(pedido);
-
-      if (ehPedidoDeIngresso(pedido)) {
-        const eternizado = ehIngressoEternizado(pedido);
-
-        if (eternizado) {
-          const qtdEternizados = quantidade || 1;
-
-          ingressosVendidosBruto += qtdEternizados;
-          ingressosEternizadosVendidosBruto += qtdEternizados;
-
-          continue;
-        }
-
-        const qtdComuns = obterQuantidadeIngressosComuns(pedido) || quantidade || 1;
-
-        ingressosVendidosBruto += qtdComuns;
-        ingressosComunsVendidosBruto += qtdComuns;
-
-        continue;
-      }
-
-      const ingressosSimbolicos = obterIngressosSimbolicos(pedido);
-
-      if (ingressosSimbolicos > 0) {
-        ingressosVendidosBruto += ingressosSimbolicos;
-        ingressosComunsVendidosBruto += ingressosSimbolicos;
-        kgOutros += Math.max(kgInformado, ingressosSimbolicos);
-
-        continue;
-      }
-
-      const kgMembro = calcularKgMembro(pedido);
-
-      if (kgMembro > 0) {
-        kgPorMembros += Math.max(kgMembro, kgInformado);
-
-        continue;
-      }
-
-      if (ehPedidoDeKitAlimentacao(pedido)) {
-        const kgKit = obterKgKitAlimentacao(pedido);
-
-        if (kgKit > 0) {
-          kgPorKits += kgKit;
-        }
-
-        continue;
-      }
-
-      if (kgInformado > 0) {
-        kgOutros += kgInformado;
-      }
+      somarResumoIngressos(pedido, resumoIngressos);
+      somarResumoAlimentos(pedido, resumoAlimentos);
     }
 
-    const ingressosComunsContabilizados = Math.min(
-      ingressosComunsVendidosBruto,
-      META_INGRESSOS_COMUNS,
-    );
+    const alimentosKg =
+      resumoAlimentos.ingressosKg +
+      resumoAlimentos.kitsKg +
+      resumoAlimentos.membrosKg +
+      resumoAlimentos.outrosKg;
 
-    const ingressosEternizadosContabilizados = Math.min(
-      ingressosEternizadosVendidosBruto,
-      LIMITE_INGRESSOS_ETERNIZADOS,
-    );
-
-    const ingressosVendidosContabilizados =
-      ingressosComunsContabilizados + ingressosEternizadosContabilizados;
-
-    const ingressosComunsExcedentes = Math.max(
-      ingressosComunsVendidosBruto - META_INGRESSOS_COMUNS,
+    const ingressosRestantes = Math.max(
+      META_INGRESSOS - resumoIngressos.vendidos,
       0,
     );
 
-    const ingressosEternizadosExcedentes = Math.max(
-      ingressosEternizadosVendidosBruto - LIMITE_INGRESSOS_ETERNIZADOS,
-      0,
-    );
-
-    const ingressosExcedentes = Math.max(
-      ingressosVendidosBruto - META_INGRESSOS,
-      0,
-    );
-
-    const kgPorIngressos =
-      ingressosComunsContabilizados + ingressosEternizadosContabilizados * 3;
-
-    const kgAlimentos = kgPorIngressos + kgPorKits + kgPorMembros + kgOutros;
-    const toneladasAlimentos = kgAlimentos / 1000;
-
-    const percentualIngressos = Math.min(
-      (ingressosVendidosContabilizados / META_INGRESSOS) * 100,
-      100,
-    );
-
-    const percentualAlimentos = Math.min(
-      (kgAlimentos / META_ALIMENTOS_KG) * 100,
-      100,
-    );
+    const alimentosRestantesKg = Math.max(META_ALIMENTOS_KG - alimentosKg, 0);
 
     return NextResponse.json({
       meta: {
         ingressos: META_INGRESSOS,
-        ingressos_comuns: META_INGRESSOS_COMUNS,
-        ingressos_eternizados: LIMITE_INGRESSOS_ETERNIZADOS,
         alimentos_kg: META_ALIMENTOS_KG,
         alimentos_toneladas: META_ALIMENTOS_KG / 1000,
       },
 
       ingressos: {
-        vendidos: ingressosVendidosContabilizados,
-        vendidos_bruto: ingressosVendidosBruto,
-        comuns: ingressosComunsContabilizados,
-        comuns_bruto: ingressosComunsVendidosBruto,
-        eternizados: ingressosEternizadosContabilizados,
-        eternizados_bruto: ingressosEternizadosVendidosBruto,
-        restantes: Math.max(
-          META_INGRESSOS - ingressosVendidosContabilizados,
-          0,
-        ),
-        percentual: Number(percentualIngressos.toFixed(2)),
-        excedentes: ingressosExcedentes,
-      },
+        vendidos: resumoIngressos.vendidos,
 
-      comuns: {
-        vendidos: ingressosComunsContabilizados,
-        vendidos_bruto: ingressosComunsVendidosBruto,
-        limite: META_INGRESSOS_COMUNS,
-        restantes: Math.max(
-          META_INGRESSOS_COMUNS - ingressosComunsContabilizados,
-          0,
-        ),
-        percentual: Number(
-          Math.min(
-            (ingressosComunsContabilizados / META_INGRESSOS_COMUNS) * 100,
-            100,
-          ).toFixed(2),
-        ),
-        excedentes: ingressosComunsExcedentes,
-      },
+        comuns: resumoIngressos.comuns,
+        fixos: resumoIngressos.fixos,
+        eventos: resumoIngressos.eventos,
+        eternizados: resumoIngressos.eternizados,
+        arquivos: resumoIngressos.arquivos,
+        outros: resumoIngressos.outros,
 
-      eternizados: {
-        vendidos: ingressosEternizadosContabilizados,
-        vendidos_bruto: ingressosEternizadosVendidosBruto,
-        limite: LIMITE_INGRESSOS_ETERNIZADOS,
-        restantes: Math.max(
-          LIMITE_INGRESSOS_ETERNIZADOS - ingressosEternizadosContabilizados,
-          0,
+        restantes: ingressosRestantes,
+        percentual: calcularPercentual(
+          resumoIngressos.vendidos,
+          META_INGRESSOS,
         ),
-        percentual: Number(
-          Math.min(
-            (ingressosEternizadosContabilizados /
-              LIMITE_INGRESSOS_ETERNIZADOS) *
-              100,
-            100,
-          ).toFixed(2),
-        ),
-        excedentes: ingressosEternizadosExcedentes,
       },
 
       alimentos: {
-        kg: kgAlimentos,
-        toneladas: Number(toneladasAlimentos.toFixed(3)),
-        restantes_kg: Math.max(META_ALIMENTOS_KG - kgAlimentos, 0),
-        restantes_toneladas: Number(
-          (Math.max(META_ALIMENTOS_KG - kgAlimentos, 0) / 1000).toFixed(3),
-        ),
-        percentual: Number(percentualAlimentos.toFixed(2)),
+        kg: alimentosKg,
+        toneladas: alimentosKg / 1000,
+        restantes_kg: alimentosRestantesKg,
+        restantes_toneladas: alimentosRestantesKg / 1000,
+        percentual: calcularPercentual(alimentosKg, META_ALIMENTOS_KG),
       },
 
       fontes: {
-        ingressos_kg: kgPorIngressos,
-        kits_kg: kgPorKits,
-        membros_kg: kgPorMembros,
-        outros_kg: kgOutros,
+        ingressos_kg: resumoAlimentos.ingressosKg,
+        kits_kg: resumoAlimentos.kitsKg,
+        membros_kg: resumoAlimentos.membrosKg,
+        outros_kg: resumoAlimentos.outrosKg,
       },
 
       regra: {
-        ingressos_comuns:
-          "Cada ingresso comum pago conta 1 ingresso e 1 kg de alimento.",
-        ingressos_eternizados:
-          "Cada ingresso Eternizados pago conta 1 ingresso e 3 kg de alimento.",
-        ingressos_historicos:
-          "Ingressos históricos da Loja Solidária contam quando o pedido estiver com status pago.",
-        nao_membro:
-          "O valor de R$ 85,00 para não membro não altera a regra do termômetro; o que conta é quantidade e kg_alimentos.",
-        kits_alimentacao:
-          "Kits de alimentação contam somente em alimentos, não em ingressos. O sistema aceita kg_alimentos, kgAlimentos, alimentos_kg, alimentosKg, kg ou peso no nome do kit, como 12kg.",
-        kits_racao:
-          "Kits de ração não entram neste termômetro; entram apenas no termômetro de ração.",
-        clube_apoiador:
-          "Apoiador: 1 kg por pagamento mensal aprovado.",
-        clube_lendario:
-          "Lendário: 1 kg por pagamento mensal aprovado.",
-        clube_fundador:
-          "Fundador: 1 kg por pagamento mensal aprovado.",
-        clube_colecionador:
-          "Colecionador: 1 kg por pagamento mensal aprovado.",
-        clube_guardiao:
-          "Guardião: 3 kg por pagamento mensal aprovado.",
-        clube_eternizado:
-          "Eternizados: 14 kg no pagamento anual aprovado.",
-        meta_total:
-          "Meta de 102.000 ingressos no total, sendo 100.000 comuns e 2.000 Eternizados, além de 106 toneladas de alimentos.",
+        ingressos_fixos: "Ingressos fixos/colecionáveis contam como 1 ingresso vendido.",
+        ingressos_eventos: "Ingressos de eventos contam como 1 ingresso vendido.",
+        ingressos_arquivos: "Ingressos Arquivo contam como 1 ingresso vendido.",
+        ingressos_eternizados: "Ingressos Eternizados contam como 1 ingresso vendido e 3 kg de alimentos.",
+        ingressos_comuns: "Ingressos comuns, fixos, eventos e arquivos contam como 1 kg de alimento quando houver impacto alimentar informado.",
+        clube_apoiador: "Planos mensais de 1 kg contam 1 kg por pagamento aprovado.",
+        clube_guardiao: "Plano Guardião conta 3 kg por pagamento aprovado.",
+        clube_eternizado: "Plano anual Eternizados conta 14 kg por pagamento aprovado.",
+        meta_total: "Meta total de alimentos: 106 toneladas.",
       },
+
+      atualizado_em: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("ERRO GERAL NA META DE IMPACTO:", error);
+    console.error("ERRO AO CARREGAR META DE IMPACTO:", error);
 
     return NextResponse.json(
       {
-        error: "Erro interno ao calcular meta de impacto.",
+        error: "Erro ao carregar meta de impacto.",
+        detalhe: transformarErroEmTexto(error),
       },
       { status: 500 },
     );
