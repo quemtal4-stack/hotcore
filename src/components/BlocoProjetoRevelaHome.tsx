@@ -1,9 +1,16 @@
 import Link from "next/link";
 
 const META_PROJETO_REVELA_REAIS = 60000;
+const META_MENSAL_RECORRENTE_REAIS = 25000;
 const TOTAL_ARRECADADO_PROJETO_REVELA_REAIS = 0;
 
-const COTAS_PROJETO_REVELA = [
+type CotaProjetoRevela = {
+  titulo: string;
+  valor: string;
+  pontos: string;
+};
+
+const COTAS_PROJETO_REVELA: CotaProjetoRevela[] = [
   {
     titulo: "01. Semente de Talento",
     valor: "R$ 100,00",
@@ -26,6 +33,19 @@ const COTAS_PROJETO_REVELA = [
   },
 ];
 
+const ITENS_IMPLANTACAO = [
+  "Tatames",
+  "Kimonos",
+  "2 camisas por criança",
+  "Tripés de pintura",
+  "Tintas e pincéis",
+  "Quadros e cadeiras",
+  "Caixas de armazenamento",
+  "Tablado para dança",
+  "Caixa de som",
+  "Aluguel, professores e lanches",
+];
+
 function formatarMoeda(valor: number) {
   return valor.toLocaleString("pt-BR", {
     style: "currency",
@@ -34,8 +54,10 @@ function formatarMoeda(valor: number) {
 }
 
 export default function BlocoProjetoRevelaHome() {
+  const metaSegura = Math.max(META_PROJETO_REVELA_REAIS, 1);
+
   const porcentagem = Math.min(
-    (TOTAL_ARRECADADO_PROJETO_REVELA_REAIS / META_PROJETO_REVELA_REAIS) * 100,
+    (TOTAL_ARRECADADO_PROJETO_REVELA_REAIS / metaSegura) * 100,
     100,
   );
 
@@ -74,18 +96,7 @@ export default function BlocoProjetoRevelaHome() {
                 </p>
 
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {[
-                    "Tatames",
-                    "Kimonos",
-                    "2 camisas por criança",
-                    "Tripés de pintura",
-                    "Tintas e pincéis",
-                    "Quadros e cadeiras",
-                    "Caixas de armazenamento",
-                    "Tablado para dança",
-                    "Caixa de som",
-                    "Aluguel, professores e lanches",
-                  ].map((item) => (
+                  {ITENS_IMPLANTACAO.map((item) => (
                     <div
                       key={item}
                       className="rounded-2xl bg-white/10 px-3 py-2 text-xs font-black leading-relaxed text-white ring-1 ring-white/10"
@@ -102,7 +113,8 @@ export default function BlocoProjetoRevelaHome() {
                 </p>
 
                 <p className="mt-2 text-sm font-black leading-relaxed">
-                  A partir do segundo mês, a meta volta para R$ 25.000/mês para
+                  A partir do segundo mês, a meta volta para{" "}
+                  {formatarMoeda(META_MENSAL_RECORRENTE_REAIS)}/mês para
                   manter transporte, professores, alimentação, reposição de
                   materiais, coordenação e acompanhamento das crianças.
                 </p>
@@ -177,6 +189,7 @@ export default function BlocoProjetoRevelaHome() {
                   <div
                     className="flex h-full items-center justify-end rounded-full bg-gradient-to-r from-purple-700 via-red-600 to-yellow-400 px-3 text-xs font-black text-white transition-all duration-700"
                     style={{ width: `${porcentagem}%` }}
+                    aria-label={`${porcentagem.toFixed(0)}% da meta alcançada`}
                   >
                     {porcentagem > 12 ? `${porcentagem.toFixed(0)}%` : ""}
                   </div>
@@ -217,7 +230,7 @@ export default function BlocoProjetoRevelaHome() {
                 </Link>
 
                 <Link
-                  href="/cadastro?tipo=projeto-revela"
+                  href="/projeto-revela#apoie"
                   className="flex justify-center rounded-full bg-yellow-400 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:-translate-y-1 hover:bg-yellow-500"
                 >
                   Apoiar agora
