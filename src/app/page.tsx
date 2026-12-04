@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import SecaoIngressosColecionaveis from "@/components/SecaoIngressosColecionaveis";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import SecaoCalendario2027 from "@/components/SecaoCalendario2027";
 import { TermometroImpacto } from "@/components/TermometroImpacto";
 import { TermometroRacao } from "@/components/TermometroRacao";
+import SecaoCamisasEventos from "@/components/SecaoCamisasEventos";
 import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
 
@@ -91,22 +92,20 @@ const KITS_ALIMENTOS: KitSolidario[] = [
     href: CHECKOUT_ALIMENTO_URL,
   },
   {
-    id: "familia-protegida-12kg",
-    titulo: "Kit Família Protegida 12kg",
-    descricao:
-      "Apoio maior para alimentos, logística, separação e entrega. Este kit soma 12 kg no termômetro após pagamento confirmado.",
-    imagem: "/kits/familia-protegida-12kg.png",
+    id: "familia-protegida-10kg",
+    titulo: "Kit Família Protegida 10kg",
+    descricao: "Apoio maior para alimentos, logística, separação e entrega.",
+    imagem: "/kits/familia-protegida-10kg.png",
     valor: "R$ 120,00",
     valorNumero: 120,
-    pesoKg: 12,
-    quantidade: "12 kg de alimentos",
+    pesoKg: 10,
+    quantidade: "10 kg de alimentos",
     href: CHECKOUT_ALIMENTO_URL,
   },
   {
     id: "cesta-basica-14kg",
     titulo: "Kit Cesta Básica 14kg",
-    descricao:
-      "Apoio maior para uma cesta básica solidária, logística, separação e entrega.",
+    descricao: "Apoio maior para alimentos, logística, separação e entrega.",
     imagem: "/kits/cesta-basica-14kg.png",
     valor: "R$ 150,00",
     valorNumero: 150,
@@ -182,6 +181,8 @@ type LivroPreVenda = {
   valor: number;
   valorMembro: number;
   valorPromocional?: number;
+  bloqueado: boolean;
+  destaque?: boolean;
   dataLiberacaoTexto: string;
   dataInicioPreVenda: Date;
   dataFimPreVenda: Date;
@@ -289,6 +290,9 @@ function obterCronogramaLivro(numeroLivro: number) {
       abertura.ano,
       abertura.mes,
       DIA_ABERTURA_PREVENDA_LIVROS,
+      0,
+      0,
+      0,
     ),
     dataFimPreVenda: criarDataBrasil(
       fechamento.ano,
@@ -303,6 +307,8 @@ function obterCronogramaLivro(numeroLivro: number) {
       entrega.mes,
       DIA_ENTREGA_LIVROS,
       14,
+      0,
+      0,
     ),
   };
 }
@@ -323,18 +329,22 @@ function formatarPeriodoPreVenda(livro: LivroPreVenda) {
 
 function obterProximaEntregaMensal() {
   const agora = new Date();
+
   const ano = agora.getFullYear();
   const mes = agora.getMonth();
 
-  let proximaEntrega = criarDataBrasil(ano, mes, DIA_ENTREGA_LIVROS, 14);
+  let proximaEntrega = criarDataBrasil(ano, mes, DIA_ENTREGA_LIVROS, 14, 0, 0);
 
   if (agora.getTime() > proximaEntrega.getTime()) {
     const proximoMes = calcularAnoMesPorDeslocamento(ano, mes, 1);
+
     proximaEntrega = criarDataBrasil(
       proximoMes.ano,
       proximoMes.mes,
       DIA_ENTREGA_LIVROS,
       14,
+      0,
+      0,
     );
   }
 
@@ -342,20 +352,27 @@ function obterProximaEntregaMensal() {
 }
 
 function livroAindaNaoLiberado(livro: LivroPreVenda) {
-  return new Date() < livro.dataInicioPreVenda;
+  const agora = new Date();
+
+  return agora < livro.dataInicioPreVenda;
 }
 
 function livroEstaEmPreVenda(livro: LivroPreVenda) {
   const agora = new Date();
+
   return agora >= livro.dataInicioPreVenda && agora <= livro.dataFimPreVenda;
 }
 
 function livroEstaSobEncomenda(livro: LivroPreVenda) {
-  return new Date() > livro.dataFimPreVenda;
+  const agora = new Date();
+
+  return agora > livro.dataFimPreVenda;
 }
 
 function livroEstaLiberadoParaCompra(livro: LivroPreVenda) {
-  return new Date() >= livro.dataInicioPreVenda;
+  const agora = new Date();
+
+  return agora >= livro.dataInicioPreVenda;
 }
 
 function obterDataEntregaCompraLivro(livro: LivroPreVenda) {
@@ -406,7 +423,7 @@ const LIVROS_PREVENDA: LivroPreVenda[] = [
     subtitulo: "A Jornada Hot Dogueres",
     imagem: "/livros/kit-box-livro-01.png",
     descricao:
-      "A primeira edição acompanha a caixa box colecionável, o Livro 1 e adesivos especiais da Jornada Hot Dogueres.",
+      "A primeira edição acompanha a caixa box colecionável, o Livro 1 e adesivos especiais da Jornada Hot Dogueres. A entrega inicial será realizada no Dia das Crianças.",
     inclui: [
       "Caixa box colecionável",
       "Livro 1 impresso",
@@ -417,6 +434,8 @@ const LIVROS_PREVENDA: LivroPreVenda[] = [
     valor: 149.9,
     valorPromocional: 139.9,
     valorMembro: 130.9,
+    bloqueado: false,
+    destaque: true,
     dataLiberacaoTexto: "Pré-venda inicial automática",
     ...obterCronogramaLivro(1),
   },
@@ -432,7 +451,7 @@ const LIVROS_PREVENDA: LivroPreVenda[] = [
       subtitulo: "A Jornada Hot Dogueres",
       imagem: `/livros/livro-${numeroFormatado}.png`,
       descricao:
-        "Edição individual da coleção A Jornada Hot Dogueres. Cada livro será vendido por pré-venda ou encomenda.",
+        "Edição individual da coleção A Jornada Hot Dogueres. Cada livro será vendido por pré-venda ou encomenda, conforme o calendário mensal de produção e entrega.",
       inclui: [
         `Livro ${numero} impresso`,
         "Brindes colecionáveis",
@@ -440,6 +459,8 @@ const LIVROS_PREVENDA: LivroPreVenda[] = [
       ],
       valor: 99.9,
       valorMembro: 80.9,
+      bloqueado: false,
+      destaque: false,
       dataLiberacaoTexto: "Liberação automática mensal",
       ...cronograma,
     };
@@ -468,17 +489,24 @@ function montarLinkCompraLivro({
   return `${CHECKOUT_LIVROS_URL}?${parametros.toString()}`;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Subcomponentes
+// ─────────────────────────────────────────────────────────────────────────────
+
 function Section({
   children,
   id,
   className = "",
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
   id?: string;
   className?: string;
 }) {
   return (
-    <section id={id} className={`mx-auto w-full max-w-7xl px-4 ${className}`}>
+    <section
+      id={id}
+      className={`mx-auto w-full max-w-7xl px-4 ${className}`}
+    >
       {children}
     </section>
   );
@@ -488,7 +516,7 @@ function Card({
   children,
   className = "",
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -504,7 +532,7 @@ function Tag({
   children,
   variant = "red",
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
   variant?: "red" | "yellow" | "blue" | "purple" | "white";
 }) {
   const base =
@@ -530,7 +558,7 @@ function Button({
   className = "",
   type = "button",
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
   variant?: "primary" | "secondary" | "dark" | "yellow" | "white";
   href?: string;
   onClick?: () => void;
@@ -561,11 +589,191 @@ function Button({
   }
 
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={classes}>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={classes}
+    >
       {children}
     </button>
   );
 }
+
+function ContadorItem({ valor, label }: { valor: string | number; label: string }) {
+  return (
+    <div className="rounded-2xl bg-white p-4 text-center text-gray-950">
+      <p className="text-4xl font-black text-red-600">{valor}</p>
+      <p className="text-[10px] font-black uppercase text-gray-500">{label}</p>
+    </div>
+  );
+}
+
+function ModalLivro({
+  livro,
+  onClose,
+}: {
+  livro: LivroPreVenda;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2 md:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Detalhes de ${livro.titulo}`}
+    >
+      <div
+        className="relative grid max-h-[96vh] w-full max-w-[96vw] overflow-hidden rounded-[2rem] bg-white shadow-2xl lg:grid-cols-[1.35fr_0.65fr]"
+        onClick={(evento) => evento.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 z-30 rounded-full bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+        >
+          Fechar
+        </button>
+
+        <div className="relative min-h-[68vh] bg-gray-100 lg:min-h-[92vh]">
+          <Image
+            src={livro.imagem}
+            alt={livro.titulo}
+            fill
+            sizes="100vw"
+            className="object-contain p-1 md:p-2"
+            unoptimized
+            priority
+          />
+        </div>
+
+        <div className="max-h-[92vh] overflow-y-auto p-5 md:p-7">
+          <Tag variant="purple">Livro colecionável</Tag>
+
+          <h2 className="mt-4 text-2xl font-black leading-tight text-gray-950 md:text-4xl">
+            {livro.titulo}
+          </h2>
+
+          <p className="mt-3 text-sm font-black uppercase tracking-wide text-purple-700">
+            {livro.subtitulo}
+          </p>
+
+          <p className="mt-5 text-base leading-relaxed text-gray-700">
+            {livro.descricao}
+          </p>
+
+          <div className="mt-6 rounded-2xl bg-gray-50 p-5">
+            <p className="text-xs font-black uppercase tracking-wide text-gray-500">
+              O que acompanha
+            </p>
+
+            <ul className="mt-4 space-y-3">
+              {livro.inclui.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 text-sm font-bold text-gray-700"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-xs text-green-700">
+                    ✓
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl bg-gray-50 p-4 text-center">
+              <p className="text-[10px] font-black uppercase text-gray-500">
+                Valor normal
+              </p>
+              <p className="mt-1 text-2xl font-black text-gray-950">
+                {formatarMoeda(livro.valor)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-purple-700 p-4 text-center">
+              <p className="text-[10px] font-black uppercase text-purple-100">
+                Valor membro
+              </p>
+              <p className="mt-1 text-2xl font-black text-white">
+                {formatarMoeda(livro.valorMembro)}
+              </p>
+            </div>
+
+            {livro.valorPromocional !== undefined && (
+              <div className="rounded-2xl bg-yellow-400 p-4 text-center sm:col-span-2">
+                <p className="text-[10px] font-black uppercase text-gray-800">
+                  Valor promocional
+                </p>
+                <p className="mt-1 text-3xl font-black text-gray-950">
+                  {formatarMoeda(livro.valorPromocional)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-red-50 p-5 text-center ring-1 ring-red-100">
+            <p className="text-xs font-black uppercase tracking-wide text-red-600">
+              Status da compra
+            </p>
+            <p className="mt-2 text-lg font-black text-gray-950">
+              {textoStatusLivro(livro)}
+            </p>
+            <p className="mt-1 text-xs font-bold text-gray-600">
+              {livro.dataLiberacaoTexto}
+            </p>
+          </div>
+
+          <div className="mt-6">
+            {livroEstaLiberadoParaCompra(livro) ? (
+              <Link
+                href={montarLinkCompraLivro({
+                  livro,
+                  valor: valorPrincipalLivro(livro),
+                })}
+                className="flex w-full justify-center rounded-full bg-red-600 px-6 py-4 text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+              >
+                {livroEstaEmPreVenda(livro)
+                  ? "Comprar na pré-venda"
+                  : "Comprar sob encomenda"}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="flex w-full cursor-not-allowed justify-center rounded-full bg-gray-300 px-6 py-4 text-sm font-black uppercase tracking-wide text-gray-600"
+              >
+                Compra bloqueada
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────────
 
 function Header() {
   return (
@@ -601,49 +809,45 @@ function Header() {
             Clube de Membros
           </Link>
 
+          <details className="group relative w-full max-w-xs md:hidden">
+            <summary className="flex w-full cursor-pointer list-none items-center justify-center gap-1 rounded-2xl bg-gray-950 px-4 py-3 text-center text-white shadow-sm">
+              Mais ▾
+            </summary>
+
+            <div className="absolute left-0 right-0 z-30 mt-2 flex flex-col gap-2 rounded-2xl bg-white p-3 text-center shadow-xl ring-1 ring-gray-100">
+              {[
+                { href: "/ranking-do-bem", label: "Ranking do Bem", className: "bg-yellow-400 text-gray-950 hover:bg-yellow-500" },
+                { href: "/loja-solidaria", label: "Loja Solidária", className: "border border-red-200 text-red-600 hover:bg-red-50" },
+                { href: "/nossa-historia", label: "Nossa História", className: "border border-red-200 text-red-600 hover:bg-red-50" },
+                { href: "/area-do-colecionador", label: "Área do Colecionador", className: "bg-gray-950 text-white hover:bg-gray-800" },
+                { href: "/impacto-social", label: "Impacto Social", className: "bg-green-600 text-white hover:bg-green-700" },
+                { href: "/parceiros-empresas", label: "Área do Parceiro", className: "bg-blue-700 text-white hover:bg-blue-800" },
+                { href: "/calendario-2027", label: "Calendário 2027", className: "bg-purple-700 text-white hover:bg-purple-800" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-2xl px-4 py-3 text-center leading-tight ${item.className}`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+
           {[
-            {
-              href: "/ranking-do-bem",
-              label: "Ranking do Bem",
-              className: "bg-yellow-400 text-gray-950 hover:bg-yellow-500",
-            },
-            {
-              href: "/loja-solidaria",
-              label: "Loja Solidária",
-              className:
-                "border border-red-200 bg-white text-red-600 hover:bg-red-50",
-            },
-            {
-              href: "/nossa-historia",
-              label: "Nossa História",
-              className:
-                "border border-red-200 bg-white text-red-600 hover:bg-red-50",
-            },
-            {
-              href: "/area-do-colecionador",
-              label: "Área do Colecionador",
-              className: "bg-gray-950 text-white hover:bg-gray-800",
-            },
-            {
-              href: "/impacto-social",
-              label: "Impacto Social",
-              className: "bg-green-600 text-white hover:bg-green-700",
-            },
-            {
-              href: "/parceiros-empresas",
-              label: "Área do Parceiro",
-              className: "bg-blue-700 text-white hover:bg-blue-800",
-            },
-            {
-              href: "/calendario-2027",
-              label: "Calendário 2027",
-              className: "bg-purple-700 text-white hover:bg-purple-800",
-            },
+            { href: "/ranking-do-bem", label: "Ranking do Bem", className: "bg-yellow-400 text-gray-950 hover:bg-yellow-500" },
+            { href: "/loja-solidaria", label: "Loja Solidária", className: "border border-red-200 bg-white text-red-600 hover:bg-red-50" },
+            { href: "/nossa-historia", label: "Nossa História", className: "border border-red-200 bg-white text-red-600 hover:bg-red-50" },
+            { href: "/area-do-colecionador", label: "Área do Colecionador", className: "bg-gray-950 text-white hover:bg-gray-800" },
+            { href: "/impacto-social", label: "Impacto Social", className: "bg-green-600 text-white hover:bg-green-700" },
+            { href: "/parceiros-empresas", label: "Área do Parceiro", className: "bg-blue-700 text-white hover:bg-blue-800" },
+            { href: "/calendario-2027", label: "Calendário 2027", className: "bg-purple-700 text-white hover:bg-purple-800" },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-full px-4 py-3 shadow-sm transition ${item.className}`}
+              className={`hidden rounded-full px-4 py-3 shadow-sm transition md:block ${item.className}`}
             >
               {item.label}
             </Link>
@@ -654,9 +858,16 @@ function Header() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Seções da home
+// ─────────────────────────────────────────────────────────────────────────────
+
 function Hero() {
   return (
     <section className="relative overflow-hidden px-3 py-8 sm:px-4 md:py-10">
+      <div className="absolute left-[-180px] top-[-180px] h-[360px] w-[360px] rounded-full bg-red-200/40 blur-3xl" />
+      <div className="absolute bottom-[-200px] right-[-150px] h-[420px] w-[420px] rounded-full bg-yellow-200/60 blur-3xl" />
+
       <div className="relative mx-auto w-full max-w-6xl">
         <Card className="text-center">
           <Tag>Seja bem-vindo</Tag>
@@ -688,7 +899,11 @@ function Hero() {
   );
 }
 
-function BlocosImpacto() {
+function BlocosImpacto({
+  kgAlimentosTermometro,
+}: {
+  kgAlimentosTermometro: number;
+}) {
   return (
     <div className="mx-auto mt-6 flex w-full max-w-6xl flex-col items-center gap-6 px-4">
       <div className="w-full overflow-hidden">
@@ -715,6 +930,9 @@ function AlertaGolpes() {
       <div className="w-full overflow-hidden rounded-[1.75rem] border-4 border-red-600 bg-white text-center shadow-2xl sm:rounded-[2rem]">
         <div className="grid w-full gap-0 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="relative flex min-h-[240px] items-center justify-center overflow-hidden bg-gradient-to-br from-red-700 via-red-600 to-yellow-400 p-4 text-center text-white sm:p-6 md:min-h-[260px] md:p-8">
+            <div className="absolute left-[-80px] top-[-80px] h-56 w-56 rounded-full bg-white/20 blur-3xl" />
+            <div className="absolute bottom-[-100px] right-[-80px] h-64 w-64 rounded-full bg-black/25 blur-3xl" />
+
             <div className="relative z-10 mx-auto flex max-w-md flex-col items-center">
               <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-2xl">
                 🛡️
@@ -751,13 +969,42 @@ function AlertaGolpes() {
                 </p>
               </div>
 
+              <div className="mt-6 grid w-full gap-5 md:grid-cols-2">
+                <div className="rounded-3xl bg-white p-5 text-center shadow-md">
+                  <p className="text-lg font-black text-gray-950">
+                    A Hot Dogueres não aborda pessoas para vender
+                  </p>
+                  <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+                    Nós não mandamos mensagens privadas, não ligamos e não
+                    abordamos ninguém oferecendo ingressos, camisas, livros,
+                    kits de alimentação, kits de ração ou qualquer outro
+                    produto.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-white p-5 text-center shadow-md">
+                  <p className="text-lg font-black text-gray-950">
+                    Se alguém oferecer fora do site, é golpe
+                  </p>
+                  <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+                    Desconfie de perfis, números, links ou pessoas dizendo
+                    vender produtos Hot Dogueres fora do domínio oficial.
+                  </p>
+                </div>
+              </div>
+
               <div className="mx-auto mt-6 w-full max-w-2xl rounded-3xl bg-gray-950 p-4 text-center text-white shadow-xl sm:p-5">
                 <p className="text-sm font-black uppercase tracking-[0.2em] text-yellow-300">
                   Regra de segurança
                 </p>
                 <p className="mt-3 text-base font-bold leading-relaxed text-white/85">
-                  Antes de comprar qualquer produto do ecossistema Hot Dogueres,
-                  confirme se você está no site oficial.
+                  Antes de comprar qualquer produto do ecossistema Hot
+                  Dogueres, confirme se você está no site oficial:
+                  <strong className="text-yellow-300">
+                    {" "}
+                    www.hotdogueres.com.br
+                  </strong>
+                  . Qualquer venda fora dele deve ser considerada suspeita.
                 </p>
               </div>
             </div>
@@ -788,7 +1035,7 @@ function EventosPrincipais() {
       tagVariant: "yellow" as const,
       titulo: "Hot Dogueres City Quest 2027",
       descricao:
-        "Uma gincana urbana em municípios de Sergipe, com desafios, participação popular e metas solidárias por cidade.",
+        "Uma gincana urbana em municípios de Sergipe, com desafios, participação popular e metas solidárias por cidade. Garanta seu ingresso e participe dessa jornada do bem.",
       imagem: "/ingressos/hot-dogueres-city-quest-2027-01.png",
       href: "/cadastro?tipo=ingresso-solidario-colecionavel&produto=hot-dogueres-city-quest-2027-01&titulo=Hot%20Dogueres%20City%20Quest%202027%20-%201%C2%BA%20munic%C3%ADpio%20de%20Sergipe&ingressos=1&quantidadeTotal=1&kgAlimentos=1&valor=20",
       corBotao: "yellow" as const,
@@ -834,17 +1081,12 @@ function EventosPrincipais() {
             </Button>
           </Card>
         ))}
+
+        <div className="col-span-full w-full">
+          <SecaoCamisasEventos />
+        </div>
       </div>
     </Section>
-  );
-}
-
-function ContadorItem({ valor, label }: { valor: string | number; label: string }) {
-  return (
-    <div className="rounded-2xl bg-white p-4 text-center text-gray-950">
-      <p className="text-4xl font-black text-red-600">{valor}</p>
-      <p className="text-[10px] font-black uppercase text-gray-500">{label}</p>
-    </div>
   );
 }
 
@@ -884,7 +1126,10 @@ function SecaoIngressos({
   ingressosVendidosParaExibicao: number;
 }) {
   return (
-    <Section id="ingressos" className="scroll-mt-28 space-y-8 pb-8">
+    <Section
+      id="ingressos"
+      className="scroll-mt-28 space-y-8 pb-8"
+    >
       <div className="w-full">
         <SecaoIngressosEventos
           kgDoados={kgAlimentosTermometro}
@@ -899,6 +1144,180 @@ function SecaoIngressos({
         </div>
       </div>
     </Section>
+  );
+}
+
+function CardLivro({
+  livro,
+  index,
+  onAmpliar,
+}: {
+  livro: LivroPreVenda;
+  index: number;
+  onAmpliar: (livro: LivroPreVenda) => void;
+}) {
+  const compraLiberada = livroEstaLiberadoParaCompra(livro);
+  const statusLivro = textoStatusLivro(livro);
+  const valorCompra = valorPrincipalLivro(livro);
+  const livroFuturo = livroAindaNaoLiberado(livro);
+  const textoEntrega = textoEntregaLivro(livro);
+
+  return (
+    <article
+      className={`group relative z-0 flex flex-col rounded-[2rem] p-5 shadow-md ring-1 transition-all duration-300 ease-out hover:z-20 hover:-translate-y-2 hover:scale-[1.03] hover:shadow-2xl ${
+        index > 0 ? "hidden md:flex peer-checked:flex" : ""
+      } ${
+        livro.destaque
+          ? "bg-yellow-50 ring-yellow-200 hover:ring-yellow-400"
+          : "bg-purple-50 ring-purple-100 hover:ring-purple-300"
+      }`}
+    >
+      {livro.destaque && (
+        <div className="absolute left-5 top-5 z-10 rounded-full bg-yellow-400 px-4 py-2 text-[10px] font-black uppercase tracking-wide text-gray-950 shadow-lg">
+          Edição especial
+        </div>
+      )}
+
+      {livroFuturo && (
+        <div className="absolute right-5 top-5 z-10 rounded-full bg-gray-950 px-4 py-2 text-[10px] font-black uppercase tracking-wide text-white shadow-lg">
+          Bloqueado
+        </div>
+      )}
+
+      <div className="relative h-80 overflow-hidden rounded-[1.5rem] bg-white shadow-sm">
+        <Image
+          src={livro.imagem}
+          alt={livro.titulo}
+          fill
+          sizes="(max-width: 768px) 100vw, 360px"
+          className="object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-105"
+          unoptimized
+        />
+
+        <button
+          type="button"
+          onClick={() => onAmpliar(livro)}
+          className="absolute bottom-4 right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-xl font-black text-white shadow-lg transition hover:scale-110 hover:bg-red-700"
+          aria-label={`Ampliar ${livro.titulo}`}
+          title="Ver detalhes"
+        >
+          🔍
+        </button>
+      </div>
+
+      <p
+        className={`mt-4 text-xs font-black uppercase tracking-wide ${
+          livro.destaque ? "text-yellow-700" : "text-purple-700"
+        }`}
+      >
+        {livro.subtitulo}
+      </p>
+
+      <h3 className="mt-3 text-2xl font-black leading-tight text-gray-950">
+        {livro.titulo}
+      </h3>
+
+      <p className="mt-2 text-sm leading-relaxed text-gray-700">
+        {livro.descricao}
+      </p>
+
+      <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm">
+        <p className="text-[10px] font-black uppercase tracking-wide text-gray-500">
+          Inclui
+        </p>
+
+        <ul className="mt-3 space-y-2">
+          {livro.inclui.map((item) => (
+            <li
+              key={item}
+              className="flex items-center gap-2 text-sm font-bold text-gray-700"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-green-100 text-xs text-green-700">
+                ✓
+              </span>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-4 grid gap-3">
+        <div className="rounded-2xl bg-white p-4 text-center shadow-sm">
+          <p className="text-[10px] font-black uppercase text-gray-500">
+            Valor normal
+          </p>
+          <p className="mt-1 text-2xl font-black text-gray-950">
+            {formatarMoeda(livro.valor)}
+          </p>
+        </div>
+
+        {livro.valorPromocional !== undefined && (
+          <div className="rounded-2xl bg-yellow-400 p-4 text-center shadow-sm">
+            <p className="text-[10px] font-black uppercase text-gray-800">
+              Valor promocional
+            </p>
+            <p className="mt-1 text-3xl font-black text-gray-950">
+              {formatarMoeda(livro.valorPromocional)}
+            </p>
+          </div>
+        )}
+
+        <div className="rounded-2xl bg-purple-700 p-4 text-center shadow-sm">
+          <p className="text-[10px] font-black uppercase text-purple-100">
+            Valor para membro
+          </p>
+          <p className="mt-1 text-2xl font-black text-white">
+            {formatarMoeda(livro.valorMembro)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-white p-4 text-center shadow-sm">
+        <p className="text-[10px] font-black uppercase tracking-wide text-gray-500">
+          Status
+        </p>
+        <p
+          className={`mt-1 text-sm font-black ${
+            compraLiberada ? "text-green-700" : "text-red-600"
+          }`}
+        >
+          {statusLivro}
+        </p>
+        <p className="mt-1 text-xs font-bold text-gray-500">
+          Pré-venda: {formatarPeriodoPreVenda(livro)}
+        </p>
+        <p className="mt-1 text-xs font-bold text-gray-500">{textoEntrega}</p>
+      </div>
+
+      <div className="mt-5 grid gap-3">
+        <Button
+          variant="secondary"
+          onClick={() => onAmpliar(livro)}
+          className="w-full"
+        >
+          Ver detalhes
+        </Button>
+
+        {compraLiberada ? (
+          <Link
+            href={montarLinkCompraLivro({ livro, valor: valorCompra })}
+            className="flex w-full justify-center rounded-full bg-red-600 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+          >
+            {livroEstaEmPreVenda(livro)
+              ? "Comprar na pré-venda"
+              : "Comprar sob encomenda"}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex w-full cursor-not-allowed justify-center rounded-full bg-gray-300 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-600 shadow-sm"
+          >
+            Compra bloqueada
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -921,94 +1340,65 @@ function SecaoLivros({
 
           <p className="mx-auto mt-3 max-w-3xl text-sm leading-relaxed text-gray-700">
             A coleção terá 18 edições. A primeira edição acompanha a caixa box
-            colecionável, o Livro 1 e adesivos especiais.
+            colecionável, o Livro 1 e adesivos especiais. Do segundo livro em
+            diante, cada edição será liberada mensalmente para pré-venda.
           </p>
+
+          <div className="mx-auto mt-5 max-w-4xl rounded-[1.5rem] bg-yellow-50 p-5 text-left ring-1 ring-yellow-200">
+            <p className="text-xs font-black uppercase tracking-wide text-yellow-700">
+              Como funciona a produção dos livros
+            </p>
+
+            <h3 className="mt-2 text-xl font-black text-gray-950">
+              Pré-venda, produção por encomenda e entrega mensal
+            </h3>
+
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-gray-700">
+              <p>
+                A coleção será produzida de forma planejada, sem estoque
+                parado. Cada edição terá um período automático de pré-venda e a
+                entrega acontecerá mensalmente, sempre no dia{" "}
+                <strong>12</strong>.
+              </p>
+
+              <p>
+                Em Janeiro será entregue o <strong>Box + Livro 1</strong>. Em
+                fevereiro será entregue o <strong>Livro 2</strong>. Em março
+                será entregue o <strong>Livro 3</strong>, e assim
+                sucessivamente até completar as 18 edições.
+              </p>
+
+              <p>
+                Depois que a pré-venda de uma edição terminar, ela continuará
+                disponível como <strong>pedido sob encomenda</strong>.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mx-auto mt-6 grid w-full gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {LIVROS_PREVENDA.slice(0, 3).map((livro) => (
-            <article
+          <input
+            type="checkbox"
+            id="toggle-livros-mobile"
+            className="peer hidden"
+          />
+
+          {LIVROS_PREVENDA.map((livro, index) => (
+            <CardLivro
               key={livro.id}
-              className="flex flex-col rounded-[2rem] bg-purple-50 p-5 shadow-md ring-1 ring-purple-100"
-            >
-              <div className="relative h-80 overflow-hidden rounded-[1.5rem] bg-white shadow-sm">
-                <Image
-                  src={livro.imagem}
-                  alt={livro.titulo}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 360px"
-                  className="object-contain p-2"
-                  unoptimized
-                />
-              </div>
-
-              <p className="mt-4 text-xs font-black uppercase tracking-wide text-purple-700">
-                {livro.subtitulo}
-              </p>
-
-              <h3 className="mt-3 text-2xl font-black leading-tight text-gray-950">
-                {livro.titulo}
-              </h3>
-
-              <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                {livro.descricao}
-              </p>
-
-              <div className="mt-4 rounded-2xl bg-white p-4 text-center shadow-sm">
-                <p className="text-[10px] font-black uppercase text-gray-500">
-                  Valor
-                </p>
-                <p className="mt-1 text-2xl font-black text-gray-950">
-                  {formatarMoeda(valorPrincipalLivro(livro))}
-                </p>
-              </div>
-
-              <p className="mt-3 text-center text-xs font-bold text-gray-500">
-                {textoStatusLivro(livro)}
-              </p>
-
-              <p className="mt-1 text-center text-xs font-bold text-gray-500">
-                {textoEntregaLivro(livro)}
-              </p>
-
-              <div className="mt-5 grid gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={() => setLivroAmpliado(livro)}
-                  className="w-full"
-                >
-                  Ver detalhes
-                </Button>
-
-                {livroEstaLiberadoParaCompra(livro) ? (
-                  <Link
-                    href={montarLinkCompraLivro({
-                      livro,
-                      valor: valorPrincipalLivro(livro),
-                    })}
-                    className="flex w-full justify-center rounded-full bg-red-600 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
-                  >
-                    Comprar livro
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className="flex w-full cursor-not-allowed justify-center rounded-full bg-gray-300 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-600 shadow-sm"
-                  >
-                    Compra bloqueada
-                  </button>
-                )}
-              </div>
-            </article>
+              livro={livro}
+              index={index}
+              onAmpliar={setLivroAmpliado}
+            />
           ))}
-        </div>
 
-        {livroAmpliado && (
-          <p className="mt-5 text-center text-sm font-bold text-purple-700">
-            Livro selecionado: {livroAmpliado.titulo}
-          </p>
-        )}
+          <label
+            htmlFor="toggle-livros-mobile"
+            className="col-span-full block cursor-pointer rounded-full bg-purple-700 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg peer-checked:hidden md:hidden"
+          >
+            Ver os outros 17 livros
+          </label>
+        </div>
       </Card>
     </Section>
   );
@@ -1028,16 +1418,12 @@ function KitCard({
   const totalValor = quantidade * kit.valorNumero;
   const totalKg = quantidade * kit.pesoKg;
   const corTexto = cor === "red" ? "text-red-600" : "text-blue-600";
-  const corBg =
-    cor === "red" ? "bg-red-50 ring-red-100" : "bg-blue-50 ring-blue-100";
-  const corBotao =
-    cor === "red"
-      ? "bg-red-600 hover:bg-red-700"
-      : "bg-blue-600 hover:bg-blue-700";
+  const corBg = cor === "red" ? "bg-red-50 ring-red-100" : "bg-blue-50 ring-blue-100";
+  const corBotao = cor === "red" ? "bg-red-600 hover:bg-red-700" : "bg-blue-600 hover:bg-blue-700";
 
   return (
     <article
-      className={`group relative z-0 flex w-full flex-col rounded-[2rem] p-5 shadow-md ring-1 transition-all duration-300 ease-out hover:z-20 hover:-translate-y-2 hover:scale-[1.04] hover:shadow-2xl ${corBg}`}
+      className={`group relative z-0 flex flex-col rounded-[2rem] p-5 shadow-md ring-1 transition-all duration-300 ease-out hover:z-20 hover:-translate-y-2 hover:scale-[1.04] hover:shadow-2xl ${corBg}`}
     >
       <div className="relative h-72 overflow-hidden rounded-[1.5rem] bg-white shadow-sm">
         <Image
@@ -1108,9 +1494,9 @@ function KitCard({
           href: kit.href,
           kit: kit.id,
           titulo: kit.titulo,
-          quantidade,
-          valor: totalValor,
-          kg: totalKg,
+          quantidade: quantidade || 1,
+          valor: (quantidade || 1) * kit.valorNumero,
+          kg: (quantidade || 1) * kit.pesoKg,
         })}
         className={`mt-5 flex w-full justify-center rounded-full px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg transition ${corBotao}`}
       >
@@ -1135,6 +1521,9 @@ function SecaoKits({
   onAlterar: (id: string, delta: number) => void;
   cor: "red" | "blue";
 }) {
+  const toggleId = `toggle-${id}-mobile`;
+  const indiceVisivel = cor === "red" ? 1 : 0;
+
   return (
     <Section id={id} className="scroll-mt-28 pb-8">
       <Card>
@@ -1149,15 +1538,36 @@ function SecaoKits({
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {kits.map((kit) => (
-            <KitCard
+          <input
+            type="checkbox"
+            id={toggleId}
+            className="peer hidden"
+          />
+
+          {kits.map((kit, index) => (
+            <div
               key={kit.id}
-              kit={kit}
-              quantidade={quantidades[kit.id] ?? 1}
-              onAlterar={onAlterar}
-              cor={cor}
-            />
+              className={`${
+                index !== indiceVisivel ? "hidden md:flex peer-checked:flex" : "flex"
+              }`}
+            >
+              <KitCard
+                kit={kit}
+                quantidade={quantidades[kit.id] || 1}
+                onAlterar={onAlterar}
+                cor={cor}
+              />
+            </div>
           ))}
+
+          <label
+            htmlFor={toggleId}
+            className={`col-span-full block cursor-pointer rounded-full px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg peer-checked:hidden md:hidden ${
+              cor === "red" ? "bg-red-600" : "bg-blue-600"
+            }`}
+          >
+            Ver outras opções de kits
+          </label>
         </div>
       </Card>
     </Section>
@@ -1171,13 +1581,16 @@ function ChamadaFinal() {
         <Tag variant="white">Faça parte dessa missão</Tag>
 
         <h2 className="mt-5 text-3xl font-black leading-tight md:text-5xl">
-          Cada ingresso, livro ou kit comprado ajuda a transformar essa meta em
-          realidade.
+          Cada ingresso, camisa, livro ou kit comprado ajuda a transformar
+          essa meta em realidade.
         </h2>
 
         <p className="mx-auto mt-5 max-w-3xl text-base font-bold leading-relaxed text-red-50 md:text-lg">
           O Ecossistema Hot Dogueres nasceu para unir cultura, alimento,
-          solidariedade, proteção animal e participação da comunidade.
+          solidariedade, proteção animal e participação da comunidade. A sua
+          compra fortalece os eventos, ajuda na arrecadação de alimentos,
+          apoia a compra de ração e aproxima empresas, famílias e pessoas de
+          uma causa maior.
         </p>
 
         <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
@@ -1191,6 +1604,12 @@ function ChamadaFinal() {
             Seja patrocinador
           </Button>
         </div>
+
+        <p className="mx-auto mt-6 max-w-3xl text-xs font-bold leading-relaxed text-red-100">
+          Transparência, organização e impacto social serão acompanhados pelo
+          site. Esta página será o principal instrumento de divulgação, venda
+          e mobilização do Ecossistema Hot Dogueres.
+        </p>
       </div>
     </Section>
   );
@@ -1297,7 +1716,12 @@ function Footer() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Página principal
+// ─────────────────────────────────────────────────────────────────────────────
+
 export default function HomePage() {
+  const [contadorCarregado, setContadorCarregado] = useState(false);
   const [tempoRestante, setTempoRestante] = useState<TempoRestante>({
     dias: 0,
     horas: 0,
@@ -1316,10 +1740,17 @@ export default function HomePage() {
     Record<string, number>
   >({});
 
+  const kgAlimentosSelecionados = KITS_ALIMENTOS.reduce((total, kit) => {
+    return total + (quantidadesAlimentos[kit.id] || 0) * kit.pesoKg;
+  }, 0);
+
   const kgAlimentosTermometro =
-    ALIMENTOS_ARRECADADOS_ATUAL_KG + ingressosVendidos;
+    ALIMENTOS_ARRECADADOS_ATUAL_KG +
+    ingressosVendidos +
+    kgAlimentosSelecionados;
 
   useEffect(() => {
+    setContadorCarregado(true);
     setTempoRestante(calcularTempoRestante(DATA_EVENTO));
 
     const intervalo = window.setInterval(() => {
@@ -1331,9 +1762,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const intervalo = window.setInterval(() => {
-      setPatrocinadorAtual(
-        (valorAtual) => (valorAtual + 1) % PATROCINADORES.length,
-      );
+      setPatrocinadorAtual((valorAtual) => (valorAtual + 1) % PATROCINADORES.length);
     }, 5000);
 
     return () => window.clearInterval(intervalo);
@@ -1341,8 +1770,8 @@ export default function HomePage() {
 
   function alterarQuantidadeAlimento(id: string, valor: number) {
     setQuantidadesAlimentos((estadoAtual) => {
-      const quantidadeAtual = estadoAtual[id] ?? 1;
-      const novaQuantidade = Math.max(1, quantidadeAtual + valor);
+      const quantidadeAtual = estadoAtual[id] || 0;
+      const novaQuantidade = Math.max(0, quantidadeAtual + valor);
 
       return { ...estadoAtual, [id]: novaQuantidade };
     });
@@ -1350,8 +1779,8 @@ export default function HomePage() {
 
   function alterarQuantidadeRacao(id: string, valor: number) {
     setQuantidadesRacao((estadoAtual) => {
-      const quantidadeAtual = estadoAtual[id] ?? 1;
-      const novaQuantidade = Math.max(1, quantidadeAtual + valor);
+      const quantidadeAtual = estadoAtual[id] || 0;
+      const novaQuantidade = Math.max(0, quantidadeAtual + valor);
 
       return { ...estadoAtual, [id]: novaQuantidade };
     });
@@ -1368,7 +1797,7 @@ export default function HomePage() {
 
       <Hero />
 
-      <BlocosImpacto />
+      <BlocosImpacto kgAlimentosTermometro={kgAlimentosTermometro} />
 
       <AlertaGolpes />
 
@@ -1413,6 +1842,13 @@ export default function HomePage() {
       />
 
       <Footer />
+
+      {livroAmpliado && (
+        <ModalLivro
+          livro={livroAmpliado}
+          onClose={() => setLivroAmpliado(null)}
+        />
+      )}
     </main>
   );
 }
