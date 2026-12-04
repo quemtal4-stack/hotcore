@@ -10,8 +10,27 @@ export type MetaImpacto = {
   };
   ingressos: {
     vendidos: number;
+
+    /**
+     * Compatibilidade com o nome antigo.
+     * Pode representar a soma dos ingressos não eternizados,
+     * caso a API ainda envie apenas "comuns".
+     */
     comuns: number;
+
+    /**
+     * Novas modalidades do termômetro de ingressos.
+     */
+    fixos: number;
+    eventos: number;
     eternizados: number;
+    arquivo: number;
+
+    /**
+     * Compatibilidade caso alguma API antiga envie "arquivos".
+     */
+    arquivos?: number;
+
     restantes: number;
     percentual: number;
   };
@@ -30,7 +49,10 @@ export type MetaImpacto = {
   };
   regra: {
     ingressos_comuns: string;
+    ingressos_fixos: string;
+    ingressos_eventos: string;
     ingressos_eternizados: string;
+    ingressos_arquivo: string;
     clube_apoiador: string;
     clube_fundador: string;
     clube_eternizado: string;
@@ -57,20 +79,85 @@ function normalizarNumero(valor: unknown) {
     return valor;
   }
 
+  if (typeof valor === "string") {
+    const numero = Number(valor.replace(",", "."));
+
+    if (Number.isFinite(numero)) {
+      return numero;
+    }
+  }
+
   return 0;
 }
 
-function normalizarMetaImpacto(json: MetaImpacto): MetaImpacto {
+function primeiroNumero(...valores: unknown[]) {
+  for (const valor of valores) {
+    const numero = normalizarNumero(valor);
+
+    if (numero > 0) {
+      return numero;
+    }
+  }
+
+  return 0;
+}
+
+function calcularPercentual(valorAtual: number, meta: number) {
+  if (!Number.isFinite(valorAtual) || !Number.isFinite(meta) || meta <= 0) {
+    return 0;
+  }
+
+  return limitarPercentual((valorAtual / meta) * 100);
+}
+
+function normalizarMetaImpacto(
+  json: Partial<MetaImpacto> | null | undefined,
+): MetaImpacto {
   const metaIngressos = normalizarNumero(json?.meta?.ingressos);
   const metaAlimentosKg = normalizarNumero(json?.meta?.alimentos_kg);
-  const alimentosKg = normalizarNumero(json?.alimentos?.kg);
-  const ingressosVendidos = normalizarNumero(json?.ingressos?.vendidos);
-  const ingressosComuns = normalizarNumero(json?.ingressos?.comuns);
-  const ingressosEternizados = normalizarNumero(json?.ingressos?.eternizados);
 
+  const ingressosFixos = primeiroNumero(json?.ingressos?.fixos);
+  const ingressosEventos = primeiroNumero(json?.ingressos?.eventos);
+  const ingressosEternizados = primeiroNumero(json?.ingressos?.eternizados);
+  const ingressosArquivo = primeiroNumero(
+    json?.ingressos?.arquivo,
+    json?.ingressos?.arquivos,
+  );
+
+  const ingressosComunsApi = normalizarNumero(json?.ingressos?.comuns);
+
+  const somaModalidadesIngressos =
+    ingressosFixos + ingressosEventos + ingressosEternizados + ingressosArquivo;
+
+  const ingressosVendidos =
+    normalizarNumero(json?.ingressos?.vendidos) ||
+    somaModalidadesIngressos ||
+    ingressosComunsApi;
+
+  const ingressosComuns =
+    ingressosComunsApi ||
+    Math.max(
+      ingressosVendidos -
+        ingressosEternizados -
+        ingressosFixos -
+        ingressosEventos -
+        ingressosArquivo,
+      0,
+    );
+
+  const alimentosKg = normalizarNumero(json?.alimentos?.kg);
   const alimentosToneladas = alimentosKg / 1000;
-  const restantesKg = Math.max(metaAlimentosKg - alimentosKg, 0);
+
   const ingressosRestantes = Math.max(metaIngressos - ingressosVendidos, 0);
+  const alimentosRestantesKg = Math.max(metaAlimentosKg - alimentosKg, 0);
+
+  const percentualIngressosApi = normalizarNumero(
+    json?.ingressos?.percentual,
+  );
+
+  const percentualAlimentosApi = normalizarNumero(
+    json?.alimentos?.percentual,
+  );
 
   return {
     meta: {
@@ -83,25 +170,31 @@ function normalizarMetaImpacto(json: MetaImpacto): MetaImpacto {
     ingressos: {
       vendidos: ingressosVendidos,
       comuns: ingressosComuns,
+      fixos: ingressosFixos,
+      eventos: ingressosEventos,
       eternizados: ingressosEternizados,
+      arquivo: ingressosArquivo,
       restantes:
         normalizarNumero(json?.ingressos?.restantes) || ingressosRestantes,
-      percentual: limitarPercentual(
-        normalizarNumero(json?.ingressos?.percentual),
-      ),
+      percentual:
+        percentualIngressosApi > 0
+          ? limitarPercentual(percentualIngressosApi)
+          : calcularPercentual(ingressosVendidos, metaIngressos),
     },
     alimentos: {
       kg: alimentosKg,
       toneladas:
         normalizarNumero(json?.alimentos?.toneladas) || alimentosToneladas,
       restantes_kg:
-        normalizarNumero(json?.alimentos?.restantes_kg) || restantesKg,
+        normalizarNumero(json?.alimentos?.restantes_kg) ||
+        alimentosRestantesKg,
       restantes_toneladas:
         normalizarNumero(json?.alimentos?.restantes_toneladas) ||
-        restantesKg / 1000,
-      percentual: limitarPercentual(
-        normalizarNumero(json?.alimentos?.percentual),
-      ),
+        alimentosRestantesKg / 1000,
+      percentual:
+        percentualAlimentosApi > 0
+          ? limitarPercentual(percentualAlimentosApi)
+          : calcularPercentual(alimentosKg, metaAlimentosKg),
     },
     fontes: {
       ingressos_kg: normalizarNumero(json?.fontes?.ingressos_kg),
@@ -111,7 +204,18 @@ function normalizarMetaImpacto(json: MetaImpacto): MetaImpacto {
     },
     regra: {
       ingressos_comuns: json?.regra?.ingressos_comuns || "",
-      ingressos_eternizados: json?.regra?.ingressos_eternizados || "",
+      ingressos_fixos:
+        json?.regra?.ingressos_fixos ||
+        "Ingressos fixos: contam 1 ingresso vendido por unidade aprovada.",
+      ingressos_eventos:
+        json?.regra?.ingressos_eventos ||
+        "Ingressos de eventos: contam 1 ingresso vendido por unidade aprovada.",
+      ingressos_eternizados:
+        json?.regra?.ingressos_eternizados ||
+        "Ingressos eternizados: contam 1 ingresso vendido por unidade aprovada.",
+      ingressos_arquivo:
+        json?.regra?.ingressos_arquivo ||
+        "Ingressos arquivo: contam 1 ingresso vendido por unidade aprovada.",
       clube_apoiador: json?.regra?.clube_apoiador || "",
       clube_fundador: json?.regra?.clube_fundador || "",
       clube_eternizado: json?.regra?.clube_eternizado || "",
@@ -148,7 +252,7 @@ export function useMetaImpacto() {
         throw new Error("Erro ao carregar a meta de impacto.");
       }
 
-      const json = (await resposta.json()) as MetaImpacto;
+      const json = (await resposta.json()) as Partial<MetaImpacto>;
       const dadosNormalizados = normalizarMetaImpacto(json);
 
       setEstado({
