@@ -1325,16 +1325,7 @@ export default function LojaSolidariaPage() {
         labelProxima="Ir para Impacto Social"
       />
 
-      <main className="min-h-screen bg-[#fff7e8] text-gray-950">
-        <Link
-          href="/"
-          className="fixed left-4 top-1/2 z-50 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-2xl font-black text-red-800 shadow-lg ring-1 ring-red-100 transition hover:scale-105 hover:bg-red-50"
-          aria-label="Voltar para a página inicial"
-          title="Voltar para a página inicial"
-        >
-          ←
-        </Link>
-
+      <main>
         <CardCartoonLojaSolidaria />
 
         <section className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center">
