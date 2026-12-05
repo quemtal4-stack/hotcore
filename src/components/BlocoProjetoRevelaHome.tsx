@@ -19,14 +19,37 @@ type ProjetoRevelaApiResponse = {
   total?: number | string;
   valor_total?: number | string;
   meta_implantacao?: number | string;
+  percentual?: number | string;
+  atualizado_em?: string;
+
   meta?: number | string | {
     implantacao?: number | string;
     projeto_revela?: number | string;
     valor?: number | string;
+    implantacao_reais?: number | string;
+    mensal_recorrente_reais?: number | string;
   };
-  percentual?: number | string;
-  atualizado_em?: string;
+
+  implantacao?: {
+    arrecadado_reais?: number | string;
+    restante_reais?: number | string;
+    percentual?: number | string;
+  };
+
+  fontes?: {
+    cotas_reais?: number | string;
+    ingressos_reais?: number | string;
+    outros_reais?: number | string;
+  };
+
+  resumo?: {
+    total_pedidos?: number;
+    total_cotas?: number;
+    total_pedidos_ingressos?: number;
+    quantidade_ingressos?: number;
+  };
 };
+
 
 const COTAS_PROJETO_REVELA: CotaProjetoRevela[] = [
   {
@@ -113,6 +136,8 @@ function obterMetaDaResposta(dados: ProjetoRevelaApiResponse) {
       dados.meta.implantacao,
       dados.meta.projeto_revela,
       dados.meta.valor,
+      dados.meta.implantacao_reais,
+      dados.meta.mensal_recorrente_reais,
       META_PROJETO_REVELA_REAIS,
     );
   }
