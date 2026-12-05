@@ -133,11 +133,10 @@ function obterMetaDaResposta(dados: ProjetoRevelaApiResponse) {
   if (typeof dados.meta === "object" && dados.meta !== null) {
     return obterPrimeiroNumeroValido(
       dados.meta_implantacao,
+      dados.meta.implantacao_reais,
       dados.meta.implantacao,
       dados.meta.projeto_revela,
       dados.meta.valor,
-      dados.meta.implantacao_reais,
-      dados.meta.mensal_recorrente_reais,
       META_PROJETO_REVELA_REAIS,
     );
   }
@@ -173,13 +172,15 @@ export default function BlocoProjetoRevelaHome() {
 
         const dados = (await resposta.json()) as ProjetoRevelaApiResponse;
 
-        const total = obterPrimeiroNumeroValido(
-          dados.total_implantacao_projeto_revela,
-          dados.total_arrecadado,
-          dados.arrecadado,
-          dados.total,
-          dados.valor_total,
-        );
+      const total = obterPrimeiroNumeroValido(
+  dados.implantacao?.arrecadado_reais,
+  dados.total_implantacao_projeto_revela,
+  dados.total_arrecadado,
+  dados.arrecadado,
+  dados.total,
+  dados.valor_total,
+);
+
 
         const meta = obterMetaDaResposta(dados);
 
