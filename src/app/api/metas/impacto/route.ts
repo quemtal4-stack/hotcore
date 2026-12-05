@@ -28,6 +28,7 @@ type ResumoIngressos = {
   eventos: number;
   eternizados: number;
   arquivos: number;
+  projetoRevela: number;
   outros: number;
 };
 
@@ -182,6 +183,11 @@ function montarTextoBusca(pedido: PedidoBanco, metadata: MetadataPedido) {
       pedido.produto,
       pedido.titulo,
       pedido.nome_produto,
+      pedido.nome_evento,
+      pedido.evento_id,
+      pedido.ingresso_modelo_id,
+      pedido.plano,
+      pedido.external_reference,
 
       metadata.tipo,
       metadata.categoria,
@@ -202,6 +208,8 @@ function montarTextoBusca(pedido: PedidoBanco, metadata: MetadataPedido) {
       metadata.plano,
       metadata.projeto,
       metadata.origem,
+      metadata.external_reference,
+      metadata.externalReference,
     ]
       .map((item) => textoSeguro(item))
       .filter(Boolean)
@@ -213,6 +221,59 @@ function statusEstaPago(pedido: PedidoBanco) {
   const status = normalizarTexto(pedido.status);
 
   return STATUS_PAGOS.some((statusPago) => normalizarTexto(statusPago) === status);
+}
+
+function ehProjetoRevela(textoBusca: string, metadata: MetadataPedido) {
+  const projeto = normalizarTexto(metadata.projeto);
+  const origem = normalizarTexto(metadata.origem);
+  const eventoId = normalizarTexto(metadata.evento_id || metadata.eventoId);
+  const produtoId = normalizarTexto(metadata.produto_id || metadata.produtoId);
+
+  return (
+    textoBusca.includes("projeto revela") ||
+    textoBusca.includes("projeto-revela") ||
+    projeto.includes("projeto revela") ||
+    projeto.includes("projeto-revela") ||
+    origem.includes("projeto revela") ||
+    origem.includes("projeto-revela") ||
+    eventoId.includes("projeto-revela") ||
+    eventoId.includes("projeto revela") ||
+    produtoId.includes("projeto-revela") ||
+    produtoId.includes("projeto revela")
+  );
+}
+
+function ehCotaProjetoRevela(textoBusca: string, metadata: MetadataPedido) {
+  const tipo = normalizarTexto(metadata.tipo);
+  const categoria = normalizarTexto(metadata.categoria);
+  const produtoId = normalizarTexto(metadata.produto_id || metadata.produtoId);
+
+  return (
+    ehProjetoRevela(textoBusca, metadata) &&
+    (textoBusca.includes("cota") ||
+      textoBusca.includes("patrocinio") ||
+      textoBusca.includes("patrocínio") ||
+      tipo === "cota" ||
+      tipo.includes("cota") ||
+      categoria.includes("cota") ||
+      produtoId.includes("cota"))
+  );
+}
+
+function ehIngressoProjetoRevela(textoBusca: string, metadata: MetadataPedido) {
+  const tipo = normalizarTexto(metadata.tipo);
+  const categoria = normalizarTexto(metadata.categoria);
+  const produtoId = normalizarTexto(metadata.produto_id || metadata.produtoId);
+
+  return (
+    ehProjetoRevela(textoBusca, metadata) &&
+    !ehCotaProjetoRevela(textoBusca, metadata) &&
+    (textoBusca.includes("ingresso") ||
+      tipo === "ingresso" ||
+      tipo.includes("ingresso") ||
+      categoria.includes("ingresso") ||
+      produtoId.includes("ingresso"))
+  );
 }
 
 function ehPedidoDeRacao(textoBusca: string, metadata: MetadataPedido) {
@@ -249,9 +310,13 @@ function ehPedidoDeKitAlimentacao(textoBusca: string) {
   );
 }
 
-function ehPedidoDeIngresso(textoBusca: string) {
-  if (textoBusca.includes("cota-projeto-revela")) {
+function ehPedidoDeIngresso(textoBusca: string, metadata: MetadataPedido) {
+  if (ehCotaProjetoRevela(textoBusca, metadata)) {
     return false;
+  }
+
+  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
+    return true;
   }
 
   return (
@@ -348,6 +413,10 @@ function obterKgAlimentosDoPedido(
   quantidadeEternizada: number,
   metadata: MetadataPedido,
 ) {
+  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
+    return 0;
+  }
+
   const kgInformado = primeiroNumeroPositivo(
     metadata.kg_alimentos,
     metadata.kgAlimentos,
@@ -362,7 +431,7 @@ function obterKgAlimentosDoPedido(
     return kgInformado;
   }
 
-  if (ehPedidoDeIngresso(textoBusca)) {
+  if (ehPedidoDeIngresso(textoBusca, metadata)) {
     const ingressosComuns = Math.max(
       quantidadeTotalIngressos - quantidadeEternizada,
       0,
@@ -378,7 +447,7 @@ function somarResumoIngressos(pedido: PedidoBanco, resumo: ResumoIngressos) {
   const metadata = obterMetadata(pedido);
   const textoBusca = montarTextoBusca(pedido, metadata);
 
-  if (!ehPedidoDeIngresso(textoBusca)) {
+  if (!ehPedidoDeIngresso(textoBusca, metadata)) {
     return;
   }
 
@@ -394,6 +463,11 @@ function somarResumoIngressos(pedido: PedidoBanco, resumo: ResumoIngressos) {
   resumo.vendidos += quantidadeTotal;
   resumo.eternizados += quantidadeEternizada;
   resumo.comuns += quantidadeComum;
+
+  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
+    resumo.projetoRevela += quantidadeTotal;
+    return;
+  }
 
   if (quantidadeComum <= 0) {
     return;
@@ -425,6 +499,10 @@ function somarResumoAlimentos(pedido: PedidoBanco, resumo: ResumoAlimentos) {
     return;
   }
 
+  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
+    return;
+  }
+
   const quantidadeTotalIngressos = obterQuantidadeTotalIngressos(pedido, metadata);
   const quantidadeEternizada = obterQuantidadeEternizada(
     textoBusca,
@@ -443,7 +521,7 @@ function somarResumoAlimentos(pedido: PedidoBanco, resumo: ResumoAlimentos) {
     return;
   }
 
-  if (ehPedidoDeIngresso(textoBusca)) {
+  if (ehPedidoDeIngresso(textoBusca, metadata)) {
     resumo.ingressosKg += kgAlimentos;
     return;
   }
@@ -487,6 +565,7 @@ export async function GET() {
       eventos: 0,
       eternizados: 0,
       arquivos: 0,
+      projetoRevela: 0,
       outros: 0,
     };
 
@@ -534,6 +613,9 @@ export async function GET() {
         eventos: resumoIngressos.eventos,
         eternizados: resumoIngressos.eternizados,
 
+        projeto_revela: resumoIngressos.projetoRevela,
+        projetoRevela: resumoIngressos.projetoRevela,
+
         arquivo: resumoIngressos.arquivos,
         arquivos: resumoIngressos.arquivos,
 
@@ -559,6 +641,7 @@ export async function GET() {
         kits_kg: resumoAlimentos.kitsKg,
         membros_kg: resumoAlimentos.membrosKg,
         outros_kg: resumoAlimentos.outrosKg,
+        projeto_revela_kg: 0,
       },
 
       regra: {
@@ -570,10 +653,14 @@ export async function GET() {
           "Ingressos Arquivo contam como 1 ingresso vendido.",
         ingressos_arquivos:
           "Ingressos Arquivo contam como 1 ingresso vendido.",
+        ingressos_projeto_revela:
+          "Ingressos do Projeto Revela contam no termômetro de ingressos, mas não somam kg no termômetro de alimentos.",
+        cotas_projeto_revela:
+          "Cotas do Projeto Revela não contam como ingressos nem como kg de alimentos neste termômetro.",
         ingressos_eternizados:
-          "Ingressos Eternizados contam como 1 ingresso vendido e 3 kg de alimentos.",
+          "Ingressos Eternizados contam como 1 ingresso vendido e 3 kg de alimentos, exceto quando forem do Projeto Revela.",
         ingressos_comuns:
-          "Ingressos comuns, fixos, eventos e arquivos contam como 1 kg de alimento quando houver impacto alimentar informado.",
+          "Ingressos comuns, fixos, eventos e arquivos contam como 1 kg de alimento quando houver impacto alimentar informado, exceto Projeto Revela.",
         clube_apoiador:
           "Planos mensais de 1 kg contam 1 kg por pagamento aprovado.",
         clube_guardiao:
