@@ -1,13 +1,31 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 const META_PROJETO_REVELA_REAIS = 60000;
 const META_MENSAL_RECORRENTE_REAIS = 25000;
-const TOTAL_ARRECADADO_PROJETO_REVELA_REAIS = 0;
 
 type CotaProjetoRevela = {
   titulo: string;
   valor: string;
   pontos: string;
+};
+
+type ProjetoRevelaApiResponse = {
+  total_implantacao_projeto_revela?: number | string;
+  total_arrecadado?: number | string;
+  arrecadado?: number | string;
+  total?: number | string;
+  valor_total?: number | string;
+  meta_implantacao?: number | string;
+  meta?: number | string | {
+    implantacao?: number | string;
+    projeto_revela?: number | string;
+    valor?: number | string;
+  };
+  percentual?: number | string;
+  atualizado_em?: string;
 };
 
 const COTAS_PROJETO_REVELA: CotaProjetoRevela[] = [
@@ -53,18 +71,132 @@ function formatarMoeda(valor: number) {
   });
 }
 
+function converterParaNumero(valor: unknown) {
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return valor;
+  }
+
+  if (typeof valor === "string") {
+    const textoLimpo = valor
+      .replace("R$", "")
+      .replace(/\s/g, "")
+      .trim();
+
+    const textoNormalizado = textoLimpo.includes(",")
+      ? textoLimpo.replace(/\./g, "").replace(",", ".")
+      : textoLimpo;
+
+    const numero = Number(textoNormalizado);
+
+    return Number.isFinite(numero) ? numero : 0;
+  }
+
+  return 0;
+}
+
+function obterPrimeiroNumeroValido(...valores: unknown[]) {
+  for (const valor of valores) {
+    const numero = converterParaNumero(valor);
+
+    if (numero > 0) {
+      return numero;
+    }
+  }
+
+  return 0;
+}
+
+function obterMetaDaResposta(dados: ProjetoRevelaApiResponse) {
+  if (typeof dados.meta === "object" && dados.meta !== null) {
+    return obterPrimeiroNumeroValido(
+      dados.meta_implantacao,
+      dados.meta.implantacao,
+      dados.meta.projeto_revela,
+      dados.meta.valor,
+      META_PROJETO_REVELA_REAIS,
+    );
+  }
+
+  return obterPrimeiroNumeroValido(
+    dados.meta_implantacao,
+    dados.meta,
+    META_PROJETO_REVELA_REAIS,
+  );
+}
+
 export default function BlocoProjetoRevelaHome() {
-  const metaSegura = Math.max(META_PROJETO_REVELA_REAIS, 1);
-
-  const porcentagem = Math.min(
-    (TOTAL_ARRECADADO_PROJETO_REVELA_REAIS / metaSegura) * 100,
-    100,
+  const [totalArrecadado, setTotalArrecadado] = useState(0);
+  const [metaProjetoRevela, setMetaProjetoRevela] = useState(
+    META_PROJETO_REVELA_REAIS,
   );
+  const [atualizadoEm, setAtualizadoEm] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(false);
 
-  const faltaParaMeta = Math.max(
-    META_PROJETO_REVELA_REAIS - TOTAL_ARRECADADO_PROJETO_REVELA_REAIS,
-    0,
-  );
+  useEffect(() => {
+    let componenteAtivo = true;
+
+    async function carregarTermometroProjetoRevela() {
+      try {
+        const resposta = await fetch("/api/metas/projeto-revela", {
+          cache: "no-store",
+        });
+
+        if (!resposta.ok) {
+          throw new Error("Erro ao carregar termômetro do Projeto Revela.");
+        }
+
+        const dados = (await resposta.json()) as ProjetoRevelaApiResponse;
+
+        const total = obterPrimeiroNumeroValido(
+          dados.total_implantacao_projeto_revela,
+          dados.total_arrecadado,
+          dados.arrecadado,
+          dados.total,
+          dados.valor_total,
+        );
+
+        const meta = obterMetaDaResposta(dados);
+
+        if (!componenteAtivo) {
+          return;
+        }
+
+        setTotalArrecadado(total);
+        setMetaProjetoRevela(meta || META_PROJETO_REVELA_REAIS);
+        setAtualizadoEm(dados.atualizado_em || null);
+        setErro(false);
+      } catch {
+        if (componenteAtivo) {
+          setErro(true);
+        }
+      } finally {
+        if (componenteAtivo) {
+          setCarregando(false);
+        }
+      }
+    }
+
+    carregarTermometroProjetoRevela();
+
+    const intervalo = window.setInterval(() => {
+      carregarTermometroProjetoRevela();
+    }, 30000);
+
+    return () => {
+      componenteAtivo = false;
+      window.clearInterval(intervalo);
+    };
+  }, []);
+
+  const metaSegura = Math.max(metaProjetoRevela, 1);
+
+  const porcentagem = Math.min((totalArrecadado / metaSegura) * 100, 100);
+
+  const faltaParaMeta = Math.max(metaProjetoRevela - totalArrecadado, 0);
+
+  const larguraBarra =
+    porcentagem > 0 && porcentagem < 3 ? 3 : porcentagem;
 
   return (
     <section className="w-full px-4 pb-8">
@@ -153,12 +285,22 @@ export default function BlocoProjetoRevelaHome() {
                 </p>
 
                 <h3 className="mt-4 text-2xl font-black leading-tight text-gray-950 md:text-4xl">
-                  Meta inicial de {formatarMoeda(META_PROJETO_REVELA_REAIS)}
+                  Meta inicial de {formatarMoeda(metaProjetoRevela)}
                 </h3>
 
                 <p className="mx-auto mt-3 max-w-md text-sm font-bold leading-relaxed text-gray-600">
                   Esse valor será usado para iniciar o projeto com estrutura
                   mínima, segurança e materiais adequados para as crianças.
+                </p>
+
+                <p className="mt-3 text-xs font-bold text-gray-500">
+                  {carregando
+                    ? "Atualizando termômetro..."
+                    : erro
+                      ? "Não foi possível atualizar agora. Verifique a rota /api/metas/projeto-revela."
+                      : atualizadoEm
+                        ? `Atualizado automaticamente.`
+                        : "Dados carregados automaticamente."}
                 </p>
               </div>
 
@@ -170,7 +312,7 @@ export default function BlocoProjetoRevelaHome() {
                     </p>
 
                     <p className="mt-1 text-3xl font-black text-purple-700">
-                      {formatarMoeda(TOTAL_ARRECADADO_PROJETO_REVELA_REAIS)}
+                      {formatarMoeda(totalArrecadado)}
                     </p>
                   </div>
 
@@ -188,16 +330,16 @@ export default function BlocoProjetoRevelaHome() {
                 <div className="mt-5 h-7 overflow-hidden rounded-full bg-purple-100 shadow-inner">
                   <div
                     className="flex h-full items-center justify-end rounded-full bg-gradient-to-r from-purple-700 via-red-600 to-yellow-400 px-3 text-xs font-black text-white transition-all duration-700"
-                    style={{ width: `${porcentagem}%` }}
-                    aria-label={`${porcentagem.toFixed(0)}% da meta alcançada`}
+                    style={{ width: `${larguraBarra}%` }}
+                    aria-label={`${porcentagem.toFixed(2)}% da meta alcançada`}
                   >
-                    {porcentagem > 12 ? `${porcentagem.toFixed(0)}%` : ""}
+                    {porcentagem > 8 ? `${porcentagem.toFixed(0)}%` : ""}
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between text-[10px] font-black uppercase tracking-wide text-gray-500">
                   <span>0%</span>
-                  <span>{porcentagem.toFixed(0)}% alcançado</span>
+                  <span>{porcentagem.toFixed(2)}% alcançado</span>
                   <span>100%</span>
                 </div>
 
