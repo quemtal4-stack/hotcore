@@ -452,6 +452,23 @@ function somarResumoIngressos(pedido: PedidoBanco, resumo: ResumoIngressos) {
   }
 
   const quantidadeTotal = obterQuantidadeTotalIngressos(pedido, metadata);
+
+  /*
+    Regra especial — Projeto Hot Dogueres Revela:
+    - Conta no termômetro geral de ingressos.
+    - NÃO conta como alimento.
+    - NÃO deve cair como Eternizados, mesmo que o produto/título tenha a palavra
+      "eternizado" ou "colecionador".
+    - Deve aparecer visualmente em "Outros ingressos".
+  */
+  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
+    resumo.vendidos += quantidadeTotal;
+    resumo.comuns += quantidadeTotal;
+    resumo.projetoRevela += quantidadeTotal;
+    resumo.outros += quantidadeTotal;
+    return;
+  }
+
   const quantidadeEternizada = obterQuantidadeEternizada(
     textoBusca,
     quantidadeTotal,
@@ -463,11 +480,6 @@ function somarResumoIngressos(pedido: PedidoBanco, resumo: ResumoIngressos) {
   resumo.vendidos += quantidadeTotal;
   resumo.eternizados += quantidadeEternizada;
   resumo.comuns += quantidadeComum;
-
-  if (ehIngressoProjetoRevela(textoBusca, metadata)) {
-    resumo.projetoRevela += quantidadeTotal;
-    return;
-  }
 
   if (quantidadeComum <= 0) {
     return;
@@ -654,7 +666,7 @@ export async function GET() {
         ingressos_arquivos:
           "Ingressos Arquivo contam como 1 ingresso vendido.",
         ingressos_projeto_revela:
-          "Ingressos do Projeto Revela contam no termômetro de ingressos, mas não somam kg no termômetro de alimentos.",
+          "Ingressos do Projeto Revela contam no termômetro de ingressos, aparecem como Outros ingressos e não somam kg no termômetro de alimentos.",
         cotas_projeto_revela:
           "Cotas do Projeto Revela não contam como ingressos nem como kg de alimentos neste termômetro.",
         ingressos_eternizados:
