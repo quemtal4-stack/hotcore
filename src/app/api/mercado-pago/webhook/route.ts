@@ -8,12 +8,12 @@ export const dynamic = "force-dynamic";
 const ANO_COLECAO = 2028;
 
 const PLANOS_CLUBE = {
-  apoiador: { nome: "Apoiador", valor: 19.9, periodicidade: "mensal", kgAlimentos: 1 },
-  lendario: { nome: "Lendário", valor: 29.9, periodicidade: "mensal", kgAlimentos: 1 },
-  fundador: { nome: "Fundador", valor: 39.9, periodicidade: "mensal", kgAlimentos: 1 },
-  colecionador: { nome: "Colecionador", valor: 59.9, periodicidade: "mensal", kgAlimentos: 1 },
-  guardiao: { nome: "Guardião", valor: 89.9, periodicidade: "mensal", kgAlimentos: 3 },
-  eternizado: { nome: "Eternizados", valor: 499.9, periodicidade: "anual", kgAlimentos: 14 },
+  apoiador: { nome: "Apoiador", valor: 19.90, periodicidade: "mensal", kgAlimentos: 1 },
+  lendario: { nome: "Lendário", valor: 29.90, periodicidade: "mensal", kgAlimentos: 1 },
+  fundador: { nome: "Fundador", valor: 39.90, periodicidade: "mensal", kgAlimentos: 1 },
+  colecionador: { nome: "Colecionador", valor: 59.90, periodicidade: "mensal", kgAlimentos: 1 },
+  guardiao: { nome: "Guardião", valor: 89.90, periodicidade: "mensal", kgAlimentos: 3 },
+  eternizado: { nome: "Eternizados", valor: 499.90, periodicidade: "anual", kgAlimentos: 14 },
 } as const;
 
 type PlanoClube = keyof typeof PLANOS_CLUBE;
