@@ -337,6 +337,21 @@ function formatarMoedaCityQuest(valor: number) {
   });
 }
 
+function montarLinkCompraIngressoCityQuest(ingresso: IngressoCityQuest) {
+  const params = new URLSearchParams({
+    tipo: "ingresso-solidario-colecionavel",
+    produto: ingresso.id,
+    titulo: `${ingresso.titulo} - ${ingresso.municipio}`,
+    ingressos: "1",
+    quantidadeTotal: "1",
+    kgAlimentos: "1",
+    valor: "20",
+    municipio: ingresso.municipio,
+  });
+
+  return `/cadastro?${params.toString()}`;
+}
+
 function CardIngressoPiramide({ ingresso }: { ingresso: IngressoCityQuest }) {
   return (
     <article
@@ -408,10 +423,27 @@ function CardIngressoPiramide({ ingresso }: { ingresso: IngressoCityQuest }) {
           </p>
         </div>
       ) : (
-        <div className="mt-auto pt-5">
+        <div className="mt-auto space-y-4 pt-5">
           <p className="rounded-2xl bg-blue-50 p-4 text-xs font-black uppercase tracking-wide text-blue-800">
             Cada ingresso representa 1 kg de alimento para o município da etapa.
           </p>
+
+          {ingresso.bloqueado ? (
+            <button
+              type="button"
+              disabled
+              className="flex w-full cursor-not-allowed justify-center rounded-full bg-gray-300 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-600 shadow-sm"
+            >
+              Ingresso bloqueado
+            </button>
+          ) : (
+            <Link
+              href={montarLinkCompraIngressoCityQuest(ingresso)}
+              className="flex w-full justify-center rounded-full bg-yellow-400 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-950 shadow-lg transition hover:bg-yellow-500"
+            >
+              Comprar ingresso solidário
+            </Link>
+          )}
         </div>
       )}
     </article>
