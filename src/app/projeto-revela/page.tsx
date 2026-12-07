@@ -394,9 +394,9 @@ export default function ProjetoRevelaPage() {
     <>
       <SetasNavegacao
         anterior="/nossa-historia"
-        proxima="/ranking-do-bem"
+        proxima="/city-quest"
         labelAnterior="Voltar para Nossa História"
-        labelProxima="Ir para Ranking do Bem"
+        labelProxima="Ir para City Quest"
       />
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
