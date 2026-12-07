@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
 type VideoVotacao = {
@@ -11,6 +12,46 @@ type VideoVotacao = {
   descricao: string;
   video: string;
   votos: number;
+};
+
+type IngressoCityQuest = {
+  id: string;
+  ordem: string;
+  titulo: string;
+  municipio: string;
+  descricao: string;
+  imagem: string;
+  oficial?: boolean;
+  bloqueado?: boolean;
+};
+
+type EventoCityQuest = {
+  id: string;
+  ordem: string;
+  titulo: string;
+  municipio: string;
+  descricao: string;
+  abertura: Date;
+  encerramento: Date;
+  metaPrincipal: number;
+  metaSecundaria: number;
+  metaSuperada: number;
+  status: "programado" | "aberto" | "encerrado";
+};
+
+type CamisaCityQuest = {
+  id: string;
+  categoria: "equipe" | "colaborador" | "publico";
+  titulo: string;
+  subtitulo: string;
+  descricao: string;
+  imagem: string;
+  corDestaque: string;
+  venda: boolean;
+  valorMembro?: number;
+  valorNaoMembro?: number;
+  tamanhos?: string[];
+  observacao: string;
 };
 
 const IMAGEM_MOLDURA_CITY_QUEST =
@@ -45,31 +86,6 @@ const VIDEOS_VOTACAO: VideoVotacao[] = [
     votos: 0,
   },
 ];
-
-type IngressoCityQuest = {
-  id: string;
-  ordem: string;
-  titulo: string;
-  municipio: string;
-  descricao: string;
-  imagem: string;
-  oficial?: boolean;
-  bloqueado?: boolean;
-};
-
-type EventoCityQuest = {
-  id: string;
-  ordem: string;
-  titulo: string;
-  municipio: string;
-  descricao: string;
-  abertura: Date;
-  encerramento: Date;
-  metaPrincipal: number;
-  metaSecundaria: number;
-  metaSuperada: number;
-  status: "programado" | "aberto" | "encerrado";
-};
 
 const INGRESSOS_CITY_QUEST: IngressoCityQuest[] = [
   {
@@ -206,13 +222,80 @@ const EVENTOS_CITY_QUEST: EventoCityQuest[] = [
   },
 ];
 
+const CAMISAS_CITY_QUEST: CamisaCityQuest[] = [
+  {
+    id: "camisa-equipe-verde",
+    categoria: "equipe",
+    titulo: "Equipe Verde",
+    subtitulo: "Camisa dos alunos",
+    descricao:
+      "Modelo oficial usado pelos alunos da equipe verde. A arte base será a mesma do projeto, mudando apenas a cor, o nome da equipe e o município participante.",
+    imagem: "/city-quest/camisas/camisa-equipe-verde.png",
+    corDestaque: "bg-green-600",
+    venda: false,
+    observacao: "Uso institucional dos alunos. Não disponível para venda.",
+  },
+  {
+    id: "camisa-equipe-amarela",
+    categoria: "equipe",
+    titulo: "Equipe Amarela",
+    subtitulo: "Camisa dos alunos",
+    descricao:
+      "Modelo oficial usado pelos alunos da equipe amarela. Mantém a identidade visual do City Quest e diferencia a equipe pela cor.",
+    imagem: "/city-quest/camisas/camisa-equipe-amarela.png",
+    corDestaque: "bg-yellow-400",
+    venda: false,
+    observacao: "Uso institucional dos alunos. Não disponível para venda.",
+  },
+  {
+    id: "camisa-equipe-azul",
+    categoria: "equipe",
+    titulo: "Equipe Azul",
+    subtitulo: "Camisa dos alunos",
+    descricao:
+      "Modelo oficial usado pelos alunos da equipe azul. A identificação da equipe e do município aparece dentro da mesma arte padrão do ano.",
+    imagem: "/city-quest/camisas/camisa-equipe-azul.png",
+    corDestaque: "bg-blue-700",
+    venda: false,
+    observacao: "Uso institucional dos alunos. Não disponível para venda.",
+  },
+  {
+    id: "camisa-colaborador-branca",
+    categoria: "colaborador",
+    titulo: "Colaboradores",
+    subtitulo: "Equipe de trabalho do evento",
+    descricao:
+      "Camisa branca destinada aos colaboradores, organização, apoio e pessoas que estarão trabalhando no evento.",
+    imagem: "/city-quest/camisas/camisa-colaborador-branca.png",
+    corDestaque: "bg-gray-950",
+    venda: false,
+    observacao: "Modelo exclusivo para colaboradores. Exposição sem venda.",
+  },
+  {
+    id: "camisa-publico-oficial",
+    categoria: "publico",
+    titulo: "Camisa Oficial do Público",
+    subtitulo: "Produto oficial City Quest",
+    descricao:
+      "Camisa criada para o público apoiar o projeto sem interferir nas cores das equipes. Pode se tornar uma fonte extra de renda para fortalecer o ecossistema.",
+    imagem: "/city-quest/camisas/camisa-publico-oficial.png",
+    corDestaque: "bg-purple-700",
+    venda: true,
+    valorMembro: 69.9,
+    valorNaoMembro: 79.9,
+    tamanhos: ["PP", "P", "M", "G", "GG", "XG"],
+    observacao:
+      "Venda sujeita a produção por lote, prazo de entrega e disponibilidade de tamanhos.",
+  },
+];
+
 function Botao({
   href,
   children,
   variant = "primary",
 }: {
   href: string;
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: "primary" | "dark" | "yellow";
 }) {
   const estilos = {
@@ -245,6 +328,13 @@ function formatarDataCurtaCityQuest(data: Date) {
     month: "2-digit",
     year: "numeric",
   }).format(data);
+}
+
+function formatarMoedaCityQuest(valor: number) {
+  return valor.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
 }
 
 function CardIngressoPiramide({ ingresso }: { ingresso: IngressoCityQuest }) {
@@ -626,6 +716,192 @@ function MolduraVideoCityQuest({ video }: { video: VideoVotacao }) {
   );
 }
 
+function CardCamisaCityQuest({ camisa }: { camisa: CamisaCityQuest }) {
+  const linkCompra = camisa.venda
+    ? `/checkout/camisas?produto=${camisa.id}&titulo=${encodeURIComponent(
+        camisa.titulo,
+      )}&valor=${camisa.valorNaoMembro || 0}`
+    : "";
+
+  const classeEtiqueta =
+    camisa.id === "camisa-equipe-amarela"
+      ? "bg-yellow-400 text-gray-950"
+      : `${camisa.corDestaque} text-white`;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-[2rem] bg-white p-4 text-gray-950 shadow-2xl ring-1 ring-blue-100">
+      <div className="text-center">
+        <p
+          className={`inline-flex rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] ${classeEtiqueta}`}
+        >
+          {camisa.subtitulo}
+        </p>
+
+        <h3 className="mt-3 text-2xl font-black leading-tight">
+          {camisa.titulo}
+        </h3>
+
+        <p className="mx-auto mt-2 max-w-xl text-sm font-bold leading-relaxed text-gray-600">
+          {camisa.descricao}
+        </p>
+      </div>
+
+      <div className="relative mt-5 h-80 overflow-hidden rounded-[1.5rem] bg-gray-50 shadow-inner">
+        <Image
+          src={camisa.imagem}
+          alt={camisa.titulo}
+          fill
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-3"
+          unoptimized
+        />
+      </div>
+
+      {camisa.venda ? (
+        <div className="mt-5 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl bg-blue-50 p-4 text-center ring-1 ring-blue-100">
+              <p className="text-[10px] font-black uppercase tracking-wide text-blue-700">
+                Valor membro
+              </p>
+              <p className="mt-1 text-2xl font-black text-gray-950">
+                {formatarMoedaCityQuest(camisa.valorMembro || 0)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-yellow-50 p-4 text-center ring-1 ring-yellow-200">
+              <p className="text-[10px] font-black uppercase tracking-wide text-yellow-700">
+                Valor não membro
+              </p>
+              <p className="mt-1 text-2xl font-black text-gray-950">
+                {formatarMoedaCityQuest(camisa.valorNaoMembro || 0)}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-gray-50 p-4 text-center">
+            <p className="text-[10px] font-black uppercase tracking-wide text-gray-500">
+              Tamanhos disponíveis
+            </p>
+
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {camisa.tamanhos?.map((tamanho) => (
+                <span
+                  key={tamanho}
+                  className="rounded-full bg-white px-4 py-2 text-xs font-black text-gray-950 shadow-sm ring-1 ring-gray-200"
+                >
+                  {tamanho}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <Link
+            href={linkCompra}
+            className="flex w-full justify-center rounded-full bg-purple-700 px-5 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-purple-800"
+          >
+            Comprar camisa oficial
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-5 rounded-3xl bg-gray-100 p-4 text-center ring-1 ring-gray-200">
+          <p className="text-xs font-black uppercase tracking-wide text-gray-600">
+            Não disponível para venda
+          </p>
+          <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+            {camisa.observacao}
+          </p>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function SecaoCamisasCityQuest() {
+  const camisasEquipe = CAMISAS_CITY_QUEST.filter(
+    (camisa) => camisa.categoria === "equipe",
+  );
+
+  const camisaColaborador = CAMISAS_CITY_QUEST.find(
+    (camisa) => camisa.categoria === "colaborador",
+  );
+
+  const camisaPublico = CAMISAS_CITY_QUEST.find(
+    (camisa) => camisa.categoria === "publico",
+  );
+
+  return (
+    <section id="camisas" className="scroll-mt-28 px-4 pb-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6 rounded-[2rem] bg-white p-5 text-center text-gray-950 shadow-2xl md:p-8">
+          <p className="inline-flex rounded-full bg-blue-700 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+            Camisas oficiais
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+            Uma arte oficial para todas as camisas do City Quest
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-4xl text-base font-bold leading-relaxed text-gray-700">
+            A base visual será a mesma para todo o projeto no ano. O que muda é
+            a cor da camisa, o nome da equipe, a identificação do público ou
+            colaborador e o nome do município participante.
+          </p>
+        </div>
+
+        <div className="mb-6 rounded-[2rem] bg-gray-950 p-5 text-white shadow-2xl md:p-8">
+          <div className="text-center">
+            <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
+              Equipes dos alunos
+            </p>
+
+            <h3 className="mt-4 text-2xl font-black leading-tight md:text-4xl">
+              Três equipes, três cores, o mesmo modelo oficial
+            </h3>
+
+            <p className="mx-auto mt-3 max-w-3xl text-sm font-bold leading-relaxed text-gray-300">
+              As equipes escolhem seus nomes, mas a identidade do evento
+              continua padronizada. Isso ajuda na organização, nas fotos, na
+              segurança e na leitura visual da gincana.
+            </p>
+          </div>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+            {camisasEquipe.map((camisa) => (
+              <CardCamisaCityQuest key={camisa.id} camisa={camisa} />
+            ))}
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {camisaColaborador && (
+            <CardCamisaCityQuest camisa={camisaColaborador} />
+          )}
+
+          {camisaPublico && <CardCamisaCityQuest camisa={camisaPublico} />}
+        </div>
+
+        <div className="mt-6 rounded-[2rem] bg-yellow-400 p-5 text-center text-gray-950 shadow-2xl md:p-8">
+          <p className="inline-flex rounded-full bg-gray-950 px-5 py-2 text-xs font-black uppercase tracking-wide text-white">
+            Logística recomendada
+          </p>
+
+          <h3 className="mt-4 text-2xl font-black leading-tight md:text-4xl">
+            Venda por lote para evitar estoque parado
+          </h3>
+
+          <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed md:text-base">
+            Para a camisa do público, o ideal é vender por período de encomenda:
+            abre o lote, recebe os pedidos com tamanho, fecha a produção e
+            entrega no evento ou em ponto combinado. Assim o projeto não precisa
+            comprar grande quantidade antes de saber a demanda real.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function HeroCityQuest() {
   return (
     <section className="relative overflow-hidden px-4 py-10 text-white">
@@ -915,7 +1191,7 @@ export default function CityQuestPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-blue-950 pb-40 text-white sm:pb-48">
       <SetasNavegacao
-        anterior="/projeto-revela"
+        anterior="/#projeto-revela"
         proxima="/ranking-do-bem"
         labelAnterior="Voltar para Projeto Revela"
         labelProxima="Ir para Ranking do Bem"
@@ -927,6 +1203,7 @@ export default function CityQuestPage() {
       <SecaoIngressosCityQuest />
       <SecaoCalendarioCityQuest />
       <SecaoVotacao />
+      <SecaoCamisasCityQuest />
       <SecaoEntregaAlimentos />
     </main>
   );
