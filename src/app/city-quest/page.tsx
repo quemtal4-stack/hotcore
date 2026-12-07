@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import Image from "next/image";
 import Link from "next/link";
 import SetasNavegacao from "@/components/SetasNavegacao";
@@ -48,14 +46,173 @@ const VIDEOS_VOTACAO: VideoVotacao[] = [
   },
 ];
 
+type IngressoCityQuest = {
+  id: string;
+  ordem: string;
+  titulo: string;
+  municipio: string;
+  descricao: string;
+  imagem: string;
+  oficial?: boolean;
+  bloqueado?: boolean;
+};
+
+type EventoCityQuest = {
+  id: string;
+  ordem: string;
+  titulo: string;
+  municipio: string;
+  descricao: string;
+  abertura: Date;
+  encerramento: Date;
+  metaPrincipal: number;
+  metaSecundaria: number;
+  metaSuperada: number;
+  status: "programado" | "aberto" | "encerrado";
+};
+
+const INGRESSOS_CITY_QUEST: IngressoCityQuest[] = [
+  {
+    id: "city-quest-oficial",
+    ordem: "Ingresso oficial",
+    titulo: "Hot Dogueres City Quest 2027",
+    municipio: "Ingresso oficial do projeto",
+    descricao:
+      "Modelo principal da coleção City Quest, sem nome de município. Este ingresso apresenta a identidade oficial da gincana-reality solidária.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-01.png",
+    oficial: true,
+  },
+  {
+    id: "city-quest-01",
+    ordem: "1º evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "1º município de Sergipe",
+    descricao:
+      "Primeira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-01.png",
+  },
+  {
+    id: "city-quest-02",
+    ordem: "2º evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "2º município de Sergipe",
+    descricao:
+      "Segunda etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-02.png",
+    bloqueado: true,
+  },
+  {
+    id: "city-quest-03",
+    ordem: "3º evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "3º município de Sergipe",
+    descricao:
+      "Terceira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-03.png",
+    bloqueado: true,
+  },
+  {
+    id: "city-quest-04",
+    ordem: "4º evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "4º município de Sergipe",
+    descricao:
+      "Quarta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-04.png",
+    bloqueado: true,
+  },
+  {
+    id: "city-quest-05",
+    ordem: "5º evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "5º município de Sergipe",
+    descricao:
+      "Quinta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    imagem: "/ingressos/hot-dogueres-city-quest-2027-05.png",
+    bloqueado: true,
+  },
+];
+
+const EVENTOS_CITY_QUEST: EventoCityQuest[] = [
+  {
+    id: "etapa-01",
+    ordem: "Primeiro evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "1º município de Sergipe",
+    descricao:
+      "Primeira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    abertura: new Date(2027, 0, 25, 0, 0, 0),
+    encerramento: new Date(2027, 2, 25, 23, 59, 59),
+    metaPrincipal: 5000,
+    metaSecundaria: 8000,
+    metaSuperada: 10000,
+    status: "programado",
+  },
+  {
+    id: "etapa-02",
+    ordem: "Próximo evento",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "2º município de Sergipe",
+    descricao:
+      "Segunda etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    abertura: new Date(2027, 2, 25, 0, 0, 0),
+    encerramento: new Date(2027, 4, 28, 23, 59, 59),
+    metaPrincipal: 5000,
+    metaSecundaria: 8000,
+    metaSuperada: 10000,
+    status: "programado",
+  },
+  {
+    id: "etapa-03",
+    ordem: "Etapa 3",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "3º município de Sergipe",
+    descricao:
+      "Terceira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    abertura: new Date(2027, 4, 28, 0, 0, 0),
+    encerramento: new Date(2027, 6, 30, 23, 59, 59),
+    metaPrincipal: 5000,
+    metaSecundaria: 8000,
+    metaSuperada: 10000,
+    status: "programado",
+  },
+  {
+    id: "etapa-04",
+    ordem: "Etapa 4",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "4º município de Sergipe",
+    descricao:
+      "Quarta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    abertura: new Date(2027, 6, 30, 0, 0, 0),
+    encerramento: new Date(2027, 9, 1, 23, 59, 59),
+    metaPrincipal: 5000,
+    metaSecundaria: 8000,
+    metaSuperada: 10000,
+    status: "programado",
+  },
+  {
+    id: "etapa-05",
+    ordem: "Etapa 5",
+    titulo: "Hot Dogueres City Quest",
+    municipio: "5º município de Sergipe",
+    descricao:
+      "Quinta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
+    abertura: new Date(2027, 9, 1, 0, 0, 0),
+    encerramento: new Date(2027, 10, 30, 23, 59, 59),
+    metaPrincipal: 5000,
+    metaSecundaria: 8000,
+    metaSuperada: 10000,
+    status: "programado",
+  },
+];
+
 function Botao({
   href,
   children,
   variant = "primary",
 }: {
   href: string;
-  children: ReactNode;
-
+  children: React.ReactNode;
   variant?: "primary" | "dark" | "yellow";
 }) {
   const estilos = {
@@ -71,6 +228,330 @@ function Botao({
     >
       {children}
     </Link>
+  );
+}
+
+function formatarDataCityQuest(data: Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(data);
+}
+
+function formatarDataCurtaCityQuest(data: Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(data);
+}
+
+function CardIngressoPiramide({ ingresso }: { ingresso: IngressoCityQuest }) {
+  return (
+    <article
+      className={`relative flex h-full flex-col overflow-hidden rounded-[2rem] p-4 text-center shadow-2xl ring-1 transition hover:-translate-y-1 hover:shadow-yellow-400/30 ${
+        ingresso.oficial
+          ? "bg-gradient-to-br from-yellow-100 via-white to-red-50 ring-yellow-300 md:p-5"
+          : "bg-white text-gray-950 ring-blue-100"
+      }`}
+    >
+      {ingresso.bloqueado && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 px-5 backdrop-blur-[1px]">
+          <div className="rounded-3xl bg-white p-5 text-center text-gray-950 shadow-2xl">
+            <p className="text-4xl">🔒</p>
+            <p className="mt-2 text-xs font-black uppercase tracking-wide">
+              Bloqueado
+            </p>
+            <p className="mt-1 text-xs font-bold leading-relaxed text-gray-600">
+              Será liberado quando chegar a etapa deste município.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <p
+        className={`mx-auto inline-flex rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] ${
+          ingresso.oficial
+            ? "bg-red-600 text-white"
+            : "bg-yellow-400 text-gray-950"
+        }`}
+      >
+        {ingresso.ordem}
+      </p>
+
+      <h3 className="mt-4 text-xl font-black leading-tight text-gray-950 md:text-2xl">
+        {ingresso.titulo}
+      </h3>
+
+      <p className="mt-1 text-sm font-black uppercase tracking-wide text-blue-700">
+        {ingresso.municipio}
+      </p>
+
+      <p className="mt-3 text-sm font-bold leading-relaxed text-gray-700">
+        {ingresso.descricao}
+      </p>
+
+      <div
+        className={`relative mt-5 overflow-hidden rounded-[1.5rem] shadow-inner ${
+          ingresso.oficial ? "h-96 bg-yellow-50" : "h-72 bg-gray-50"
+        }`}
+      >
+        <Image
+          src={ingresso.imagem}
+          alt={ingresso.titulo}
+          fill
+          sizes="(max-width: 768px) 100vw, 420px"
+          className="object-contain p-3"
+          unoptimized
+        />
+      </div>
+
+      {ingresso.oficial ? (
+        <div className="mt-5 rounded-2xl bg-gray-950 p-4 text-center text-white">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-yellow-300">
+            Ingresso oficial
+          </p>
+          <p className="mt-2 text-sm font-bold leading-relaxed text-white/85">
+            Modelo base da coleção City Quest. Não tem nome de município e pode
+            ser usado como identidade geral do projeto.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-auto pt-5">
+          <p className="rounded-2xl bg-blue-50 p-4 text-xs font-black uppercase tracking-wide text-blue-800">
+            Cada ingresso representa 1 kg de alimento para o município da etapa.
+          </p>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function SecaoIngressosCityQuest() {
+  const oficial = INGRESSOS_CITY_QUEST[0];
+  const primeiraLinha = INGRESSOS_CITY_QUEST.slice(1, 3);
+  const segundaLinha = INGRESSOS_CITY_QUEST.slice(3, 6);
+
+  return (
+    <section id="ingressos-city-quest" className="scroll-mt-28 px-4 pb-10">
+      <div className="mx-auto max-w-7xl rounded-[2rem] bg-white p-5 text-gray-950 shadow-2xl md:p-8">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-gray-950 shadow-sm">
+            Coleção de ingressos
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+            06 boxes para expor os ingressos City Quest
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-3xl text-sm font-bold leading-relaxed text-gray-700 md:text-base">
+            A coleção fica organizada em formato de pirâmide: o ingresso oficial
+            no topo, os dois primeiros eventos no meio e os três últimos eventos
+            na base.
+          </p>
+        </div>
+
+        <div className="mx-auto mt-8 max-w-3xl">
+          <CardIngressoPiramide ingresso={oficial} />
+        </div>
+
+        <div className="mx-auto mt-6 grid max-w-5xl gap-6 md:grid-cols-2">
+          {primeiraLinha.map((ingresso) => (
+            <CardIngressoPiramide key={ingresso.id} ingresso={ingresso} />
+          ))}
+        </div>
+
+        <div className="mx-auto mt-6 grid max-w-7xl gap-6 md:grid-cols-3">
+          {segundaLinha.map((ingresso) => (
+            <CardIngressoPiramide key={ingresso.id} ingresso={ingresso} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CardEventoCityQuest({ evento }: { evento: EventoCityQuest }) {
+  return (
+    <article className="overflow-hidden rounded-[2rem] bg-white text-gray-950 shadow-xl ring-1 ring-blue-100">
+      <div className="bg-gradient-to-br from-gray-950 via-blue-900 to-yellow-500 p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="rounded-full bg-white/20 px-4 py-2 text-xs font-black uppercase tracking-[0.2em]">
+            {evento.ordem}
+          </p>
+
+          <span className="rounded-full bg-blue-100 px-4 py-2 text-xs font-black uppercase tracking-[0.15em] text-blue-800">
+            Venda programada
+          </span>
+        </div>
+
+        <div className="mt-5 flex items-center gap-3">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-3xl shadow-lg">
+            🗺️
+          </div>
+
+          <div>
+            <h3 className="text-2xl font-black leading-tight">
+              {evento.titulo}
+            </h3>
+            <p className="mt-1 text-xs font-black uppercase tracking-[0.16em] text-yellow-100">
+              {evento.municipio}
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-3 text-sm font-bold leading-relaxed text-white/90">
+          {evento.descricao}
+        </p>
+      </div>
+
+      <div className="space-y-4 p-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl bg-red-50 p-4">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-red-700">
+              Abertura
+            </p>
+            <p className="mt-2 text-lg font-black text-gray-950">
+              {formatarDataCityQuest(evento.abertura)}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-yellow-50 p-4">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-yellow-700">
+              Encerramento
+            </p>
+            <p className="mt-2 text-lg font-black text-gray-950">
+              {formatarDataCityQuest(evento.encerramento)}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-gray-600">
+            Metas do município
+          </p>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
+              <p className="text-xl font-black text-red-700">
+                {evento.metaPrincipal.toLocaleString("pt-BR")}
+              </p>
+              <p className="mt-1 text-xs font-bold text-gray-600">
+                primeira meta
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
+              <p className="text-xl font-black text-yellow-600">
+                {evento.metaSecundaria.toLocaleString("pt-BR")}
+              </p>
+              <p className="mt-1 text-xs font-bold text-gray-600">
+                segunda meta
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
+              <p className="text-xl font-black text-green-700">
+                +{evento.metaSuperada.toLocaleString("pt-BR")}
+              </p>
+              <p className="mt-1 text-xs font-bold text-gray-600">
+                meta superada
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-gray-950 p-4 text-white">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-yellow-300">
+            Regra de venda
+          </p>
+
+          <p className="mt-2 text-sm font-bold leading-relaxed text-white/85">
+            A meta base é de 5.000 ingressos por município, mas a venda pode
+            continuar acima da meta dentro do período oficial.
+          </p>
+        </div>
+
+        <div className="flex w-full items-center justify-center rounded-full bg-gray-200 px-5 py-3 text-center text-xs font-black uppercase tracking-[0.16em] text-gray-600">
+          Venda abre em {formatarDataCityQuest(evento.abertura)}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function SecaoCalendarioCityQuest() {
+  return (
+    <section id="calendario-city-quest" className="scroll-mt-28 px-4 pb-10">
+      <div className="mx-auto max-w-7xl rounded-[2rem] bg-white p-5 text-gray-950 shadow-2xl md:p-8">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="inline-flex rounded-full bg-blue-700 px-5 py-2 text-xs font-black uppercase tracking-[0.2em] text-white shadow-sm">
+            Calendário das etapas
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+            5 municípios, 25 mil ingressos e metas por etapa
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-3xl text-sm font-bold leading-relaxed text-gray-700 md:text-base">
+            Cada etapa possui abertura, encerramento e metas próprias. O projeto
+            começa com 5.000 ingressos por município, podendo avançar para 8.000
+            e superar 10.000 dentro do período oficial.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          {EVENTOS_CITY_QUEST.slice(0, 2).map((evento) => (
+            <CardEventoCityQuest key={evento.id} evento={evento} />
+          ))}
+        </div>
+
+        <div className="mt-6 rounded-[1.5rem] bg-gray-50 p-5 shadow-inner">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-red-700">
+                Meta anual
+              </p>
+
+              <h3 className="mt-1 text-xl font-black text-gray-950">
+                25.000 ingressos em 2027
+              </h3>
+            </div>
+
+            <p className="rounded-full bg-yellow-100 px-4 py-2 text-xs font-black text-yellow-800">
+              5 municípios × 5 mil ingressos
+            </p>
+          </div>
+
+          <div className="mt-5 grid gap-3 md:grid-cols-5">
+            {EVENTOS_CITY_QUEST.map((evento, index) => (
+              <div
+                key={evento.id}
+                className="rounded-2xl border border-gray-200 bg-white p-3"
+              >
+                <p className="text-xs font-black uppercase tracking-[0.18em] text-gray-500">
+                  Etapa {index + 1}
+                </p>
+
+                <p className="mt-1 text-sm font-black text-gray-950">
+                  {evento.municipio}
+                </p>
+
+                <p className="mt-2 text-xs font-bold leading-relaxed text-gray-600">
+                  {formatarDataCurtaCityQuest(evento.abertura)} até{" "}
+                  {formatarDataCurtaCityQuest(evento.encerramento)}
+                </p>
+
+                <span className="mt-3 inline-flex rounded-full bg-blue-100 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-blue-800">
+                  Venda programada
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -443,6 +924,8 @@ export default function CityQuestPage() {
       <HeroCityQuest />
       <SecaoComoFunciona />
       <SecaoMetas />
+      <SecaoIngressosCityQuest />
+      <SecaoCalendarioCityQuest />
       <SecaoVotacao />
       <SecaoEntregaAlimentos />
     </main>
