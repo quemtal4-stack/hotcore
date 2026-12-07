@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import Image from "next/image";
 import Link from "next/link";
 import SetasNavegacao from "@/components/SetasNavegacao";
@@ -52,7 +54,8 @@ function Botao({
   variant = "primary",
 }: {
   href: string;
-  children: React.ReactNode;
+  children: ReactNode;
+
   variant?: "primary" | "dark" | "yellow";
 }) {
   const estilos = {
