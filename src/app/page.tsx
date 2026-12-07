@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import SecaoIngressosColecionaveis from "@/components/SecaoIngressosColecionaveis";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import SecaoCalendario2027 from "@/components/SecaoCalendario2027";
@@ -190,6 +190,12 @@ type LivroPreVenda = {
 };
 
 type LivroAmpliado = LivroPreVenda | null;
+
+type IngressoCityQuestZoom = {
+  titulo: string;
+  imagem: string;
+  status: string;
+} | null;
 
 function calcularTempoRestante(dataAlvo: Date): TempoRestante {
   const agora = new Date();
@@ -489,16 +495,12 @@ function montarLinkCompraLivro({
   return `${CHECKOUT_LIVROS_URL}?${parametros.toString()}`;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Subcomponentes
-// ─────────────────────────────────────────────────────────────────────────────
-
 function Section({
   children,
   id,
   className = "",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   id?: string;
   className?: string;
 }) {
@@ -516,7 +518,7 @@ function Card({
   children,
   className = "",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
@@ -532,7 +534,7 @@ function Tag({
   children,
   variant = "red",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: "red" | "yellow" | "blue" | "purple" | "white";
 }) {
   const base =
@@ -558,7 +560,7 @@ function Button({
   className = "",
   type = "button",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: "primary" | "secondary" | "dark" | "yellow" | "white";
   href?: string;
   onClick?: () => void;
@@ -771,10 +773,6 @@ function ModalLivro({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header
-// ─────────────────────────────────────────────────────────────────────────────
-
 function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-red-100 bg-white/90 px-4 py-4 shadow-sm backdrop-blur">
@@ -858,10 +856,6 @@ function Header() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Seções da home
-// ─────────────────────────────────────────────────────────────────────────────
-
 function Hero() {
   return (
     <section className="relative overflow-hidden px-3 py-8 sm:px-4 md:py-10">
@@ -899,11 +893,461 @@ function Hero() {
   );
 }
 
-function BlocosImpacto({
-  kgAlimentosTermometro,
+function BarraMetaCityQuest({
+  titulo,
+  valorAtual,
+  meta,
+  cor,
+  descricao,
 }: {
-  kgAlimentosTermometro: number;
+  titulo: string;
+  valorAtual: number;
+  meta: number;
+  cor: "red" | "yellow" | "green" | "blue";
+  descricao: string;
 }) {
+  const porcentagem = Math.min((valorAtual / meta) * 100, 100);
+
+  const cores = {
+    red: "from-red-500 to-red-700",
+    yellow: "from-yellow-300 to-yellow-500",
+    green: "from-green-500 to-green-700",
+    blue: "from-blue-500 to-blue-700",
+  };
+
+  return (
+    <div className="rounded-3xl bg-white p-4 shadow-md ring-1 ring-gray-100">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-black uppercase tracking-wide text-gray-500">
+            {titulo}
+          </p>
+
+          <p className="mt-1 text-sm font-bold leading-relaxed text-gray-700">
+            {descricao}
+          </p>
+        </div>
+
+        <p className="shrink-0 text-right text-xl font-black text-gray-950">
+          {valorAtual.toLocaleString("pt-BR")} / {meta.toLocaleString("pt-BR")}
+        </p>
+      </div>
+
+      <div className="mt-4 h-5 overflow-hidden rounded-full bg-gray-100 shadow-inner">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r ${cores[cor]} transition-all duration-700`}
+          style={{ width: `${porcentagem}%` }}
+        />
+      </div>
+
+      <p className="mt-2 text-right text-xs font-black uppercase tracking-wide text-gray-500">
+        {porcentagem.toFixed(1).replace(".", ",")}% alcançado
+      </p>
+    </div>
+  );
+}
+
+function CardIngressoCityQuest({
+  ordem,
+  titulo,
+  descricao,
+  imagem,
+  liberado,
+  href,
+  textoBotao,
+  onZoom,
+}: {
+  ordem: string;
+  titulo: string;
+  descricao: string;
+  imagem: string;
+  liberado: boolean;
+  href?: string;
+  textoBotao: string;
+  onZoom: () => void;
+}) {
+  return (
+    <article
+      className={`relative flex flex-col overflow-hidden rounded-[2rem] p-5 text-center shadow-xl ring-1 ${
+        liberado
+          ? "bg-white ring-yellow-200"
+          : "bg-gray-100 ring-gray-200 opacity-90"
+      }`}
+    >
+      {!liberado && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/45 px-6 text-center backdrop-blur-[1px]">
+          <div className="rounded-3xl bg-white p-5 shadow-2xl">
+            <p className="text-4xl">🔒</p>
+
+            <p className="mt-2 text-sm font-black uppercase tracking-wide text-gray-950">
+              Próximo município bloqueado
+            </p>
+
+            <p className="mt-1 text-xs font-bold leading-relaxed text-gray-600">
+              Será liberado quando a campanha atual for encerrada.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <p
+        className={`mx-auto inline-flex rounded-full px-4 py-2 text-xs font-black uppercase tracking-wide ${
+          liberado ? "bg-yellow-400 text-gray-950" : "bg-gray-300 text-gray-700"
+        }`}
+      >
+        {ordem}
+      </p>
+
+      <h3 className="mt-4 text-2xl font-black leading-tight text-gray-950">
+        {titulo}
+      </h3>
+
+      <p className="mt-3 text-sm leading-relaxed text-gray-700">
+        {descricao}
+      </p>
+
+      <div className="relative mt-5 h-80 overflow-hidden rounded-[1.5rem] bg-gray-50 shadow-inner">
+        <Image
+          src={imagem}
+          alt={`Ingresso ${titulo}`}
+          fill
+          sizes="(max-width: 1024px) 100vw, 520px"
+          className="object-contain p-3"
+          unoptimized
+        />
+
+        <button
+          type="button"
+          onClick={onZoom}
+          className="absolute bottom-4 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-xl font-black text-white shadow-xl transition hover:scale-110 hover:bg-red-700"
+          aria-label={`Ampliar ingresso ${titulo}`}
+          title="Ver detalhes do ingresso"
+        >
+          🔍
+        </button>
+      </div>
+
+      <div className="mt-5">
+        {liberado && href ? (
+          <Button href={href} variant="yellow" className="w-full">
+            {textoBotao}
+          </Button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex w-full cursor-not-allowed justify-center rounded-full bg-gray-300 px-5 py-3 text-xs font-black uppercase tracking-wide text-gray-600 shadow-sm"
+          >
+            {textoBotao}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function SecaoCityQuestHome() {
+  const [ingressoAmpliado, setIngressoAmpliado] =
+    useState<IngressoCityQuestZoom>(null);
+
+  /*
+    Depois, estes números devem vir da API/Supabase.
+    Ao terminar um município, zere apenas o contador do City Quest
+    e inicie a contagem do próximo município.
+  */
+  const ingressosVendidosCityQuest = 0;
+
+  const metaMinimaIngressos = 5000;
+  const metaIdealIngressos = 8000;
+  const metaSuperacaoIngressos = 10000;
+
+  const kgAlimentosCityQuest = ingressosVendidosCityQuest;
+  const metaMinimaBatida = ingressosVendidosCityQuest >= metaMinimaIngressos;
+
+  const linkCompraCityQuest =
+    "/cadastro?tipo=ingresso-solidario-colecionavel&produto=hot-dogueres-city-quest-2027-01&titulo=Hot%20Dogueres%20City%20Quest%202027%20-%201%C2%BA%20munic%C3%ADpio&ingressos=1&quantidadeTotal=1&kgAlimentos=1&valor=20";
+
+  const imagemProximoMunicipio =
+    "/ingressos/hot-dogueres-city-quest-2027-01.png";
+
+  /*
+    Quando criar a imagem do segundo ingresso, troque a linha acima para:
+    const imagemProximoMunicipio = "/ingressos/hot-dogueres-city-quest-2027-02.png";
+  */
+
+  return (
+    <section
+      id="city-quest"
+      className="w-full scroll-mt-28 overflow-hidden rounded-[2.2rem] bg-gradient-to-br from-blue-950 via-blue-800 to-yellow-400 p-4 text-white shadow-2xl ring-4 ring-yellow-300 md:p-6"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <div className="text-center lg:text-left">
+            <Tag variant="yellow">Projeto City Quest</Tag>
+
+            <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
+              Sua cidade unida para transformar ingressos em alimentos
+            </h2>
+
+            <p className="mt-4 text-base font-bold leading-relaxed text-blue-50 md:text-lg">
+              No Hot Dogueres City Quest, cada ingresso vendido representa{" "}
+              <strong className="text-yellow-300">1 kg de alimento</strong>{" "}
+              destinado ao próprio município. A gincana será a grande celebração
+              quando a cidade se mobilizar para bater a meta solidária.
+            </p>
+
+            <div className="mt-5 rounded-3xl bg-white/12 p-5 text-left ring-1 ring-white/20 backdrop-blur">
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-yellow-300">
+                Premissa principal
+              </p>
+
+              <h3 className="mt-2 text-2xl font-black text-white">
+                Primeiro a cidade ajuda. Depois a cidade celebra.
+              </h3>
+
+              <p className="mt-3 text-sm font-bold leading-relaxed text-blue-50">
+                A comunicação deve focar na solidariedade, no orgulho local, na
+                valorização dos pontos turísticos, da gastronomia, da história,
+                das escolas e dos moradores. O evento não é apenas uma venda de
+                ingresso: é uma mobilização para deixar alimento no município.
+              </p>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-3xl bg-white p-4 text-center text-gray-950 shadow-lg">
+                <p className="text-3xl font-black text-red-600">
+                  {ingressosVendidosCityQuest.toLocaleString("pt-BR")}
+                </p>
+
+                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
+                  ingressos vendidos
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-4 text-center text-gray-950 shadow-lg">
+                <p className="text-3xl font-black text-green-600">
+                  {kgAlimentosCityQuest.toLocaleString("pt-BR")} kg
+                </p>
+
+                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
+                  alimentos para o município
+                </p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-4 text-center text-gray-950 shadow-lg">
+                <p className="text-3xl font-black text-blue-700">60</p>
+
+                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
+                  dias de campanha
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`rounded-[2rem] bg-white p-4 text-gray-950 shadow-2xl ${
+              metaMinimaBatida ? "animate-pulse ring-4 ring-green-400" : ""
+            }`}
+          >
+            <div className="text-center">
+              <p className="inline-flex rounded-full bg-blue-700 px-4 py-2 text-xs font-black uppercase tracking-wide text-white">
+                Termômetro do município
+              </p>
+
+              <h3 className="mt-4 text-2xl font-black leading-tight md:text-3xl">
+                Meta solidária do City Quest
+              </h3>
+
+              <p className="mx-auto mt-3 max-w-xl text-sm font-bold leading-relaxed text-gray-700">
+                A cada compra, o município vê em tempo real quantos ingressos
+                foram vendidos e quantos quilos de alimentos serão destinados
+                para instituições locais após o evento.
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <BarraMetaCityQuest
+                titulo="Meta mínima"
+                valorAtual={ingressosVendidosCityQuest}
+                meta={metaMinimaIngressos}
+                cor="red"
+                descricao="5.000 ingressos vendidos = 5.000 kg de alimentos para iniciar a celebração do município."
+              />
+
+              <BarraMetaCityQuest
+                titulo="Meta ideal"
+                valorAtual={ingressosVendidosCityQuest}
+                meta={metaIdealIngressos}
+                cor="yellow"
+                descricao="8.000 ingressos vendidos = impacto maior para instituições locais e mais força para o projeto."
+              />
+
+              <BarraMetaCityQuest
+                titulo="Meta de superação"
+                valorAtual={ingressosVendidosCityQuest}
+                meta={metaSuperacaoIngressos}
+                cor="green"
+                descricao="10.000 ingressos vendidos = uma grande marca solidária para a cidade."
+              />
+            </div>
+
+            {metaMinimaBatida ? (
+              <div className="mt-5 rounded-3xl bg-green-50 p-5 text-center ring-2 ring-green-200">
+                <p className="text-3xl">🎉</p>
+
+                <p className="mt-2 text-xl font-black text-green-700">
+                  Meta mínima batida!
+                </p>
+
+                <p className="mt-1 text-sm font-bold leading-relaxed text-green-900">
+                  A cidade alcançou 5.000 kg de alimentos. Agora é hora de
+                  fortalecer a meta ideal e preparar a grande celebração.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 rounded-3xl bg-yellow-50 p-5 text-center ring-2 ring-yellow-200">
+                <p className="text-3xl">📍</p>
+
+                <p className="mt-2 text-xl font-black text-gray-950">
+                  A cidade está em campanha
+                </p>
+
+                <p className="mt-1 text-sm font-bold leading-relaxed text-gray-700">
+                  Quando a meta de 5.000 ingressos for atingida, este bloco
+                  poderá ganhar efeitos visuais para comemorar a conquista.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <CardIngressoCityQuest
+            ordem="Município atual"
+            titulo="Hot Dogueres City Quest 2027"
+            descricao="Garanta seu ingresso solidário. Cada ingresso representa 1 kg de alimento que será destinado ao município participante."
+            imagem="/ingressos/hot-dogueres-city-quest-2027-01.png"
+            liberado
+            href={linkCompraCityQuest}
+            textoBotao="Garantir 1 kg solidário + ingresso"
+            onZoom={() =>
+              setIngressoAmpliado({
+                titulo: "Hot Dogueres City Quest 2027",
+                imagem: "/ingressos/hot-dogueres-city-quest-2027-01.png",
+                status: "Ingresso disponível para o município atual",
+              })
+            }
+          />
+
+          <CardIngressoCityQuest
+            ordem="Próximo município"
+            titulo="Próxima etapa City Quest"
+            descricao="O próximo município será liberado após o encerramento da campanha atual. A contagem será zerada para uma nova meta local."
+            imagem={imagemProximoMunicipio}
+            liberado={false}
+            textoBotao="Em breve"
+            onZoom={() =>
+              setIngressoAmpliado({
+                titulo: "Próxima etapa City Quest",
+                imagem: imagemProximoMunicipio,
+                status: "Ingresso bloqueado até o início do próximo município",
+              })
+            }
+          />
+        </div>
+
+        <div className="mt-6 rounded-[2rem] bg-white p-5 text-center text-gray-950 shadow-xl">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-blue-700">
+            Entrega dos alimentos
+          </p>
+
+          <h3 className="mt-2 text-2xl font-black">
+            Os alimentos arrecadados serão destinados a instituições locais
+          </h3>
+
+          <p className="mx-auto mt-3 max-w-4xl text-sm font-bold leading-relaxed text-gray-700">
+            Após o evento, a entrega dos alimentos será feita a partir do dia{" "}
+            <strong>04 de dezembro</strong>, com responsabilidade de uma
+            instituição local indicada para organizar a distribuição às famílias
+            beneficiadas.
+          </p>
+
+          <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button href={linkCompraCityQuest} variant="yellow">
+              Participar da campanha
+            </Button>
+
+            <Button href="/city-quest" variant="dark">
+              Ver informações do projeto
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {ingressoAmpliado && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2 md:p-4"
+          onClick={() => setIngressoAmpliado(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Detalhes de ${ingressoAmpliado.titulo}`}
+        >
+          <div
+            className="relative grid max-h-[96vh] w-full max-w-[96vw] overflow-hidden rounded-[2rem] bg-white shadow-2xl lg:grid-cols-[1.3fr_0.7fr]"
+            onClick={(evento) => evento.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setIngressoAmpliado(null)}
+              className="absolute right-4 top-4 z-30 rounded-full bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+            >
+              Fechar
+            </button>
+
+            <div className="relative min-h-[70vh] bg-gray-100 lg:min-h-[92vh]">
+              <Image
+                src={ingressoAmpliado.imagem}
+                alt={ingressoAmpliado.titulo}
+                fill
+                sizes="100vw"
+                className="object-contain p-2"
+                unoptimized
+                priority
+              />
+            </div>
+
+            <div className="flex flex-col justify-center p-6 text-gray-950 md:p-8">
+              <p className="inline-flex w-fit rounded-full bg-yellow-400 px-4 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
+                Ingresso City Quest
+              </p>
+
+              <h2 className="mt-4 text-3xl font-black leading-tight md:text-4xl">
+                {ingressoAmpliado.titulo}
+              </h2>
+
+              <p className="mt-4 text-sm font-bold leading-relaxed text-gray-700">
+                {ingressoAmpliado.status}
+              </p>
+
+              <div className="mt-6 rounded-3xl bg-blue-50 p-5 ring-1 ring-blue-100">
+                <p className="text-xs font-black uppercase tracking-wide text-blue-700">
+                  Impacto solidário
+                </p>
+
+                <p className="mt-2 text-lg font-black text-gray-950">
+                  Cada ingresso vendido equivale a 1 kg de alimento para o
+                  município participante.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BlocosImpacto() {
   return (
     <div className="mx-auto mt-6 flex w-full max-w-6xl flex-col items-center gap-6 px-4">
       <div className="w-full overflow-hidden">
@@ -920,6 +1364,8 @@ function BlocosImpacto({
       >
         <BlocoProjetoRevelaHome />
       </div>
+
+      <SecaoCityQuestHome />
     </div>
   );
 }
@@ -1716,12 +2162,7 @@ function Footer() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Página principal
-// ─────────────────────────────────────────────────────────────────────────────
-
 export default function HomePage() {
-  const [contadorCarregado, setContadorCarregado] = useState(false);
   const [tempoRestante, setTempoRestante] = useState<TempoRestante>({
     dias: 0,
     horas: 0,
@@ -1750,7 +2191,6 @@ export default function HomePage() {
     kgAlimentosSelecionados;
 
   useEffect(() => {
-    setContadorCarregado(true);
     setTempoRestante(calcularTempoRestante(DATA_EVENTO));
 
     const intervalo = window.setInterval(() => {
@@ -1762,7 +2202,9 @@ export default function HomePage() {
 
   useEffect(() => {
     const intervalo = window.setInterval(() => {
-      setPatrocinadorAtual((valorAtual) => (valorAtual + 1) % PATROCINADORES.length);
+      setPatrocinadorAtual(
+        (valorAtual) => (valorAtual + 1) % PATROCINADORES.length,
+      );
     }, 5000);
 
     return () => window.clearInterval(intervalo);
@@ -1770,8 +2212,8 @@ export default function HomePage() {
 
   function alterarQuantidadeAlimento(id: string, valor: number) {
     setQuantidadesAlimentos((estadoAtual) => {
-      const quantidadeAtual = estadoAtual[id] || 0;
-      const novaQuantidade = Math.max(0, quantidadeAtual + valor);
+      const quantidadeAtual = estadoAtual[id] || 1;
+      const novaQuantidade = Math.max(1, quantidadeAtual + valor);
 
       return { ...estadoAtual, [id]: novaQuantidade };
     });
@@ -1779,8 +2221,8 @@ export default function HomePage() {
 
   function alterarQuantidadeRacao(id: string, valor: number) {
     setQuantidadesRacao((estadoAtual) => {
-      const quantidadeAtual = estadoAtual[id] || 0;
-      const novaQuantidade = Math.max(0, quantidadeAtual + valor);
+      const quantidadeAtual = estadoAtual[id] || 1;
+      const novaQuantidade = Math.max(1, quantidadeAtual + valor);
 
       return { ...estadoAtual, [id]: novaQuantidade };
     });
@@ -1797,7 +2239,7 @@ export default function HomePage() {
 
       <Hero />
 
-      <BlocosImpacto kgAlimentosTermometro={kgAlimentosTermometro} />
+      <BlocosImpacto />
 
       <AlertaGolpes />
 
