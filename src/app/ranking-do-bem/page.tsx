@@ -826,9 +826,9 @@ export default async function RankingDoBemPage({
   return (
     <>
       <SetasNavegacao
-        anterior="/projeto-revela"
+        anterior="/city-quest"
         proxima="/clube-de-membros"
-        labelAnterior="Voltar para Projeto Hot Dogueres Revela"
+        labelAnterior="Voltar para City Quest"
         labelProxima="Ir para Clube de Membros"
       />
 
