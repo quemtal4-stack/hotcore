@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
 type VideoVotacao = {
@@ -288,7 +288,91 @@ const CAMISAS_CITY_QUEST: CamisaCityQuest[] = [
       "Venda sujeita a produção por lote, prazo de entrega e disponibilidade de tamanhos.",
   },
 ];
+const CITY_QUEST_EVENTO_ID = "hot-dogueres-city-quest-2027-01";
 
+type MetaCityQuestApi = {
+  evento?: {
+    id?: string;
+  };
+  ingressos?: {
+    vendidos?: number;
+    meta_minima?: number;
+    meta_ideal?: number;
+    meta_superacao?: number;
+    percentual_minima?: number;
+    percentual_ideal?: number;
+    percentual_superacao?: number;
+  };
+  alimentos?: {
+    kg?: number;
+  };
+  financeiro?: {
+    arrecadado_reais?: number;
+  };
+  resumo?: {
+    pedidos_contabilizados?: number;
+    status_contabilizados?: string[];
+  };
+  atualizado_em?: string;
+};
+
+function useMetaCityQuest() {
+  const [dados, setDados] = useState<MetaCityQuestApi | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function carregarMetaCityQuest() {
+      try {
+        setCarregando(true);
+        setErro(null);
+
+        const resposta = await fetch(
+          `/api/metas/city-quest?evento=${encodeURIComponent(
+            CITY_QUEST_EVENTO_ID,
+          )}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
+        if (!resposta.ok) {
+          throw new Error("Não foi possível carregar a meta City Quest.");
+        }
+
+        const json = (await resposta.json()) as MetaCityQuestApi;
+        setDados(json);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+
+        setErro(
+          error instanceof Error
+            ? error.message
+            : "Erro ao carregar a meta City Quest.",
+        );
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarMetaCityQuest();
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  return {
+    dados,
+    carregando,
+    erro,
+  };
+}
 function Botao({
   href,
   children,
@@ -1046,23 +1130,28 @@ function SecaoComoFunciona() {
 }
 
 function SecaoMetas() {
-  const ingressosVendidos = 1;
+  const { dados, carregando, erro } = useMetaCityQuest();
+
+  const ingressosVendidos = dados?.ingressos?.vendidos ?? 0;
+  const alimentosGerados = dados?.alimentos?.kg ?? ingressosVendidos;
+  const arrecadadoReais = dados?.financeiro?.arrecadado_reais ?? 0;
+
   const metas = [
     {
       titulo: "Meta mínima",
-      valor: 5000,
+      valor: dados?.ingressos?.meta_minima ?? 5000,
       cor: "bg-red-600",
       descricao: "5.000 ingressos = 5.000 kg de alimentos.",
     },
     {
       titulo: "Meta ideal",
-      valor: 8000,
+      valor: dados?.ingressos?.meta_ideal ?? 8000,
       cor: "bg-yellow-400",
       descricao: "8.000 ingressos = impacto ampliado para instituições locais.",
     },
     {
       titulo: "Meta de superação",
-      valor: 10000,
+      valor: dados?.ingressos?.meta_superacao ?? 10000,
       cor: "bg-green-600",
       descricao: "10.000 ingressos = grande marca solidária da cidade.",
     },
@@ -1087,7 +1176,19 @@ function SecaoMetas() {
               para o próximo município.
             </p>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {carregando && (
+              <p className="mt-4 rounded-2xl bg-white/10 p-4 text-sm font-bold text-blue-100">
+                Carregando dados atualizados do City Quest...
+              </p>
+            )}
+
+            {erro && (
+              <p className="mt-4 rounded-2xl bg-red-500/20 p-4 text-sm font-bold text-red-100 ring-1 ring-red-400/40">
+                {erro}
+              </p>
+            )}
+
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
               <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
                 <p className="text-4xl font-black text-blue-700">
                   {ingressosVendidos.toLocaleString("pt-BR")}
@@ -1099,13 +1200,35 @@ function SecaoMetas() {
 
               <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
                 <p className="text-4xl font-black text-green-600">
-                  {ingressosVendidos.toLocaleString("pt-BR")} kg
+                  {alimentosGerados.toLocaleString("pt-BR")} kg
                 </p>
                 <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
                   alimentos gerados
                 </p>
               </div>
+
+              <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
+                <p className="text-4xl font-black text-yellow-600">
+                  {formatarMoedaCityQuest(arrecadadoReais)}
+                </p>
+                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
+                  arrecadado
+                </p>
+              </div>
             </div>
+
+            {dados?.atualizado_em && (
+              <p className="mt-4 text-xs font-bold text-blue-100/80">
+                Atualizado em{" "}
+                {new Intl.DateTimeFormat("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }).format(new Date(dados.atualizado_em))}
+              </p>
+            )}
           </div>
 
           <div className="space-y-4">
