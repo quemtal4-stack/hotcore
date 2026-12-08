@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import TermometroCityQuest from "@/components/TermometroCityQuest";
 
@@ -289,91 +289,7 @@ const CAMISAS_CITY_QUEST: CamisaCityQuest[] = [
       "Venda sujeita a produção por lote, prazo de entrega e disponibilidade de tamanhos.",
   },
 ];
-const CITY_QUEST_EVENTO_ID = "hot-dogueres-city-quest-2027-01";
 
-type MetaCityQuestApi = {
-  evento?: {
-    id?: string;
-  };
-  ingressos?: {
-    vendidos?: number;
-    meta_minima?: number;
-    meta_ideal?: number;
-    meta_superacao?: number;
-    percentual_minima?: number;
-    percentual_ideal?: number;
-    percentual_superacao?: number;
-  };
-  alimentos?: {
-    kg?: number;
-  };
-  financeiro?: {
-    arrecadado_reais?: number;
-  };
-  resumo?: {
-    pedidos_contabilizados?: number;
-    status_contabilizados?: string[];
-  };
-  atualizado_em?: string;
-};
-
-function useMetaCityQuest() {
-  const [dados, setDados] = useState<MetaCityQuestApi | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function carregarMetaCityQuest() {
-      try {
-        setCarregando(true);
-        setErro(null);
-
-        const resposta = await fetch(
-          `/api/metas/city-quest?evento=${encodeURIComponent(
-            CITY_QUEST_EVENTO_ID,
-          )}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          },
-        );
-
-        if (!resposta.ok) {
-          throw new Error("Não foi possível carregar a meta City Quest.");
-        }
-
-        const json = (await resposta.json()) as MetaCityQuestApi;
-        setDados(json);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-
-        setErro(
-          error instanceof Error
-            ? error.message
-            : "Erro ao carregar a meta City Quest.",
-        );
-      } finally {
-        setCarregando(false);
-      }
-    }
-
-    carregarMetaCityQuest();
-
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
-  return {
-    dados,
-    carregando,
-    erro,
-  };
-}
 function Botao({
   href,
   children,
@@ -1130,149 +1046,11 @@ function SecaoComoFunciona() {
   );
 }
 
-function SecaoMetas() {
-  const { dados, carregando, erro } = useMetaCityQuest();
-
-  const ingressosVendidos = dados?.ingressos?.vendidos ?? 0;
-  const alimentosGerados = dados?.alimentos?.kg ?? ingressosVendidos;
-  const arrecadadoReais = dados?.financeiro?.arrecadado_reais ?? 0;
-
-  const metas = [
-    {
-      titulo: "Meta mínima",
-      valor: dados?.ingressos?.meta_minima ?? 5000,
-      cor: "bg-red-600",
-      descricao: "5.000 ingressos = 5.000 kg de alimentos.",
-    },
-    {
-      titulo: "Meta ideal",
-      valor: dados?.ingressos?.meta_ideal ?? 8000,
-      cor: "bg-yellow-400",
-      descricao: "8.000 ingressos = impacto ampliado para instituições locais.",
-    },
-    {
-      titulo: "Meta de superação",
-      valor: dados?.ingressos?.meta_superacao ?? 10000,
-      cor: "bg-green-600",
-      descricao: "10.000 ingressos = grande marca solidária da cidade.",
-    },
-  ];
-
+function SecaoTermometroCityQuest() {
   return (
     <section className="px-4 pb-10">
-      <div className="mx-auto max-w-7xl rounded-[2rem] bg-gray-950 p-5 text-white shadow-2xl md:p-8">
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <div className="text-center lg:text-left">
-            <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-              Termômetro do município
-            </p>
-
-            <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
-              A meta acompanha a força da cidade
-            </h2>
-
-            <p className="mt-4 text-base font-bold leading-relaxed text-gray-300">
-              A cada venda, o contador do município cresce. Ao encerrar uma
-              cidade, o City Quest inicia uma nova etapa com contador zerado
-              para o próximo município.
-            </p>
-
-            {carregando && (
-              <p className="mt-4 rounded-2xl bg-white/10 p-4 text-sm font-bold text-blue-100">
-                Carregando dados atualizados do City Quest...
-              </p>
-            )}
-
-            {erro && (
-              <p className="mt-4 rounded-2xl bg-red-500/20 p-4 text-sm font-bold text-red-100 ring-1 ring-red-400/40">
-                {erro}
-              </p>
-            )}
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="text-4xl font-black text-blue-700">
-                  {ingressosVendidos.toLocaleString("pt-BR")}
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  ingressos vendidos
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="text-4xl font-black text-green-600">
-                  {alimentosGerados.toLocaleString("pt-BR")} kg
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  alimentos gerados
-                </p>
-              </div>
-
-              <div className="rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="text-4xl font-black text-yellow-600">
-                  {formatarMoedaCityQuest(arrecadadoReais)}
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  arrecadado
-                </p>
-              </div>
-            </div>
-
-            {dados?.atualizado_em && (
-              <p className="mt-4 text-xs font-bold text-blue-100/80">
-                Atualizado em{" "}
-                {new Intl.DateTimeFormat("pt-BR", {
-                  day: "2-digit",
-                  month: "2-digit",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }).format(new Date(dados.atualizado_em))}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-4">
-            {metas.map((meta) => {
-              const porcentagem = Math.min(
-                (ingressosVendidos / meta.valor) * 100,
-                100,
-              );
-
-              return (
-                <div
-                  key={meta.titulo}
-                  className="rounded-3xl bg-white p-5 text-gray-950 shadow-xl"
-                >
-                  <div className="flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-lg font-black">{meta.titulo}</p>
-                      <p className="mt-1 text-sm font-bold leading-relaxed text-gray-600">
-                        {meta.descricao}
-                      </p>
-                    </div>
-
-                    <p className="shrink-0 text-right text-xl font-black">
-                      {ingressosVendidos.toLocaleString("pt-BR")} /{" "}
-                      {meta.valor.toLocaleString("pt-BR")}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 h-5 overflow-hidden rounded-full bg-gray-100 shadow-inner">
-                    <div
-                      className={`h-full rounded-full ${meta.cor} transition-all duration-700`}
-                      style={{ width: `${porcentagem}%` }}
-                    />
-                  </div>
-
-                  <p className="mt-2 text-right text-xs font-black uppercase tracking-wide text-gray-500">
-                    {porcentagem.toFixed(1).replace(".", ",")}% alcançado
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-7xl overflow-hidden">
+        <TermometroCityQuest className="mx-auto max-w-full" />
       </div>
     </section>
   );
@@ -1355,7 +1133,7 @@ export default function CityQuestPage() {
 
       <HeroCityQuest />
       <SecaoComoFunciona />
-      <TermometroCityQuest />
+      <SecaoTermometroCityQuest />
       <SecaoIngressosCityQuest />
       <SecaoCalendarioCityQuest />
       <SecaoVotacao />
