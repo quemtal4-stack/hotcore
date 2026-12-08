@@ -39,13 +39,6 @@ function formatarKg(valor: number) {
   return `${formatarNumero(valor)} kg`;
 }
 
-function formatarMoeda(valor: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valor);
-}
-
 function limitarPercentual(valor: number) {
   if (!Number.isFinite(valor)) return 0;
   return Math.max(0, Math.min(valor, 100));
@@ -116,7 +109,7 @@ export function TermometroCityQuest({
   const metaIdeal = dados?.ingressos?.meta_ideal ?? 8000;
   const metaSuperacao = dados?.ingressos?.meta_superacao ?? 10000;
   const kg = dados?.alimentos?.kg ?? 0;
-  const arrecadado = dados?.financeiro?.arrecadado_reais ?? 0;
+  
 
   const percentualMinima = useMemo(() => {
     return limitarPercentual((vendidos / metaMinima) * 100);
@@ -163,7 +156,7 @@ export function TermometroCityQuest({
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="min-w-0 rounded-3xl bg-white p-4 shadow-md ring-1 ring-yellow-100">
           <p className="text-xs font-black uppercase tracking-wide text-gray-500">
             Ingressos vendidos
@@ -185,18 +178,6 @@ export function TermometroCityQuest({
           </p>
           <p className="mt-2 text-sm font-bold text-gray-600">
             cada ingresso soma impacto social
-          </p>
-        </div>
-
-        <div className="min-w-0 rounded-3xl bg-gray-950 p-4 shadow-md ring-1 ring-gray-800">
-          <p className="text-xs font-black uppercase tracking-wide text-yellow-300">
-            Valor arrecadado
-          </p>
-          <p className="mt-2 break-words text-[2rem] font-black leading-none text-white sm:text-4xl md:text-3xl lg:text-4xl">
-            {carregando ? "..." : formatarMoeda(arrecadado)}
-          </p>
-          <p className="mt-2 text-sm font-bold text-gray-300">
-            atualizado pela API do City Quest
           </p>
         </div>
       </div>
