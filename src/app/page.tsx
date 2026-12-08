@@ -1051,11 +1051,6 @@ function SecaoCityQuestHome() {
   const [ingressoAmpliado, setIngressoAmpliado] =
     useState<IngressoCityQuestZoom>(null);
 
-  <TermometroCityQuest
-  compacto
-  titulo="Hot Dogueres City Quest 2027"
-  subtitulo="Ingressos vendidos, alimentos gerados e arrecadação do City Quest atualizados automaticamente."
-/>
   const ingressosVendidosCityQuest = 0;
 
   const metaMinimaIngressos = 5000;

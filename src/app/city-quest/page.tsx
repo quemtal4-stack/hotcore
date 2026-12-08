@@ -1355,10 +1355,7 @@ export default function CityQuestPage() {
 
       <HeroCityQuest />
       <SecaoComoFunciona />
-      <TermometroCityQuest
-  titulo="A meta acompanha a força da cidade"
-  subtitulo="A cada venda paga, o contador do município cresce automaticamente pelo Supabase."
-/>
+      <TermometroCityQuest />
       <SecaoIngressosCityQuest />
       <SecaoCalendarioCityQuest />
       <SecaoVotacao />

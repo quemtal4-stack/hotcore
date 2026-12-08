@@ -21,30 +21,29 @@ type ApiCityQuest = {
   financeiro?: {
     arrecadado_reais?: number;
   };
-  resumo?: {
-    pedidos_contabilizados?: number;
-    status_contabilizados?: string[];
-  };
   atualizado_em?: string;
 };
 
 type TermometroCityQuestProps = {
-  titulo?: string;
-  subtitulo?: string;
-  compacto?: boolean;
+  className?: string;
+  eventoId?: string;
 };
 
-const EVENTO_CITY_QUEST_ID = "hot-dogueres-city-quest-2027-01";
+const EVENTO_PADRAO = "hot-dogueres-city-quest-2027-01";
 
 function formatarNumero(valor: number) {
-  return valor.toLocaleString("pt-BR");
+  return new Intl.NumberFormat("pt-BR").format(valor);
+}
+
+function formatarKg(valor: number) {
+  return `${formatarNumero(valor)} kg`;
 }
 
 function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", {
+  return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-  });
+  }).format(valor);
 }
 
 function limitarPercentual(valor: number) {
@@ -52,27 +51,29 @@ function limitarPercentual(valor: number) {
   return Math.max(0, Math.min(valor, 100));
 }
 
-export default function TermometroCityQuest({
-  titulo = "Termômetro City Quest",
-  subtitulo = "Ingressos vendidos, alimentos gerados e arrecadação atualizados automaticamente pelo Supabase.",
-  compacto = false,
+export function TermometroCityQuest({
+  className = "",
+  eventoId = EVENTO_PADRAO,
 }: TermometroCityQuestProps) {
   const [dados, setDados] = useState<ApiCityQuest | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
   useEffect(() => {
-    let ativo = true;
+    let cancelado = false;
 
     async function carregarDados() {
       try {
         setErro("");
 
         const resposta = await fetch(
-          `/api/metas/city-quest?evento=${EVENTO_CITY_QUEST_ID}&t=${Date.now()}`,
+          `/api/metas/city-quest?evento=${encodeURIComponent(eventoId)}&_=${Date.now()}`,
           {
             method: "GET",
             cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
           },
         );
 
@@ -82,19 +83,19 @@ export default function TermometroCityQuest({
 
         const json = (await resposta.json()) as ApiCityQuest;
 
-        if (ativo) {
+        if (!cancelado) {
           setDados(json);
         }
       } catch (error) {
-        if (ativo) {
+        if (!cancelado) {
           setErro(
             error instanceof Error
               ? error.message
-              : "Erro ao carregar o termômetro City Quest.",
+              : "Não foi possível carregar o termômetro City Quest.",
           );
         }
       } finally {
-        if (ativo) {
+        if (!cancelado) {
           setCarregando(false);
         }
       }
@@ -105,168 +106,161 @@ export default function TermometroCityQuest({
     const intervalo = window.setInterval(carregarDados, 30000);
 
     return () => {
-      ativo = false;
+      cancelado = true;
       window.clearInterval(intervalo);
     };
-  }, []);
+  }, [eventoId]);
 
-  const resumo = useMemo(() => {
-    const vendidos = dados?.ingressos?.vendidos ?? 0;
-    const alimentosKg = dados?.alimentos?.kg ?? vendidos;
-    const arrecadado = dados?.financeiro?.arrecadado_reais ?? 0;
+  const vendidos = dados?.ingressos?.vendidos ?? 0;
+  const metaMinima = dados?.ingressos?.meta_minima ?? 5000;
+  const metaIdeal = dados?.ingressos?.meta_ideal ?? 8000;
+  const metaSuperacao = dados?.ingressos?.meta_superacao ?? 10000;
+  const kg = dados?.alimentos?.kg ?? 0;
+  const arrecadado = dados?.financeiro?.arrecadado_reais ?? 0;
 
-    const metaMinima = dados?.ingressos?.meta_minima ?? 5000;
-    const metaIdeal = dados?.ingressos?.meta_ideal ?? 8000;
-    const metaSuperacao = dados?.ingressos?.meta_superacao ?? 10000;
+  const percentualMinima = useMemo(() => {
+    return limitarPercentual((vendidos / metaMinima) * 100);
+  }, [vendidos, metaMinima]);
 
-    return {
-      vendidos,
-      alimentosKg,
-      arrecadado,
-      pedidos: dados?.resumo?.pedidos_contabilizados ?? 0,
-      metaMinima,
-      metaIdeal,
-      metaSuperacao,
-      percentualMinima: limitarPercentual((vendidos / metaMinima) * 100),
-      percentualIdeal: limitarPercentual((vendidos / metaIdeal) * 100),
-      percentualSuperacao: limitarPercentual((vendidos / metaSuperacao) * 100),
-    };
-  }, [dados]);
+  const percentualIdeal = useMemo(() => {
+    return limitarPercentual((vendidos / metaIdeal) * 100);
+  }, [vendidos, metaIdeal]);
 
-  const metas = [
-    {
-      titulo: "Meta mínima",
-      valor: resumo.metaMinima,
-      percentual: resumo.percentualMinima,
-      cor: "bg-red-600",
-      texto: "5.000 ingressos",
-    },
-    {
-      titulo: "Meta ideal",
-      valor: resumo.metaIdeal,
-      percentual: resumo.percentualIdeal,
-      cor: "bg-yellow-400",
-      texto: "8.000 ingressos",
-    },
-    {
-      titulo: "Meta de superação",
-      valor: resumo.metaSuperacao,
-      percentual: resumo.percentualSuperacao,
-      cor: "bg-green-600",
-      texto: "10.000 ingressos",
-    },
-  ];
+  const percentualSuperacao = useMemo(() => {
+    return limitarPercentual((vendidos / metaSuperacao) * 100);
+  }, [vendidos, metaSuperacao]);
 
   return (
-    <section className={compacto ? "w-full" : "px-4 pb-10"}>
-      <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gray-950 p-5 text-white shadow-2xl ring-1 ring-white/10 md:p-8">
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <div className="text-center lg:text-left">
-            <p className="inline-flex rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase tracking-wide text-gray-950">
-              City Quest 2027
-            </p>
+    <section
+      className={`w-full overflow-hidden rounded-[2rem] border border-yellow-200 bg-gradient-to-br from-yellow-50 via-white to-orange-50 p-4 shadow-xl sm:p-6 ${className}`}
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="inline-flex rounded-full bg-yellow-400 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-gray-950 shadow-sm sm:text-xs">
+            Termômetro City Quest
+          </p>
 
-            <h2 className="mt-4 text-3xl font-black leading-tight md:text-5xl">
-              {titulo}
-            </h2>
+          <h2 className="mt-3 text-2xl font-black leading-tight text-gray-950 sm:text-3xl">
+            Hot Dogueres City Quest 2027
+          </h2>
 
-            <p className="mt-4 text-base font-bold leading-relaxed text-gray-300">
-              {subtitulo}
-            </p>
-
-            {erro && (
-              <div className="mt-5 rounded-2xl bg-red-100 p-4 text-sm font-black text-red-800">
-                {erro}
-              </div>
-            )}
-
-            {carregando && !dados && (
-              <div className="mt-5 rounded-2xl bg-white/10 p-4 text-sm font-black text-white">
-                Carregando dados do Supabase...
-              </div>
-            )}
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="min-w-0 rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="break-words text-4xl font-black tabular-nums text-blue-700">
-                  {formatarNumero(resumo.vendidos)}
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  ingressos vendidos
-                </p>
-              </div>
-
-              <div className="min-w-0 rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="break-words text-4xl font-black tabular-nums text-green-600">
-                  {formatarNumero(resumo.alimentosKg)} kg
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  alimentos gerados
-                </p>
-              </div>
-
-              <div className="min-w-0 rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="break-words text-[1.7rem] font-black leading-tight tabular-nums text-yellow-600 sm:text-3xl">
-                  {formatarMoeda(resumo.arrecadado)}
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  arrecadado
-                </p>
-              </div>
-
-              <div className="min-w-0 rounded-3xl bg-white p-5 text-center text-gray-950">
-                <p className="break-words text-4xl font-black tabular-nums text-purple-700">
-                  {formatarNumero(resumo.pedidos)}
-                </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-wide text-gray-500">
-                  pedidos pagos
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {metas.map((meta) => (
-              <div
-                key={meta.titulo}
-                className="min-w-0 rounded-3xl bg-white p-5 text-gray-950 shadow-xl"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-lg font-black">{meta.titulo}</p>
-                    <p className="mt-1 text-sm font-bold leading-relaxed text-gray-600">
-                      {meta.texto}
-                    </p>
-                  </div>
-
-                  <p className="shrink-0 break-words text-left text-xl font-black tabular-nums sm:text-right">
-                    {formatarNumero(resumo.vendidos)} /{" "}
-                    {formatarNumero(meta.valor)}
-                  </p>
-                </div>
-
-                <div className="mt-4 h-5 overflow-hidden rounded-full bg-gray-100 shadow-inner">
-                  <div
-                    className={`h-full rounded-full ${meta.cor} transition-all duration-700`}
-                    style={{ width: `${meta.percentual}%` }}
-                  />
-                </div>
-
-                <p className="mt-2 text-right text-xs font-black uppercase tracking-wide text-gray-500">
-                  {meta.percentual.toFixed(2).replace(".", ",")}% alcançado
-                </p>
-              </div>
-            ))}
-          </div>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-700 sm:text-base">
+            Acompanhe automaticamente os ingressos vendidos, os alimentos
+            arrecadados e o valor movimentado pela campanha.
+          </p>
         </div>
 
-        {dados?.atualizado_em && (
-          <p className="mt-6 text-center text-[10px] font-black uppercase tracking-wide text-white/50">
-            Atualizado automaticamente em{" "}
-            {new Date(dados.atualizado_em).toLocaleString("pt-BR")}
+        <div className="shrink-0 rounded-2xl bg-gray-950 px-4 py-3 text-left text-white shadow-lg sm:text-right">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-yellow-300">
+            Meta principal
           </p>
-        )}
+          <p className="mt-1 text-xl font-black leading-none">
+            {formatarNumero(metaMinima)}
+          </p>
+          <p className="mt-1 text-xs font-bold text-gray-300">
+            ingressos mínimos
+          </p>
+        </div>
       </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="min-w-0 rounded-3xl bg-white p-4 shadow-md ring-1 ring-yellow-100">
+          <p className="text-xs font-black uppercase tracking-wide text-gray-500">
+            Ingressos vendidos
+          </p>
+          <p className="mt-2 break-words text-4xl font-black leading-none text-gray-950">
+            {carregando ? "..." : formatarNumero(vendidos)}
+          </p>
+          <p className="mt-2 text-sm font-bold text-gray-600">
+            de {formatarNumero(metaMinima)} na meta mínima
+          </p>
+        </div>
+
+        <div className="min-w-0 rounded-3xl bg-white p-4 shadow-md ring-1 ring-green-100">
+          <p className="text-xs font-black uppercase tracking-wide text-gray-500">
+            Alimentação gerada
+          </p>
+          <p className="mt-2 break-words text-4xl font-black leading-none text-green-700">
+            {carregando ? "..." : formatarKg(kg)}
+          </p>
+          <p className="mt-2 text-sm font-bold text-gray-600">
+            cada ingresso soma impacto social
+          </p>
+        </div>
+
+        <div className="min-w-0 rounded-3xl bg-gray-950 p-4 shadow-md ring-1 ring-gray-800">
+          <p className="text-xs font-black uppercase tracking-wide text-yellow-300">
+            Valor arrecadado
+          </p>
+          <p className="mt-2 break-words text-[2rem] font-black leading-none text-white sm:text-4xl md:text-3xl lg:text-4xl">
+            {carregando ? "..." : formatarMoeda(arrecadado)}
+          </p>
+          <p className="mt-2 text-sm font-bold text-gray-300">
+            atualizado pela API do City Quest
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-4 rounded-3xl bg-white p-4 shadow-inner ring-1 ring-yellow-100">
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs font-black uppercase tracking-wide text-gray-600">
+            <span>Meta mínima</span>
+            <span>{percentualMinima.toFixed(2).replace(".", ",")}%</span>
+          </div>
+          <div className="h-4 overflow-hidden rounded-full bg-gray-100">
+            <div
+              className="h-full rounded-full bg-yellow-400 transition-all duration-700"
+              style={{ width: `${percentualMinima}%` }}
+            />
+          </div>
+          <p className="mt-1 text-xs font-bold text-gray-500">
+            {formatarNumero(vendidos)} de {formatarNumero(metaMinima)} ingressos
+          </p>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs font-black uppercase tracking-wide text-gray-600">
+            <span>Meta ideal</span>
+            <span>{percentualIdeal.toFixed(2).replace(".", ",")}%</span>
+          </div>
+          <div className="h-4 overflow-hidden rounded-full bg-gray-100">
+            <div
+              className="h-full rounded-full bg-orange-400 transition-all duration-700"
+              style={{ width: `${percentualIdeal}%` }}
+            />
+          </div>
+          <p className="mt-1 text-xs font-bold text-gray-500">
+            {formatarNumero(vendidos)} de {formatarNumero(metaIdeal)} ingressos
+          </p>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs font-black uppercase tracking-wide text-gray-600">
+            <span>Superação</span>
+            <span>{percentualSuperacao.toFixed(2).replace(".", ",")}%</span>
+          </div>
+          <div className="h-4 overflow-hidden rounded-full bg-gray-100">
+            <div
+              className="h-full rounded-full bg-green-500 transition-all duration-700"
+              style={{ width: `${percentualSuperacao}%` }}
+            />
+          </div>
+          <p className="mt-1 text-xs font-bold text-gray-500">
+            {formatarNumero(vendidos)} de {formatarNumero(metaSuperacao)} ingressos
+          </p>
+        </div>
+      </div>
+
+      {erro ? (
+        <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
+          {erro}
+        </div>
+      ) : null}
+
+      <p className="mt-4 text-center text-xs font-bold text-gray-500">
+        Os números são carregados automaticamente da rota /api/metas/city-quest.
+      </p>
     </section>
   );
 }
+export default TermometroCityQuest;
