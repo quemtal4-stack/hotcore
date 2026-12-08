@@ -11,6 +11,7 @@ import { TermometroRacao } from "@/components/TermometroRacao";
 import SecaoCamisasEventos from "@/components/SecaoCamisasEventos";
 import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
+import TermometroCityQuest from "@/components/TermometroCityQuest";
 
 const META_DOACAO_KG = 106000;
 const ALIMENTOS_ARRECADADOS_ATUAL_KG = 0;
@@ -1050,11 +1051,11 @@ function SecaoCityQuestHome() {
   const [ingressoAmpliado, setIngressoAmpliado] =
     useState<IngressoCityQuestZoom>(null);
 
-  /*
-    Depois, estes números devem vir da API/Supabase.
-    Ao terminar um município, zere apenas o contador do City Quest
-    e inicie a contagem do próximo município.
-  */
+  <TermometroCityQuest
+  compacto
+  titulo="Hot Dogueres City Quest 2027"
+  subtitulo="Ingressos vendidos, alimentos gerados e arrecadação do City Quest atualizados automaticamente."
+/>
   const ingressosVendidosCityQuest = 0;
 
   const metaMinimaIngressos = 5000;
@@ -1070,11 +1071,7 @@ function SecaoCityQuestHome() {
   const imagemProximoMunicipio =
     "/ingressos/hot-dogueres-city-quest-2027-01.png";
 
-  /*
-    Quando criar a imagem do segundo ingresso, troque a linha acima para:
-    const imagemProximoMunicipio = "/ingressos/hot-dogueres-city-quest-2027-02.png";
-  */
-
+  
   return (
     <section
       id="city-quest"

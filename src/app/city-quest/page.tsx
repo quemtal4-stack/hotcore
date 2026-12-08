@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
+import TermometroCityQuest from "@/components/TermometroCityQuest";
 
 type VideoVotacao = {
   id: string;
@@ -1354,7 +1355,10 @@ export default function CityQuestPage() {
 
       <HeroCityQuest />
       <SecaoComoFunciona />
-      <SecaoMetas />
+      <TermometroCityQuest
+  titulo="A meta acompanha a força da cidade"
+  subtitulo="A cada venda paga, o contador do município cresce automaticamente pelo Supabase."
+/>
       <SecaoIngressosCityQuest />
       <SecaoCalendarioCityQuest />
       <SecaoVotacao />
