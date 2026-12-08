@@ -1046,7 +1046,7 @@ function SecaoComoFunciona() {
 }
 
 function SecaoMetas() {
-  const ingressosVendidos = 0;
+  const ingressosVendidos = 1;
   const metas = [
     {
       titulo: "Meta mínima",
