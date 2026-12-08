@@ -144,6 +144,20 @@ export async function POST(request: Request) {
     }
 
     console.log("BODY RECEBIDO NO CHECKOUT DE CAMISAS:", body);
+const cliente =
+  typeof body.cliente === "object" && body.cliente !== null
+    ? (body.cliente as Record<string, unknown>)
+    : {};
+
+const entrega =
+  typeof body.entrega === "object" && body.entrega !== null
+    ? (body.entrega as Record<string, unknown>)
+    : {};
+
+const metadataExtra =
+  typeof body.metadata === "object" && body.metadata !== null
+    ? (body.metadata as Record<string, unknown>)
+    : {};
 
     const titulo =
       textoSeguro(body.titulo) ||
@@ -171,23 +185,35 @@ export async function POST(request: Request) {
       numeroSeguro(body.unit_price);
 
     const nomeComprador =
-      textoSeguro(body.nomeComprador) ||
-      textoSeguro(body.nome) ||
-      textoSeguro(body.name);
+  textoSeguro(body.nomeComprador) ||
+  textoSeguro(body.nome) ||
+  textoSeguro(body.name) ||
+  textoSeguro(cliente.nome) ||
+  textoSeguro(cliente.nomeComprador);
 
-    const emailComprador =
-      textoSeguro(body.emailComprador) || textoSeguro(body.email);
+const emailComprador =
+  textoSeguro(body.emailComprador) ||
+  textoSeguro(body.email) ||
+  textoSeguro(cliente.email) ||
+  textoSeguro(cliente.emailComprador);
 
-    const whatsapp =
-      textoSeguro(body.whatsappComprador) ||
-      textoSeguro(body.whatsapp) ||
-      textoSeguro(body.telefone) ||
-      null;
+const whatsapp =
+  textoSeguro(body.whatsappComprador) ||
+  textoSeguro(body.whatsapp) ||
+  textoSeguro(body.telefone) ||
+  textoSeguro(cliente.telefone) ||
+  textoSeguro(cliente.whatsapp) ||
+  textoSeguro(cliente.whatsappComprador) ||
+  null;
 
-    const cpfComprador =
-      textoSeguro(body.cpfComprador) ||
-      textoSeguro(body.cpf) ||
-      textoSeguro(body.documento);
+const cpfComprador =
+  textoSeguro(body.cpfComprador) ||
+  textoSeguro(body.cpf) ||
+  textoSeguro(body.documento) ||
+  textoSeguro(cliente.cpf) ||
+  textoSeguro(cliente.cpfComprador) ||
+  textoSeguro(cliente.documento);
+
 
     const cpfSomenteNumeros = cpfComprador.replace(/\D/g, "");
 
