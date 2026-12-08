@@ -1357,7 +1357,12 @@ function BlocosImpacto() {
         <BlocoProjetoRevelaHome />
       </div>
 
-      
+      <section className="px-4 pb-10">
+        <div className="mx-auto max-w-7xl">
+         <TermometroCityQuest />
+          
+        </div>
+      </section>
     </div>
   );
 }
