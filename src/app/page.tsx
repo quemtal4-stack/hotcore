@@ -1357,7 +1357,7 @@ function BlocosImpacto() {
         <BlocoProjetoRevelaHome />
       </div>
 
-      <SecaoCityQuestHome />
+      
     </div>
   );
 }
