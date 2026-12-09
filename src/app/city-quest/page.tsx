@@ -1124,12 +1124,12 @@ function SecaoEntregaAlimentos() {
 export default function CityQuestPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-blue-950 pb-40 text-white sm:pb-48">
-      <SetasNavegacao
+      
         anterior="/#projeto-revela"
         proxima="/ranking-do-bem"
         labelAnterior="Voltar para Projeto Revela"
         labelProxima="Ir para Ranking do Bem"
-      />
+      /
 
       <HeroCityQuest />
       <SecaoComoFunciona />
