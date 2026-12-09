@@ -21,6 +21,7 @@ const links = [
   { href: "/admin/painel", label: "Painel" },
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/produtos", label: "Produtos" },
+  { href: "/admin/relatorios", label: "Relatórios" },
   { href: "/admin/impacto-social", label: "Impacto Social" },
   { href: "/admin/lives", label: "Lives" },
   { href: "/admin/teste-compra", label: "Teste Compra" },
@@ -113,7 +114,8 @@ export function AdminHeader({
       {/* Menu desktop */}
       <nav className="mt-8 hidden flex-wrap gap-3 md:flex">
         {links.map((link) => {
-          const ativo = pathname === link.href || pathname.startsWith(`${link.href}/`);
+          const ativo =
+            pathname === link.href || pathname.startsWith(`${link.href}/`);
 
           return (
             <Link
