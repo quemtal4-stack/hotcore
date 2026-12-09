@@ -125,7 +125,7 @@ export default function SecaoCalendario2027() {
 
           <p className="mx-auto mt-4 max-w-4xl text-sm font-bold leading-relaxed text-gray-300 md:text-base">
             O Ecossistema Hot Dogueres está preparando uma agenda com
-            aproximadamente 34 eventos em 2027, reunindo gastronomia, esporte,
+            aproximadamente 35 eventos em 2027, reunindo gastronomia, esporte,
             cultura, educação, meio ambiente, tecnologia, proteção animal e ações
             solidárias.
           </p>
@@ -137,7 +137,7 @@ export default function SecaoCalendario2027() {
               Previsão para 2027
             </p>
 
-            <p className="mt-2 text-5xl font-black text-red-600">34</p>
+            <p className="mt-2 text-5xl font-black text-red-600">35</p>
 
             <p className="mt-1 text-sm font-black uppercase text-gray-700">
               eventos, feiras e festivais
@@ -149,7 +149,7 @@ export default function SecaoCalendario2027() {
               Frentes de atuação
             </p>
 
-            <p className="mt-2 text-5xl font-black">14+</p>
+            <p className="mt-2 text-5xl font-black">15</p>
 
             <p className="mt-1 text-sm font-black uppercase">
               projetos e formatos especiais
@@ -164,7 +164,7 @@ export default function SecaoCalendario2027() {
             <p className="mt-2 text-5xl font-black">35</p>
 
             <p className="mt-1 text-sm font-black uppercase">
-              ações contando dezembro de 2026
+              ações contando dezembro de 2027
             </p>
           </div>
         </div>
