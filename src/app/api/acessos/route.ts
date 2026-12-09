@@ -91,11 +91,12 @@ export async function POST(request: Request) {
 
     const visitorId = normalizarVisitorId(body.visitorId || body.visitor_id);
 
-    const { data, error } = await supabaseAdmin.rpc("registrar_acesso_pagina", {
-      p_path: path,
-      p_visitor_id: visitorId,
-      p_titulo: titulo,
-    });
+   const { data, error } = await supabaseAdmin.rpc("registrar_acesso_pagina", {
+  p_path: path,
+  p_titulo: titulo,
+  p_visitante_id: visitorId,
+});
+
 
     if (error) {
       console.error("Erro ao registrar acesso de página:", error);
@@ -134,9 +135,11 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const path = normalizarPath(url.searchParams.get("path") || "/");
 
-    const { data, error } = await supabaseAdmin.rpc("obter_contador_pagina", {
-      p_path: path,
-    });
+    const { data, error } = await supabaseAdmin
+      .from("contador_paginas")
+      .select("path, titulo, total_acessos, visitantes_unicos, updated_at")
+      .eq("path", path)
+      .maybeSingle();
 
     if (error) {
       console.error("Erro ao consultar contador de página:", error);
@@ -151,11 +154,9 @@ export async function GET(request: Request) {
       );
     }
 
-    const contador = Array.isArray(data) ? data[0] : data;
-
     return NextResponse.json({
       ok: true,
-      contador: contador || contadorVazio(path),
+      contador: data || contadorVazio(path),
     });
   } catch (error) {
     console.error("Erro inesperado ao consultar contador:", error);
@@ -169,3 +170,4 @@ export async function GET(request: Request) {
     );
   }
 }
+
