@@ -89,12 +89,19 @@ const EVENTOS_2027_RESUMO: Evento2027Resumo[] = [
     quantidade: "1 feira",
     cor: "bg-purple-700 text-white",
   },
+   {
+    nome: "Projeto Hot Dogueres Revela",
+    detalhe: "Adote um Talento",
+    quantidade: "Anual",
+    cor: "bg-red-600 text-white",
+  },
   {
     nome: "Festival Cultural Hot Dogueres",
     detalhe: "O Maior Hot Dog do Mundo",
     quantidade: "1 festival",
     cor: "bg-yellow-500 text-gray-950",
   },
+  
 ];
 
 export default function SecaoCalendario2027() {
