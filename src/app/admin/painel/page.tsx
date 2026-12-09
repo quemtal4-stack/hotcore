@@ -14,6 +14,14 @@ const cards = [
     cor: "bg-red-600",
   },
   {
+    titulo: "Relatórios",
+    descricao:
+      "Acompanhe vendas mensais e anuais, produtos vendidos, valores, alimentos, ingressos, camisas e clube de membros.",
+    href: "/admin/relatorios",
+    destaque: "Mensal e anual",
+    cor: "bg-blue-700",
+  },
+  {
     titulo: "Produtos",
     descricao:
       "Gerencie livros, ingressos, camisas, kits, clube de membros e programas mensais.",
@@ -78,7 +86,7 @@ export default async function AdminPainelPage() {
       <div className="mx-auto max-w-7xl">
         <AdminHeader
           titulo="Painel Administrativo"
-          descricao="Visão geral da Hot Dogueres: pedidos, produtos, impacto social, lives, clube de membros e programas mensais."
+          descricao="Visão geral da Hot Dogueres: pedidos, produtos, relatórios, impacto social, lives, clube de membros e programas mensais."
           usuario={usuario}
         />
 
@@ -154,10 +162,10 @@ export default async function AdminPainelPage() {
             </div>
 
             <div className="rounded-2xl bg-white p-5">
-              <h3 className="font-black text-gray-950">3. Webhook</h3>
+              <h3 className="font-black text-gray-950">3. Relatórios</h3>
               <p className="mt-2 text-sm font-bold text-gray-600">
-                Depois conectar pagamentos aprovados do Mercado Pago com gravação
-                automática dos pedidos.
+                Conferir vendas mensais e anuais, produtos vendidos, ingressos,
+                camisas, alimentos e clube de membros.
               </p>
             </div>
           </div>
