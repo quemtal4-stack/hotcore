@@ -528,7 +528,87 @@ const EVENTOS_2027: EventoCalendario[] = [
     ],
   },
   {
-    numero: "14",
+  numero: "14",
+  nome: "Projeto Hot Dogueres Revela",
+  subtitulo: "Adote um Talento",
+  categoria: "Crianças e Jovens",
+  quantidade: "2 vezes por semana",
+  periodo: "Início em março de 2027",
+  cor: "bg-lime-600 text-white",
+  objetivo:
+    "Ofertar aulas de judô, dança e pintura para crianças e jovens de escolas públicas, criando oportunidades de desenvolvimento humano, disciplina, expressão artística, autoestima e descoberta de talentos dentro das comunidades.",
+  descricao:
+    "O Projeto Hot Dogueres Revela — Adote um Talento nasce para aproximar crianças e jovens de experiências que podem transformar suas trajetórias. A iniciativa busca revelar talentos, fortalecer vínculos comunitários e oferecer atividades educativas, esportivas e culturais de forma contínua, com acompanhamento, incentivo e participação da comunidade escolar.",
+  comoFunciona: [
+    "Seleção de escolas públicas ou comunidades participantes.",
+    "Cadastro das crianças e jovens interessados nas modalidades disponíveis.",
+    "Organização das turmas de judô, dança e pintura conforme idade, perfil e disponibilidade.",
+    "Realização das aulas 2 vezes por semana, com professores, voluntários ou parceiros convidados.",
+    "Acompanhamento da frequência, evolução, comportamento e participação dos alunos.",
+    "Criação de momentos de apresentação, exposição ou demonstração para valorizar os talentos revelados.",
+    "Possibilidade de adoção simbólica de talentos por apoiadores, padrinhos, empresas ou membros do Clube Hot Dogueres.",
+  ],
+  impacto: [
+    "Ampliação do acesso de crianças e jovens a atividades esportivas, culturais e artísticas.",
+    "Fortalecimento da autoestima, disciplina, criatividade e convivência social.",
+    "Prevenção da evasão escolar e incentivo à permanência dos alunos em ambientes educativos.",
+    "Descoberta e valorização de talentos em comunidades com menos oportunidades.",
+    "Criação de uma rede de apoio entre escola, família, comunidade, voluntários e parceiros.",
+    "Geração de histórias reais para o ecossistema Hot Dogueres, conectando solidariedade, educação e transformação social.",
+  ],
+  calendario: [
+    {
+      mes: "Janeiro",
+      acao: "Definição das escolas, comunidades ou instituições que poderão receber o projeto piloto.",
+    },
+    {
+      mes: "Fevereiro",
+      acao: "Mapeamento de professores, voluntários, parceiros e estrutura necessária para as aulas de judô, dança e pintura.",
+    },
+    {
+      mes: "Março",
+      acao: "Início oficial do Projeto Hot Dogueres Revela, com cadastro dos participantes e formação das primeiras turmas.",
+    },
+    {
+      mes: "Abril",
+      acao: "Primeiro mês completo de aulas, adaptação das turmas e acompanhamento da frequência dos alunos.",
+    },
+    {
+      mes: "Maio",
+      acao: "Avaliação inicial dos participantes, registro das primeiras evoluções e fortalecimento da comunicação com famílias e escola.",
+    },
+    {
+      mes: "Junho",
+      acao: "Realização de uma pequena apresentação, aula aberta ou mostra interna para valorizar os alunos participantes.",
+    },
+    {
+      mes: "Julho",
+      acao: "Reorganização das turmas, pausa estratégica ou atividades especiais de férias, conforme calendário escolar.",
+    },
+    {
+      mes: "Agosto",
+      acao: "Retomada das aulas com foco em evolução técnica, disciplina, criatividade e preparação para apresentações futuras.",
+    },
+    {
+      mes: "Setembro",
+      acao: "Campanha de adoção simbólica de talentos, convidando apoiadores, membros do clube e empresas a fortalecerem o projeto.",
+    },
+    {
+      mes: "Outubro",
+      acao: "Mês das crianças com atividade especial, apresentação cultural, oficina aberta ou ação comemorativa do projeto.",
+    },
+    {
+      mes: "Novembro",
+      acao: "Preparação da mostra final com apresentações de dança, exposição de pinturas e demonstrações de judô.",
+    },
+    {
+      mes: "Dezembro",
+      acao: "Encerramento anual com mostra dos talentos revelados, entrega simbólica de certificados e relatório de impacto do projeto.",
+    },
+  ],
+},
+  {
+    numero: "15",
     nome: "Festival Cultural Hot Dogueres",
     subtitulo: "O Maior Hot Dog do Brasil",
     categoria: "Cultura e encerramento",
