@@ -6,17 +6,6 @@ import { verificarAdmin } from "../lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import BotaoImprimirRelatorio from "./BotaoImprimirRelatorio";
 
-<section className="mt-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-  <Link
-    href="/admin/painel"
-    className="rounded-full bg-white px-5 py-3 text-sm font-black text-red-700 shadow-md ring-1 ring-red-100 transition hover:bg-red-50"
-  >
-    ← Voltar ao painel
-  </Link>
-
-  <BotaoImprimirRelatorio />
-</section>
-
 type SearchParams = {
   ano?: string | string[];
   mes?: string | string[];
@@ -276,17 +265,13 @@ export default async function AdminRelatoriosPage({
   const mes = obterMes(params.mes);
   const anosFiltro = getAnosFiltro(ano);
 
-  const [
-    resumoMensal,
-    relatorioMensal,
-    resumoAnual,
-    relatorioAnual,
-  ] = await Promise.all([
-    carregarResumoMensal(ano, mes),
-    carregarRelatorioMensal(ano, mes),
-    carregarResumoAnual(ano),
-    carregarRelatorioAnual(ano),
-  ]);
+  const [resumoMensal, relatorioMensal, resumoAnual, relatorioAnual] =
+    await Promise.all([
+      carregarResumoMensal(ano, mes),
+      carregarRelatorioMensal(ano, mes),
+      carregarResumoAnual(ano),
+      carregarRelatorioAnual(ano),
+    ]);
 
   return (
     <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
@@ -305,17 +290,7 @@ export default async function AdminRelatoriosPage({
             ← Voltar ao painel
           </Link>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                window.print();
-              }
-            }}
-            className="rounded-full bg-gray-950 px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-gray-800"
-          >
-            Imprimir relatório
-          </button>
+          <BotaoImprimirRelatorio />
         </section>
 
         <section className="mt-6 rounded-3xl bg-white p-5 shadow-xl print:hidden">
