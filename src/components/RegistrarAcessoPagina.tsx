@@ -83,7 +83,7 @@ export default function RegistrarAcessoPagina({
           body: JSON.stringify({
             path,
             titulo: tituloPagina,
-            visitanteId,
+            visitorId: visitanteId,
           }),
         });
       } catch (error) {
