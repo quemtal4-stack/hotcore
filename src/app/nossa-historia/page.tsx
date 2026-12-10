@@ -266,7 +266,7 @@ export default function NossaHistoriaPage() {
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               {[
-                ["108 toneladas", "meta de alimentos até 2027"],
+                ["106 toneladas", "meta de alimentos até 2027"],
                 ["6 frentes", "causas que compõem o ecossistema"],
                 ["Uma comunidade", "construída com pessoas e parceiros"],
               ].map(([destaque, texto]) => (
