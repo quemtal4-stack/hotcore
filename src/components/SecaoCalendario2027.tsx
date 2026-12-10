@@ -92,7 +92,7 @@ const EVENTOS_2027_RESUMO: Evento2027Resumo[] = [
    {
     nome: "Projeto Hot Dogueres Revela",
     detalhe: "Adote um Talento",
-    quantidade: "Anual",
+    quantidade: "Março a Dezembro",
     cor: "bg-red-600 text-white",
   },
   {
