@@ -1,5 +1,7 @@
 ﻿import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
+import RegistrarAcessoPagina from "@/components/RegistrarAcessoPagina";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <Suspense fallback={null}>
+          <RegistrarAcessoPagina />
+        </Suspense>
+
+        {children}
+      </body>
     </html>
   );
 }
