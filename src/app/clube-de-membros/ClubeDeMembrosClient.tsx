@@ -52,7 +52,7 @@ export default function ClubeDeMembrosClient() {
         "Nome na lista de apoiadores, mediante autorização.",
         "Recebe novidades importantes do clube, campanhas e eventos.",
         "Participa de uma comunidade que ajuda a alimentar famílias, sonhos e histórias.",
-        "Contribui para a meta anual de 108 toneladas de alimentos.",
+        "Contribui para a meta anual de 106 toneladas de alimentos.",
         "Também ajuda ações voltadas a famílias em vulnerabilidade e animais de rua.",
       ],
       botao: "Quero ser Apoiador",
@@ -78,7 +78,7 @@ export default function ClubeDeMembrosClient() {
         "Prioridade em informações sobre calendário, ações e campanhas.",
         "Acesso a bastidores selecionados dos eventos, quando disponíveis.",
         "Reconhecimento como membro ativo da comunidade Hot Dogueres.",
-        "Contribui para a meta anual de 108 toneladas de alimentos.",
+        "Contribui para a meta anual de 106 toneladas de alimentos.",
       ],
       botao: "Quero ser Lenda Solidária",
       href: "/clube/cadastro?plano=lendario",
@@ -105,7 +105,7 @@ export default function ClubeDeMembrosClient() {
         "Possibilidade de visitas acompanhadas a instituições apoiadas, quando houver agenda.",
         "Participação futura em bonificações oficiais sem sorteio, conforme regulamento.",
         "As bonificações poderão considerar presença em eventos, tempo de clube e participação em campanhas.",
-        "Contribui para a meta anual de 108 toneladas de alimentos.",
+        "Contribui para a meta anual de 106 toneladas de alimentos.",
       ],
       botao: "Quero ser Fundador",
       href: "/clube/cadastro?plano=fundador",
@@ -134,7 +134,7 @@ export default function ClubeDeMembrosClient() {
         "Participação em campanhas especiais ligadas à Área do Colecionador.",
         "Nome na lista de membros colecionadores, mediante autorização.",
         "Prioridade em bonificações ligadas a colecionáveis, álbuns e experiências presenciais, conforme regulamento.",
-        "Contribui para a meta anual de 108 toneladas de alimentos.",
+        "Contribui para a meta anual de 106 toneladas de alimentos.",
       ],
       botao: "Quero ser Colecionador",
       href: "/clube/cadastro?plano=colecionador",
@@ -162,7 +162,7 @@ export default function ClubeDeMembrosClient() {
         "Possibilidade de visitas acompanhadas a instituições apoiadas, quando houver agenda.",
         "Plano ideal para quem quer ajudar mais famílias ao longo do ano.",
         "Prioridade ampliada em bonificações presenciais, ações solidárias e reconhecimentos especiais, conforme regulamento.",
-        "Contribui de forma reforçada para a meta anual de 108 toneladas de alimentos.",
+        "Contribui de forma reforçada para a meta anual de 106 toneladas de alimentos.",
       ],
       botao: "Quero ser Guardião",
       href: "/clube/cadastro?plano=guardiao",
@@ -200,7 +200,7 @@ export default function ClubeDeMembrosClient() {
   ];
 
   const impactos = [
-    "Meta anual: 108 toneladas de alimentos",
+    "Meta anual: 106 toneladas de alimentos",
     "Apoiador: 1 kg de alimento por mês",
     "Lenda Solidária: 1 kg de alimento por mês",
     "Fundador: 1 kg de alimento por mês",
@@ -238,7 +238,7 @@ export default function ClubeDeMembrosClient() {
     "Futuro acesso online aos eventos",
     "Participação em campanhas e ações especiais",
     "Bonificações oficiais sem sorteio a partir do Plano Fundador",
-    "Contribuição para a meta de 108 toneladas",
+    "Contribuição para a meta de 106 toneladas",
   ];
 
   const destaquesClube = [
