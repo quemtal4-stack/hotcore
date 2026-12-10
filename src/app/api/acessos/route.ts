@@ -94,7 +94,7 @@ export async function POST(request: Request) {
    const { data, error } = await supabaseAdmin.rpc("registrar_acesso_pagina", {
   p_path: path,
   p_titulo: titulo,
-  p_visitor_id: visitorId,
+ p_visitante_id: visitorId,
 });
 
 
