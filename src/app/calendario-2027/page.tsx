@@ -686,6 +686,10 @@ const RESUMO_ANUAL = [
     mes: "Dezembro",
     evento: "Festival Cultural Hot Dogueres",
   },
+  {
+    mes: "Março a Dezembro",
+    evento: "Hot Dogueres Revela",
+  },
 ];
 
 function CheckIcon() {
@@ -948,14 +952,14 @@ export default function Calendario2027Page() {
 
               <div className="mt-8 grid gap-4 md:grid-cols-4">
                 <div className="rounded-[1.5rem] bg-white p-5 text-gray-950">
-                  <p className="text-4xl font-black text-red-600">34+</p>
+                  <p className="text-4xl font-black text-red-600">35</p>
                   <p className="mt-1 text-xs font-black uppercase text-gray-600">
                     ações previstas
                   </p>
                 </div>
 
                 <div className="rounded-[1.5rem] bg-yellow-400 p-5 text-gray-950">
-                  <p className="text-4xl font-black">14</p>
+                  <p className="text-4xl font-black">15</p>
                   <p className="mt-1 text-xs font-black uppercase">
                     formatos de projetos
                   </p>
@@ -969,7 +973,7 @@ export default function Calendario2027Page() {
                 </div>
 
                 <div className="rounded-[1.5rem] bg-red-600 p-5 text-white">
-                  <p className="text-4xl font-black">100t+</p>
+                  <p className="text-4xl font-black">106t+</p>
                   <p className="mt-1 text-xs font-black uppercase text-red-100">
                     meta solidária
                   </p>
