@@ -304,7 +304,7 @@ export async function POST(request: Request) {
     };
 
     const { data, error } = await supabaseAdmin
-      .from("parceiros")
+      .from("parceiros_empresas")
       .insert(dadosParceiro)
       .select("*")
       .single();
@@ -318,7 +318,7 @@ export async function POST(request: Request) {
           error: "Erro ao salvar parceiro no Supabase.",
           detalhe: error.message,
           dica:
-            "Confira se existe a tabela public.parceiros com as colunas usadas nesta rota.",
+            "Confira se existe a tabela public.parceiros_empresas com as colunas usadas nesta rota.",
         },
         { status: 500 },
       );
