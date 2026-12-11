@@ -133,7 +133,7 @@ const cotasPrincipais = [
     titulo: "Cota Mensal de Ração",
     valor: "12 parcelas de R$ 9.000,00",
     resumo: "Total anual de R$ 108.000,00",
-    vagas: "8 vagas",
+    vagas: "9 vagas",
     modalidadeContrato: "Cota Mensal de Ração",
     investimentoContrato: "12 parcelas de R$ 9.000,00 — total anual de R$ 108.000,00",
     etiqueta: "Parceria fixa",
