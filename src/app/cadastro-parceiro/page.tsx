@@ -7,147 +7,285 @@ import SetasNavegacao from "@/components/SetasNavegacao";
 export const metadata: Metadata = {
   title: "Cadastro de Parceiro | Hot Dogueres",
   description:
-    "Conheça as modalidades, condições e benefícios do Programa de Parcerias Empresariais Hot Dogueres.",
+    "Conheça as cotas inteligentes de parceria empresarial do Ecossistema Hot Dogueres.",
 };
 
 const etapas = [
   {
     numero: "01",
-    titulo: "Apresentação",
+    titulo: "Escolha da cota",
     texto:
-      "A empresa informa seu interesse, a modalidade desejada e os dados de contato do responsável.",
+      "A empresa escolhe a modalidade mais alinhada ao seu segmento: alimentação, ração, permuta, evento especial ou Projeto Revela.",
     cor: "red",
   },
   {
     numero: "02",
-    titulo: "Análise",
+    titulo: "Análise e disponibilidade",
     texto:
-      "A equipe avalia a disponibilidade de vagas, o enquadramento da empresa e a proposta comercial.",
+      "A equipe confirma a disponibilidade da vaga, o enquadramento da empresa e as condições comerciais da parceria.",
     cor: "yellow",
   },
   {
     numero: "03",
-    titulo: "Formalização",
+    titulo: "Contrato e ativação",
     texto:
-      "Após a aprovação das condições, a parceria é formalizada por contrato.",
+      "Após aprovação, a empresa preenche o contrato online, formaliza a parceria e passa a integrar os materiais oficiais.",
     cor: "dark",
   },
 ] as const;
 
 const regrasParceria = [
   {
-    titulo: "Abertura das parcerias",
+    titulo: "Parcerias fixas",
     texto:
-      "As parcerias empresariais terão início em janeiro, com vagas limitadas por modalidade e análise prévia da empresa interessada.",
-    destaque: "Início em janeiro",
+      "As cotas mensais foram pensadas para criar uma base organizada de empresas parceiras fixas, evitando excesso de marcas soltas e mantendo previsibilidade para o ecossistema.",
+    destaque: "Base organizada",
     numero: "01",
   },
   {
-    titulo: "Dia de pagamento",
+    titulo: "Pagamento mensal",
     texto:
-      "O pagamento das parcelas mensais deverá ser realizado até o dia 5 de cada mês, mantendo a empresa ativa no programa.",
+      "Nas cotas mensais, o pagamento deverá ser realizado até o dia 5 de cada mês, mantendo a empresa ativa nos materiais, ações e benefícios previstos.",
     destaque: "Vencimento dia 5",
     numero: "02",
   },
   {
-    titulo: "Atrasos e negociação",
+    titulo: "Atrasos e cancelamento",
     texto:
-      "Em caso de atraso, poderão ser aplicados multa e juros. Se o pagamento não for regularizado ou negociado até o dia 25, a parceria poderá ser cancelada automaticamente.",
+      "Caso o pagamento não seja regularizado ou negociado até o dia 25 do respectivo mês, a parceria poderá ser suspensa ou cancelada.",
     destaque: "Prazo limite dia 25",
     numero: "03",
   },
   {
-    titulo: "Retirada da marca",
+    titulo: "Atualização dos materiais",
     texto:
-      "Empresas com parceria cancelada terão suas logos retiradas dos materiais, páginas e ativações dos próximos eventos.",
-    destaque: "Atualização dos materiais",
+      "Empresas canceladas ou inativas poderão ter suas marcas retiradas dos materiais futuros, páginas, ativações e divulgações oficiais.",
+    destaque: "Materiais oficiais",
     numero: "04",
   },
 ];
 
-const modalidades = [
+const cotasPrincipais = [
   {
     numero: "01",
-    titulo: "Plano Mensal",
-    valor: "R$ 10.000/mês",
-    etiqueta: "Participação recorrente",
-    texto:
-      "Modalidade para empresas que desejam presença recorrente nas ações, campanhas e eventos Hot Dogueres.",
+    categoria: "Alimentação",
+    titulo: "Cota Mensal de Alimentação",
+    valor: "12 parcelas de R$ 10.000,00",
+    resumo: "Total anual de R$ 120.000,00",
+    vagas: "8 vagas",
+    modalidadeContrato: "Cota Mensal de Alimentação",
+    investimentoContrato: "12 parcelas de R$ 10.000,00 — total anual de R$ 120.000,00",
+    etiqueta: "Parceria fixa",
+    destaque:
+      "Para empresas que desejam participar de forma recorrente dos eventos e campanhas de alimentação do ecossistema.",
     itens: [
-      "Vagas limitadas",
-      "Participação mensal",
-      "Presença em páginas e ativações",
-      "Elegibilidade ao programa de bonificação",
+      "Visibilidade em todos os eventos oficiais do ecossistema",
+      "Participação no Ranking do Bem",
+      "Pontuação maior que as cotas de ração",
+      "Presença nos materiais institucionais e promocionais",
+      "Participação de 10% na bonificação sobre alimentos vendidos através dos ingressos do ecossistema",
+      "Vaga limitada para manter organização, fidelidade e valorização da marca parceira",
     ],
   },
   {
     numero: "02",
-    titulo: "Patrocínio por Evento",
-    valor: "Sob proposta",
-    etiqueta: "Apoio pontual",
-    texto:
-      "Opção para empresas que desejam apoiar eventos específicos, com exposição vinculada à ação escolhida.",
+    categoria: "Alimentação",
+    titulo: "Cota Festival Cultural — Alimentação",
+    valor: "R$ 150.000,00",
+    resumo: "Cota especial para o maior evento do ecossistema",
+    vagas: "1 cota",
+    modalidadeContrato: "Cota Festival Cultural — Alimentação",
+    investimentoContrato: "R$ 150.000,00",
+    etiqueta: "Grande evento",
+    destaque:
+      "Voltada para empresas que desejam presença forte no principal evento cultural do ecossistema.",
     itens: [
-      "Participação pontual",
-      "Exposição vinculada ao evento",
-      "Associação direta ao projeto",
-      "Proposta adequada à ação",
+      "Divulgação no maior evento do ecossistema",
+      "Participação na bonificação de 10% sobre alimentos",
+      "Exposição especial vinculada ao Festival Cultural",
+      "Presença em materiais estratégicos do evento",
+      "Associação direta a uma grande ação cultural e solidária",
     ],
   },
   {
     numero: "03",
-    titulo: "Bonificação Empresarial",
-    valor: "Por desempenho",
-    etiqueta: "Conforme regulamento",
-    texto:
-      "Empresas em dia poderão participar dos programas de bonificação alimentar e de ração, conforme as regras aplicáveis.",
+    categoria: "Alimentação",
+    titulo: "Vaga por Pontos — Alimentação",
+    valor: "Bonificação por desempenho",
+    resumo: "Para a empresa com maior pontuação no Ranking do Bem",
+    vagas: "1 vaga",
+    modalidadeContrato: "Vaga por Pontos — Alimentação",
+    investimentoContrato: "Bonificação por desempenho no Ranking do Bem",
+    etiqueta: "Ranking do Bem",
+    destaque:
+      "A empresa que mais pontuar poderá ampliar sua participação nos direitos de venda de alimentos.",
     itens: [
-      "Participação no Ranking do Bem",
-      "Participação no Ranking da Ração",
-      "Elegibilidade para empresas adimplentes",
-      "Possibilidade de destaque anual",
+      "Vaga destinada à empresa com maior pontuação no Ranking do Bem",
+      "Acréscimo de 10% nos direitos de vender alimentos para o ecossistema",
+      "Pode totalizar 20% de participação em alimentos, conforme regras aplicáveis",
+      "Critério baseado em desempenho, presença, participação e regularidade",
+      "Regras detalhadas poderão constar em regulamento próprio",
     ],
+  },
+  {
+    numero: "04",
+    categoria: "Alimentação Animal",
+    titulo: "Cota Mensal de Ração",
+    valor: "12 parcelas de R$ 9.000,00",
+    resumo: "Total anual de R$ 108.000,00",
+    vagas: "8 vagas",
+    modalidadeContrato: "Cota Mensal de Ração",
+    investimentoContrato: "12 parcelas de R$ 9.000,00 — total anual de R$ 108.000,00",
+    etiqueta: "Parceria fixa",
+    destaque:
+      "Para empresas que desejam apoiar a causa animal e participar das ações de arrecadação e compra de ração.",
+    itens: [
+      "Participação recorrente nas ações de alimentação animal",
+      "Presença nos materiais oficiais do ecossistema",
+      "Pontuação no ranking, com peso menor que alimentação humana",
+      "Associação direta às campanhas de apoio aos animais de rua",
+      "Vaga limitada para manter organização e previsibilidade",
+    ],
+  },
+  {
+    numero: "05",
+    categoria: "Alimentação Animal",
+    titulo: "Cota Festival Cultural — Ração",
+    valor: "R$ 120.000,00",
+    resumo: "Cota especial de ração para grande evento",
+    vagas: "1 cota",
+    modalidadeContrato: "Cota Festival Cultural — Ração",
+    investimentoContrato: "R$ 120.000,00",
+    etiqueta: "Grande evento",
+    destaque:
+      "Cota especial para empresas que desejam vincular sua marca à causa animal no grande evento do ano.",
+    itens: [
+      "Participação especial no Festival Cultural",
+      "Direito a 10% das rações arrecadadas ou compradas pelo ecossistema, conforme regra da parceria",
+      "Exposição em materiais do evento",
+      "Associação a ações de impacto animal",
+      "Cota única vinculada ao grande evento",
+    ],
+  },
+];
+
+const cotasPermuta = [
+  {
+    numero: "06",
+    titulo: "Permuta Anual por Categoria",
+    valor: "Sob análise",
+    modalidadeContrato: "Permuta Anual por Categoria",
+    investimentoContrato: "Sob análise — valores sujeitos a orçamento e reajustes",
+    texto:
+      "Uma empresa pode assumir uma categoria de fornecimento durante o ano. Exemplo: água mineral anual, somando a demanda de água de todos os eventos.",
+    itens: [
+      "Permuta por categoria de consumo",
+      "Exemplo: água mineral anual",
+      "Quantidade calculada conforme calendário de eventos",
+      "Valores definidos por orçamento e reajustes do período",
+    ],
+  },
+  {
+    numero: "07",
+    titulo: "Permuta para Grande Evento",
+    valor: "Sob análise",
+    modalidadeContrato: "Permuta para Grande Evento",
+    investimentoContrato: "Sob análise — valores sujeitos a orçamento e reajustes",
+    texto:
+      "A empresa pode assumir uma necessidade específica de um grande evento, como Festival Cultural, incluindo pão, batatinha, água ou outros itens estratégicos.",
+    itens: [
+      "Permuta vinculada a evento específico",
+      "Exemplos: pão, batatinha, água e insumos",
+      "Ideal para fornecedores estratégicos",
+      "Valores definidos conforme demanda real do evento",
+    ],
+  },
+];
+
+const cotasProjetoRevela = [
+  {
+    numero: "08",
+    titulo: "Adotar 1 aluno",
+    valor: "R$ 850,00/mês",
+    modalidadeContrato: "Projeto Revela — Adotar 1 aluno",
+    investimentoContrato: "R$ 850,00 por mês",
+    texto:
+      "A empresa ajuda a manter um aluno no Projeto Revela, contribuindo para formação, acompanhamento e desenvolvimento artístico.",
+  },
+  {
+    numero: "09",
+    titulo: "Adotar 30 alunos",
+    valor: "R$ 25.000,00/mês",
+    modalidadeContrato: "Projeto Revela — Adotar 30 alunos",
+    investimentoContrato: "R$ 25.000,00 por mês",
+    texto:
+      "Cota para empresas que desejam assumir uma turma com 30 alunos, fortalecendo o impacto educacional e cultural do projeto.",
+  },
+  {
+    numero: "10",
+    titulo: "Transporte para 30 crianças",
+    valor: "R$ 8.000,00/mês",
+    modalidadeContrato: "Projeto Revela — Transporte para 30 crianças",
+    investimentoContrato: "R$ 8.000,00 por mês",
+    texto:
+      "Cota destinada ao deslocamento seguro de 30 crianças participantes do Projeto Revela.",
+  },
+  {
+    numero: "11",
+    titulo: "Alimentação para 30 crianças",
+    valor: "R$ 8.000,00/mês",
+    modalidadeContrato: "Projeto Revela — Alimentação para 30 crianças",
+    investimentoContrato: "R$ 8.000,00 por mês",
+    texto:
+      "Cota voltada à alimentação mensal de 30 crianças participantes das atividades do Projeto Revela.",
   },
 ];
 
 const beneficios = [
   {
     numero: "01",
-    titulo: "Impacto social visível",
+    titulo: "Organização comercial",
     texto:
-      "A empresa participa de ações de arrecadação de alimentos e ração, eventos solidários e campanhas públicas.",
+      "O modelo evita bagunça, limita as vagas e cria uma base clara de parceiros fixos para todos os materiais oficiais.",
   },
   {
     numero: "02",
-    titulo: "Acompanhamento",
+    titulo: "Fidelidade das empresas",
     texto:
-      "As empresas poderão acompanhar a evolução das campanhas, metas e rankings pelo site.",
+      "As cotas mensais fortalecem o relacionamento com empresas que desejam participar de forma contínua do ecossistema.",
   },
   {
     numero: "03",
-    titulo: "Associação de marca",
+    titulo: "Visibilidade recorrente",
     texto:
-      "A marca parceira pode se associar a projetos voltados à comunidade, às famílias, aos animais e ao impacto local.",
+      "As marcas parceiras podem aparecer em páginas, materiais, eventos, campanhas e ações vinculadas à modalidade contratada.",
   },
   {
     numero: "04",
-    titulo: "Reconhecimento",
+    titulo: "Impacto social real",
     texto:
-      "Empresas adimplentes poderão participar das bonificações de alimentos e ração, conforme o regulamento do programa.",
+      "As empresas se conectam a alimentos, ração, cultura, educação, infância, famílias em vulnerabilidade e animais de rua.",
   },
 ];
+
+function criarLinkContrato(modalidade: string, valor: string) {
+  return `/contrato-parceiro?modalidade=${encodeURIComponent(
+    modalidade,
+  )}&valor=${encodeURIComponent(valor)}`;
+}
 
 function Etiqueta({
   children,
   variante = "vermelha",
 }: {
   children: ReactNode;
-  variante?: "vermelha" | "amarela" | "neutra";
+  variante?: "vermelha" | "amarela" | "neutra" | "verde";
 }) {
   const estilos = {
     vermelha: "bg-red-50 text-red-800 ring-red-100",
     amarela: "bg-amber-100 text-amber-900 ring-amber-200",
     neutra: "bg-white text-slate-700 ring-slate-200",
+    verde: "bg-emerald-50 text-emerald-800 ring-emerald-100",
   };
 
   return (
@@ -169,7 +307,7 @@ function TituloSecao({
   descricao?: string;
 }) {
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl">
       <Etiqueta>{etiqueta}</Etiqueta>
 
       <h2 className="mt-4 text-3xl font-black leading-tight tracking-tight text-slate-950 md:text-4xl">
@@ -251,48 +389,59 @@ export default function CadastroParceiroPage() {
               </Etiqueta>
 
               <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.06] tracking-tight md:text-6xl">
-                Sua empresa pode fazer parte de algo maior.
+                Cotas inteligentes para empresas que querem participar de verdade.
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 md:text-lg">
-                Conheça as modalidades, as condições comerciais e as etapas
-                necessárias para participar do Programa de Parcerias
-                Empresariais Hot Dogueres.
+                Esqueça ouro, prata e bronze. O Ecossistema Hot Dogueres
+                trabalha com cotas reais por objetivo: alimentação, ração,
+                permutas, grandes eventos e Projeto Revela.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
-                  href="#modalidades"
+                  href="#cotas"
                   className="inline-flex items-center justify-center rounded-xl bg-red-600 px-6 py-4 text-sm font-black text-white transition hover:bg-red-500"
                 >
-                  Conhecer as modalidades
+                  Ver cotas disponíveis
                 </Link>
 
                 <Link
-                  href="#cadastro"
+                  href="#projeto-revela"
                   className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-black text-white transition hover:bg-white/10"
                 >
-                  Sobre o cadastro
+                  Cotas Projeto Revela
                 </Link>
 
                 <Link
                   href="/contrato-parceiro"
                   className="inline-flex items-center justify-center rounded-xl bg-amber-300 px-6 py-4 text-sm font-black text-slate-950 transition hover:bg-amber-200"
                 >
-                  Ver contrato para assinatura
+                  Abrir contrato
                 </Link>
               </div>
 
-              <div className="mt-8 flex flex-wrap gap-2">
-                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200">
-                  Parcerias empresariais
-                </span>
-                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200">
-                  Projetos e eventos
-                </span>
-                <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-slate-200">
-                  Análise e contrato
-                </span>
+              <div className="mt-8 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-2xl font-black text-amber-300">19</p>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-300">
+                    Parcerias fixas previstas
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-2xl font-black text-amber-300">8 + 8</p>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-300">
+                    Cotas mensais de alimento e ração
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-2xl font-black text-amber-300">3</p>
+                  <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-300">
+                    Cotas especiais por desempenho/evento
+                  </p>
+                </div>
               </div>
             </header>
 
@@ -310,16 +459,16 @@ export default function CadastroParceiroPage() {
 
               <div className="p-4 sm:p-5">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-amber-300">
-                  Parceria com propósito
+                  Parceria com função real
                 </p>
 
                 <h2 className="mt-2 text-2xl font-black">
-                  Presença conectada a ações reais.
+                  Cada empresa entra sabendo onde participa.
                 </h2>
 
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  Participe de campanhas, eventos, arrecadações e projetos com
-                  impacto na comunidade.
+                  O novo modelo organiza vagas, valores, contrapartidas e
+                  exposição de marca com mais clareza.
                 </p>
               </div>
             </aside>
@@ -330,8 +479,8 @@ export default function CadastroParceiroPage() {
           <div className="mb-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <TituloSecao
               etiqueta="Como funciona"
-              titulo="Um processo claro, do interesse à formalização."
-              descricao="A entrada no programa é feita em etapas, com análise da disponibilidade e definição das condições comerciais."
+              titulo="Um processo claro, da escolha da cota à ativação."
+              descricao="A empresa escolhe a modalidade, a equipe confirma disponibilidade e o contrato é preenchido online."
             />
 
             <Link
@@ -353,12 +502,12 @@ export default function CadastroParceiroPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <TituloSecao
               etiqueta="Regras comerciais"
-              titulo="Como funcionam os pagamentos."
-              descricao="As condições abaixo ajudam a manter previsibilidade e organização para as empresas participantes."
+              titulo="Organização, recorrência e compromisso."
+              descricao="As regras abaixo ajudam a manter fidelidade, previsibilidade e valorização das empresas participantes."
             />
 
             <p className="max-w-sm rounded-2xl bg-[#FFF8E7] p-4 text-sm font-semibold leading-relaxed text-slate-600">
-              Os detalhes finais da parceria serão definidos na proposta e no
+              Os detalhes finais da parceria serão confirmados na análise e no
               contrato.
             </p>
           </div>
@@ -394,78 +543,89 @@ export default function CadastroParceiroPage() {
         <section className="mt-10 overflow-hidden rounded-[2rem] bg-slate-950 text-white">
           <div className="grid gap-6 p-6 md:grid-cols-[1.2fr_0.8fr] md:items-center md:p-9">
             <div>
-              <Etiqueta variante="amarela">Assinatura durante o ano</Etiqueta>
+              <Etiqueta variante="amarela">Modelo inteligente</Etiqueta>
 
               <h2 className="mt-4 text-3xl font-black leading-tight md:text-4xl">
-                Entrada no plano mensal até agosto.
+                Uma base fixa de patrocinadores para todos os materiais.
               </h2>
 
               <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-300">
-                O pacote mensal poderá ser assinado até agosto. Caso a empresa
-                entre após janeiro, deverá quitar no ato da assinatura os meses
-                correspondentes de janeiro até o mês de entrada, conforme a
-                regra comercial do programa.
+                Se todas as cotas de alimentação e ração forem preenchidas, o
+                ecossistema terá uma base previsível de patrocinadores fixos,
+                com presença organizada em materiais, eventos e campanhas.
               </p>
             </div>
 
             <aside className="rounded-3xl bg-white p-6 text-slate-950">
               <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
-                Importante
+                Estratégia
               </p>
 
               <h3 className="mt-3 text-2xl font-black">
-                A mensalidade permanece como referência comercial.
+                Menos bagunça. Mais fidelidade.
               </h3>
 
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Essa condição busca preservar a valorização da parceria e
-                manter uma base comercial consistente.
+                O foco deixa de ser pacote genérico e passa a ser participação
+                ativa em áreas reais do ecossistema.
               </p>
             </aside>
           </div>
         </section>
 
-        <section id="modalidades" className="scroll-mt-8 py-12 md:py-16">
+        <section id="cotas" className="scroll-mt-8 py-12 md:py-16">
           <TituloSecao
-            etiqueta="Modalidades de parceria"
-            titulo="Escolha a forma de participação mais adequada."
-            descricao="Cada modalidade tem um formato próprio de participação. A disponibilidade e as condições serão confirmadas durante a análise."
+            etiqueta="Cotas principais"
+            titulo="Alimentação, ração, festival e vagas por desempenho."
+            descricao="Estas são as cotas centrais para empresas que desejam participar do ecossistema com presença recorrente ou estratégica."
           />
 
-          <div className="mt-7 grid gap-5 lg:grid-cols-3">
-            {modalidades.map((modalidade, index) => (
+          <div className="mt-7 grid gap-5 lg:grid-cols-2">
+            {cotasPrincipais.map((cota) => (
               <article
-                key={modalidade.titulo}
-                className={`flex h-full flex-col rounded-[1.75rem] border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl ${
-                  index === 0
-                    ? "border-red-200 ring-1 ring-red-100"
-                    : "border-slate-200"
-                }`}
+                key={cota.titulo}
+                className="flex h-full flex-col rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-xl"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-xs font-black text-white">
-                    {modalidade.numero}
+                    {cota.numero}
                   </span>
 
-                  <span className="rounded-full bg-[#FFF8E7] px-3 py-2 text-[10px] font-black uppercase tracking-wide text-slate-600">
-                    {modalidade.etiqueta}
-                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-full bg-red-50 px-3 py-2 text-[10px] font-black uppercase tracking-wide text-red-700">
+                      {cota.categoria}
+                    </span>
+
+                    <span className="rounded-full bg-[#FFF8E7] px-3 py-2 text-[10px] font-black uppercase tracking-wide text-slate-600">
+                      {cota.etiqueta}
+                    </span>
+                  </div>
                 </div>
 
                 <h3 className="mt-5 text-2xl font-black text-slate-950">
-                  {modalidade.titulo}
+                  {cota.titulo}
                 </h3>
 
-                <p className="mt-3 inline-flex w-fit rounded-xl bg-red-50 px-4 py-2 text-sm font-black text-red-800">
-                  {modalidade.valor}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <p className="inline-flex w-fit rounded-xl bg-red-50 px-4 py-2 text-sm font-black text-red-800">
+                    {cota.valor}
+                  </p>
+
+                  <p className="inline-flex w-fit rounded-xl bg-amber-100 px-4 py-2 text-sm font-black text-amber-900">
+                    {cota.vagas}
+                  </p>
+                </div>
+
+                <p className="mt-3 text-sm font-black uppercase tracking-wide text-slate-500">
+                  {cota.resumo}
                 </p>
 
                 <p className="mt-4 text-sm leading-relaxed text-slate-600">
-                  {modalidade.texto}
+                  {cota.destaque}
                 </p>
 
-                <ul className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-                  {modalidade.itens.map((item) => (
+                <ul className="mt-5 flex-1 space-y-3 border-t border-slate-100 pt-5">
+                  {cota.itens.map((item) => (
                     <li
                       key={item}
                       className="flex gap-3 text-sm font-semibold leading-relaxed text-slate-700"
@@ -477,6 +637,16 @@ export default function CadastroParceiroPage() {
                     </li>
                   ))}
                 </ul>
+
+                <Link
+                  href={criarLinkContrato(
+                    cota.modalidadeContrato,
+                    cota.investimentoContrato,
+                  )}
+                  className="mt-6 inline-flex items-center justify-center rounded-xl bg-red-700 px-5 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:bg-red-800"
+                >
+                  Preencher contrato desta cota
+                </Link>
               </article>
             ))}
           </div>
@@ -484,28 +654,130 @@ export default function CadastroParceiroPage() {
 
         <section className="rounded-[2rem] bg-amber-100/70 p-6 md:p-9">
           <TituloSecao
-            etiqueta="Benefícios para empresas em dia"
-            titulo="Participação, reconhecimento e impacto social."
-            descricao="Os benefícios e formas de reconhecimento dependem das regras do programa, da modalidade contratada e da disponibilidade de cada ação."
+            etiqueta="Permutas"
+            titulo="Permutas anuais e permutas para grandes eventos."
+            descricao="Algumas cotas não terão valor fixo porque dependem da quantidade, orçamento, reajustes e calendário de eventos."
+          />
+
+          <div className="mt-7 grid gap-5 lg:grid-cols-2">
+            {cotasPermuta.map((cota) => (
+              <article
+                key={cota.titulo}
+                className="rounded-[1.75rem] border border-white bg-white p-6 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-xs font-black text-white">
+                    {cota.numero}
+                  </span>
+
+                  <span className="rounded-full bg-amber-100 px-3 py-2 text-[10px] font-black uppercase tracking-wide text-amber-900">
+                    {cota.valor}
+                  </span>
+                </div>
+
+                <h3 className="mt-5 text-2xl font-black text-slate-950">
+                  {cota.titulo}
+                </h3>
+
+                <p className="mt-4 text-sm leading-relaxed text-slate-600">
+                  {cota.texto}
+                </p>
+
+                <ul className="mt-5 space-y-3 border-t border-slate-100 pt-5">
+                  {cota.itens.map((item) => (
+                    <li
+                      key={item}
+                      className="flex gap-3 text-sm font-semibold leading-relaxed text-slate-700"
+                    >
+                      <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-[10px] font-black text-green-800">
+                        ✓
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+
+                <Link
+                  href={criarLinkContrato(
+                    cota.modalidadeContrato,
+                    cota.investimentoContrato,
+                  )}
+                  className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-5 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:bg-slate-800"
+                >
+                  Preencher contrato de permuta
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="projeto-revela" className="scroll-mt-8 py-12 md:py-16">
+          <TituloSecao
+            etiqueta="Projeto Revela"
+            titulo="Cotas para empresas que desejam investir em crianças, cultura e formação."
+            descricao="A empresa pode adotar um aluno, uma turma ou cobrir despesas mensais importantes do projeto."
+          />
+
+          <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            {cotasProjetoRevela.map((cota) => (
+              <article
+                key={cota.titulo}
+                className="flex h-full flex-col rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-red-200 hover:shadow-xl"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-700 text-xs font-black text-white">
+                  {cota.numero}
+                </span>
+
+                <h3 className="mt-5 text-2xl font-black text-slate-950">
+                  {cota.titulo}
+                </h3>
+
+                <p className="mt-3 inline-flex w-fit rounded-xl bg-red-50 px-4 py-2 text-sm font-black text-red-800">
+                  {cota.valor}
+                </p>
+
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-slate-600">
+                  {cota.texto}
+                </p>
+
+                <Link
+                  href={criarLinkContrato(
+                    cota.modalidadeContrato,
+                    cota.investimentoContrato,
+                  )}
+                  className="mt-6 inline-flex items-center justify-center rounded-xl bg-red-700 px-5 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:bg-red-800"
+                >
+                  Preencher contrato
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] bg-slate-950 p-6 text-white md:p-9">
+          <TituloSecao
+            etiqueta="Benefícios"
+            titulo="Participação, reconhecimento e impacto real."
+            descricao="O novo modelo fortalece a presença das empresas e organiza melhor os espaços comerciais do ecossistema."
           />
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             {beneficios.map((beneficio) => (
               <article
                 key={beneficio.titulo}
-                className="rounded-3xl border border-white bg-white p-5 shadow-sm md:p-6"
+                className="rounded-3xl border border-white/10 bg-white/5 p-5 shadow-sm md:p-6"
               >
                 <div className="flex items-start gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-xs font-black text-red-700">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-300 text-xs font-black text-slate-950">
                     {beneficio.numero}
                   </span>
 
                   <div>
-                    <h3 className="text-lg font-black text-slate-950">
+                    <h3 className="text-lg font-black text-white">
                       {beneficio.titulo}
                     </h3>
 
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
                       {beneficio.texto}
                     </p>
                   </div>
@@ -521,53 +793,53 @@ export default function CadastroParceiroPage() {
               <Etiqueta variante="neutra">Próximo passo</Etiqueta>
 
               <h2 className="mt-5 text-3xl font-black leading-tight md:text-4xl">
-                Cadastro empresarial
+                Escolha a cota e preencha o contrato online.
               </h2>
 
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-red-50">
-                Esta página apresenta as modalidades e condições do programa.
-                O formulário online para envio dos dados da empresa ainda não
-                está disponível neste arquivo.
+                Cada botão de cota já abre o contrato com a modalidade e o valor
+                de referência preenchidos automaticamente.
               </p>
 
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-red-100">
-                Quando o formulário estiver conectado ao processo de análise,
-                será possível enviar as informações diretamente por esta página.
+                Depois de salvar, o contrato poderá ser registrado no sistema,
+                impresso e enviado para continuidade da formalização.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
-                  href="/parceiros-empresas"
+                  href="#cotas"
                   className="inline-flex items-center justify-center rounded-xl bg-white px-6 py-4 text-sm font-black text-red-800 transition hover:bg-red-50"
                 >
-                  Revisar o programa de parcerias
+                  Escolher uma cota
                 </Link>
 
                 <Link
                   href="/contrato-parceiro"
                   className="inline-flex items-center justify-center rounded-xl bg-amber-300 px-6 py-4 text-sm font-black text-slate-950 transition hover:bg-amber-200"
                 >
-                  Ver contrato para assinatura
+                  Abrir contrato vazio
                 </Link>
               </div>
             </article>
 
             <aside className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm md:p-9">
               <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
-                Informações previstas para o cadastro
+                Dados solicitados no contrato
               </p>
 
               <h3 className="mt-3 text-2xl font-black text-slate-950">
-                Dados que poderão ser solicitados
+                Informações da empresa parceira
               </h3>
 
               <ul className="mt-5 space-y-3">
                 {[
                   "Razão social e nome fantasia",
                   "CNPJ e segmento da empresa",
-                  "Nome do responsável",
-                  "Telefone e e-mail para contato",
-                  "Modalidade de interesse",
+                  "Nome e CPF do responsável",
+                  "Telefone, e-mail, cidade e estado",
+                  "Modalidade escolhida e valor de referência",
+                  "Observações sobre negociação, permuta ou interesse",
                 ].map((item) => (
                   <li
                     key={item}
@@ -583,20 +855,14 @@ export default function CadastroParceiroPage() {
 
               <div className="mt-6 rounded-2xl bg-[#FFF8E7] p-4">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
-                  Contrato
+                  Importante
                 </p>
 
                 <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
-                  A minuta do contrato já pode ser acessada para leitura,
-                  conferência e impressão.
+                  As cotas de permuta e grandes eventos podem não ter valor fixo
+                  porque dependem de orçamento, quantidade e reajustes ao longo
+                  do tempo.
                 </p>
-
-                <Link
-                  href="/contrato-parceiro"
-                  className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-center text-sm font-black text-white transition hover:bg-slate-800"
-                >
-                  Abrir contrato
-                </Link>
               </div>
             </aside>
           </div>
