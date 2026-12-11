@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
 
 export const metadata: Metadata = {
@@ -140,7 +141,7 @@ function Etiqueta({
   children,
   variante = "vermelha",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   variante?: "vermelha" | "amarela" | "neutra";
 }) {
   const estilos = {
@@ -170,9 +171,11 @@ function TituloSecao({
   return (
     <div className="max-w-3xl">
       <Etiqueta>{etiqueta}</Etiqueta>
+
       <h2 className="mt-4 text-3xl font-black leading-tight tracking-tight text-slate-950 md:text-4xl">
         {titulo}
       </h2>
+
       {descricao && (
         <p className="mt-4 text-base leading-relaxed text-slate-600 md:text-lg">
           {descricao}
@@ -182,11 +185,7 @@ function TituloSecao({
   );
 }
 
-function CartaoEtapa({
-  etapa,
-}: {
-  etapa: (typeof etapas)[number];
-}) {
+function CartaoEtapa({ etapa }: { etapa: (typeof etapas)[number] }) {
   const estilos = {
     red: {
       fundo: "bg-red-700",
@@ -214,6 +213,7 @@ function CartaoEtapa({
       >
         {etapa.numero}
       </span>
+
       <h3
         className={`mt-5 text-xl font-black ${
           etapa.cor === "yellow" ? "text-slate-950" : "text-white"
@@ -221,6 +221,7 @@ function CartaoEtapa({
       >
         {etapa.titulo}
       </h3>
+
       <p className={`mt-3 text-sm leading-relaxed ${estilo.texto}`}>
         {etapa.texto}
       </p>
@@ -259,18 +260,26 @@ export default function CadastroParceiroPage() {
                 Empresariais Hot Dogueres.
               </p>
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
                   href="#modalidades"
                   className="inline-flex items-center justify-center rounded-xl bg-red-600 px-6 py-4 text-sm font-black text-white transition hover:bg-red-500"
                 >
                   Conhecer as modalidades
                 </Link>
+
                 <Link
                   href="#cadastro"
                   className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-black text-white transition hover:bg-white/10"
                 >
                   Sobre o cadastro
+                </Link>
+
+                <Link
+                  href="/contrato-parceiro"
+                  className="inline-flex items-center justify-center rounded-xl bg-amber-300 px-6 py-4 text-sm font-black text-slate-950 transition hover:bg-amber-200"
+                >
+                  Ver contrato para assinatura
                 </Link>
               </div>
 
@@ -303,9 +312,11 @@ export default function CadastroParceiroPage() {
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-amber-300">
                   Parceria com propósito
                 </p>
+
                 <h2 className="mt-2 text-2xl font-black">
                   Presença conectada a ações reais.
                 </h2>
+
                 <p className="mt-2 text-sm leading-relaxed text-slate-300">
                   Participe de campanhas, eventos, arrecadações e projetos com
                   impacto na comunidade.
@@ -322,6 +333,7 @@ export default function CadastroParceiroPage() {
               titulo="Um processo claro, do interesse à formalização."
               descricao="A entrada no programa é feita em etapas, com análise da disponibilidade e definição das condições comerciais."
             />
+
             <Link
               href="/parceiros-empresas"
               className="inline-flex w-fit items-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-800 shadow-sm transition hover:border-red-200 hover:text-red-700"
@@ -344,6 +356,7 @@ export default function CadastroParceiroPage() {
               titulo="Como funcionam os pagamentos."
               descricao="As condições abaixo ajudam a manter previsibilidade e organização para as empresas participantes."
             />
+
             <p className="max-w-sm rounded-2xl bg-[#FFF8E7] p-4 text-sm font-semibold leading-relaxed text-slate-600">
               Os detalhes finais da parceria serão definidos na proposta e no
               contrato.
@@ -360,6 +373,7 @@ export default function CadastroParceiroPage() {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-xs font-black text-red-700">
                     {regra.numero}
                   </span>
+
                   <span className="rounded-full bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-red-700 ring-1 ring-red-100">
                     {regra.destaque}
                   </span>
@@ -368,6 +382,7 @@ export default function CadastroParceiroPage() {
                 <h3 className="mt-5 text-xl font-black text-slate-950">
                   {regra.titulo}
                 </h3>
+
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   {regra.texto}
                 </p>
@@ -380,9 +395,11 @@ export default function CadastroParceiroPage() {
           <div className="grid gap-6 p-6 md:grid-cols-[1.2fr_0.8fr] md:items-center md:p-9">
             <div>
               <Etiqueta variante="amarela">Assinatura durante o ano</Etiqueta>
+
               <h2 className="mt-4 text-3xl font-black leading-tight md:text-4xl">
                 Entrada no plano mensal até agosto.
               </h2>
+
               <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-300">
                 O pacote mensal poderá ser assinado até agosto. Caso a empresa
                 entre após janeiro, deverá quitar no ato da assinatura os meses
@@ -395,9 +412,11 @@ export default function CadastroParceiroPage() {
               <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
                 Importante
               </p>
+
               <h3 className="mt-3 text-2xl font-black">
                 A mensalidade permanece como referência comercial.
               </h3>
+
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
                 Essa condição busca preservar a valorização da parceria e
                 manter uma base comercial consistente.
@@ -427,6 +446,7 @@ export default function CadastroParceiroPage() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-xs font-black text-white">
                     {modalidade.numero}
                   </span>
+
                   <span className="rounded-full bg-[#FFF8E7] px-3 py-2 text-[10px] font-black uppercase tracking-wide text-slate-600">
                     {modalidade.etiqueta}
                   </span>
@@ -435,9 +455,11 @@ export default function CadastroParceiroPage() {
                 <h3 className="mt-5 text-2xl font-black text-slate-950">
                   {modalidade.titulo}
                 </h3>
+
                 <p className="mt-3 inline-flex w-fit rounded-xl bg-red-50 px-4 py-2 text-sm font-black text-red-800">
                   {modalidade.valor}
                 </p>
+
                 <p className="mt-4 text-sm leading-relaxed text-slate-600">
                   {modalidade.texto}
                 </p>
@@ -477,10 +499,12 @@ export default function CadastroParceiroPage() {
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-xs font-black text-red-700">
                     {beneficio.numero}
                   </span>
+
                   <div>
                     <h3 className="text-lg font-black text-slate-950">
                       {beneficio.titulo}
                     </h3>
+
                     <p className="mt-2 text-sm leading-relaxed text-slate-600">
                       {beneficio.texto}
                     </p>
@@ -491,40 +515,52 @@ export default function CadastroParceiroPage() {
           </div>
         </section>
 
-        <section
-          id="cadastro"
-          className="scroll-mt-8 py-12 md:py-16"
-        >
+        <section id="cadastro" className="scroll-mt-8 py-12 md:py-16">
           <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
             <article className="rounded-[2rem] bg-red-700 p-6 text-white shadow-lg md:p-9">
               <Etiqueta variante="neutra">Próximo passo</Etiqueta>
+
               <h2 className="mt-5 text-3xl font-black leading-tight md:text-4xl">
                 Cadastro empresarial
               </h2>
+
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-red-50">
                 Esta página apresenta as modalidades e condições do programa.
                 O formulário online para envio dos dados da empresa ainda não
                 está disponível neste arquivo.
               </p>
+
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-red-100">
                 Quando o formulário estiver conectado ao processo de análise,
                 será possível enviar as informações diretamente por esta página.
               </p>
-              <Link
-                href="/parceiros-empresas"
-                className="mt-7 inline-flex items-center justify-center rounded-xl bg-white px-6 py-4 text-sm font-black text-red-800 transition hover:bg-red-50"
-              >
-                Revisar o programa de parcerias
-              </Link>
+
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link
+                  href="/parceiros-empresas"
+                  className="inline-flex items-center justify-center rounded-xl bg-white px-6 py-4 text-sm font-black text-red-800 transition hover:bg-red-50"
+                >
+                  Revisar o programa de parcerias
+                </Link>
+
+                <Link
+                  href="/contrato-parceiro"
+                  className="inline-flex items-center justify-center rounded-xl bg-amber-300 px-6 py-4 text-sm font-black text-slate-950 transition hover:bg-amber-200"
+                >
+                  Ver contrato para assinatura
+                </Link>
+              </div>
             </article>
 
             <aside className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm md:p-9">
               <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
                 Informações previstas para o cadastro
               </p>
+
               <h3 className="mt-3 text-2xl font-black text-slate-950">
                 Dados que poderão ser solicitados
               </h3>
+
               <ul className="mt-5 space-y-3">
                 {[
                   "Razão social e nome fantasia",
@@ -544,6 +580,24 @@ export default function CadastroParceiroPage() {
                   </li>
                 ))}
               </ul>
+
+              <div className="mt-6 rounded-2xl bg-[#FFF8E7] p-4">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-red-700">
+                  Contrato
+                </p>
+
+                <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
+                  A minuta do contrato já pode ser acessada para leitura,
+                  conferência e impressão.
+                </p>
+
+                <Link
+                  href="/contrato-parceiro"
+                  className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-center text-sm font-black text-white transition hover:bg-slate-800"
+                >
+                  Abrir contrato
+                </Link>
+              </div>
             </aside>
           </div>
         </section>
@@ -555,6 +609,7 @@ export default function CadastroParceiroPage() {
           >
             Voltar para parcerias
           </Link>
+
           <Link
             href="/impacto-social"
             className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-7 py-4 text-center text-sm font-black text-slate-800 transition hover:border-red-200 hover:text-red-700"
