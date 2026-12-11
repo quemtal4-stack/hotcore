@@ -23,6 +23,15 @@ type DadosContrato = {
   mensagem: string;
 };
 
+type ModalidadeParceria = {
+  nome: string;
+  investimento: string;
+  categoria: string;
+  vagas: string;
+  descricao: string;
+  beneficios: string[];
+};
+
 type RespostaParceiro = {
   ok?: boolean;
   error?: string;
@@ -32,17 +41,175 @@ type RespostaParceiro = {
   mensagemWhatsApp?: string;
 };
 
-const modalidades = [
-  "Plano Mensal de Parceria",
-  "Parceiro Anual — Alimentação",
-  "Patrocínio Especial — Alimentação",
-  "Vaga por Pontos — Alimentação",
-  "Parceiro Anual — Alimentação Animal",
-  "Patrocínio Especial — Alimentação Animal",
-  "Vaga por Pontos — Alimentação Animal",
-  "Parceiros por Permuta",
-  "Patrocínio por Evento",
-  "Outra modalidade",
+const modalidadesParceria: ModalidadeParceria[] = [
+  {
+    nome: "Cota Alimentação — Plano Mensal",
+    investimento: "12 parcelas de R$ 10.000,00 — total anual de R$ 120.000,00",
+    categoria: "Alimentação",
+    vagas: "8 cotas mensais",
+    descricao:
+      "Parceria anual com presença recorrente em todos os eventos, campanhas e materiais do Ecossistema Hot Dogueres.",
+    beneficios: [
+      "Pontuação forte no Ranking do Bem.",
+      "Visibilidade em todos os eventos do ecossistema.",
+      "Marca presente nos materiais institucionais e comerciais.",
+      "Participação em bonificação de 10% sobre alimentos vendidos através dos ingressos do ecossistema.",
+      "Parceria fixa para organização comercial e fidelidade da empresa.",
+    ],
+  },
+  {
+    nome: "Cota Alimentação — Festival Cultural",
+    investimento: "R$ 150.000,00",
+    categoria: "Alimentação",
+    vagas: "1 cota para o Festival Cultural",
+    descricao:
+      "Cota especial para empresa que deseja exposição no maior evento do ecossistema.",
+    beneficios: [
+      "Divulgação no maior evento do Ecossistema Hot Dogueres.",
+      "Participação na bonificação de 10% sobre alimentos vinculados ao evento.",
+      "Exposição institucional em materiais do Festival Cultural.",
+      "Associação direta da marca ao evento principal do ano.",
+    ],
+  },
+  {
+    nome: "Cota Alimentação — Vaga por Pontos",
+    investimento: "Por desempenho no Ranking do Bem",
+    categoria: "Alimentação",
+    vagas: "1 vaga anual",
+    descricao:
+      "Cota destinada à empresa com melhor desempenho no Ranking do Bem, conforme critérios definidos pelo ecossistema.",
+    beneficios: [
+      "Empresa vencedora ganha participação adicional.",
+      "Mais 10% nos direitos de vender alimentos para o ecossistema.",
+      "Possibilidade de chegar a 20% de participação nos alimentos.",
+      "Reconhecimento público pelo desempenho no Ranking do Bem.",
+    ],
+  },
+  {
+    nome: "Cota Ração — Plano Mensal",
+    investimento: "12 parcelas de R$ 9.000,00 — total anual de R$ 108.000,00",
+    categoria: "Alimentação Animal",
+    vagas: "8 cotas mensais",
+    descricao:
+      "Parceria mensal para empresas ligadas ao setor pet, ração, proteção animal ou marcas que desejam apoiar ações voltadas aos animais.",
+    beneficios: [
+      "Pontuação no ranking com peso menor que a cota de alimentação.",
+      "Visibilidade em campanhas de arrecadação de ração.",
+      "Presença em materiais do ecossistema ligados à causa animal.",
+      "Participação organizada em ações recorrentes ao longo do ano.",
+    ],
+  },
+  {
+    nome: "Cota Ração — Festival Cultural",
+    investimento: "R$ 120.000,00",
+    categoria: "Alimentação Animal",
+    vagas: "1 cota para o Festival Cultural",
+    descricao:
+      "Cota especial para empresa que deseja associar sua marca à causa animal dentro do Festival Cultural.",
+    beneficios: [
+      "Participação em 10% das rações arrecadadas ou compradas pelo ecossistema, conforme regra comercial.",
+      "Exposição no Festival Cultural.",
+      "Associação da marca às ações de proteção animal.",
+      "Presença institucional em materiais do evento.",
+    ],
+  },
+  {
+    nome: "Permuta Anual — Produto ou Serviço Oficial",
+    investimento: "Sob análise, sem valor fixo por conta de reajustes",
+    categoria: "Permuta",
+    vagas: "Conforme necessidade anual",
+    descricao:
+      "Modelo em que uma empresa assume uma categoria de produto ou serviço durante todos os eventos do ano.",
+    beneficios: [
+      "Exemplo: água mineral oficial do ano.",
+      "A quantidade anual será calculada somando a demanda dos eventos.",
+      "Permite presença recorrente da marca no ecossistema.",
+      "Condição definida conforme disponibilidade, logística e reajustes.",
+    ],
+  },
+  {
+    nome: "Permuta para Grande Evento",
+    investimento: "Sob análise, sem valor fixo por conta de reajustes",
+    categoria: "Permuta",
+    vagas: "Conforme evento",
+    descricao:
+      "Modelo de permuta voltado para grandes eventos, como Festival Cultural, envolvendo itens essenciais da operação.",
+    beneficios: [
+      "Exemplos: pão, batatinha, água, estrutura, serviços ou insumos.",
+      "Participação vinculada ao evento escolhido.",
+      "Exposição proporcional à importância da permuta.",
+      "Condição definida conforme demanda real do evento.",
+    ],
+  },
+  {
+    nome: "Projeto Revela — Adoção de 1 aluno",
+    investimento: "R$ 850,00 por mês",
+    categoria: "Projeto Revela",
+    vagas: "Conforme disponibilidade",
+    descricao:
+      "Empresa assume mensalmente a formação de um aluno participante do Projeto Revela.",
+    beneficios: [
+      "Apoio direto a um aluno por mês.",
+      "Participação em projeto social, cultural e educacional.",
+      "Reconhecimento como empresa apoiadora do Projeto Revela.",
+      "Possibilidade de acompanhamento institucional do impacto.",
+    ],
+  },
+  {
+    nome: "Projeto Revela — Adoção de 30 alunos",
+    investimento: "R$ 25.000,00 por mês",
+    categoria: "Projeto Revela",
+    vagas: "1 turma de 30 alunos",
+    descricao:
+      "Empresa assume mensalmente uma turma completa de 30 alunos do Projeto Revela.",
+    beneficios: [
+      "Apoio direto a 30 crianças ou jovens.",
+      "Reconhecimento como grande parceira educacional e cultural.",
+      "Associação da marca à formação de novos talentos.",
+      "Presença institucional nas ações do Projeto Revela.",
+    ],
+  },
+  {
+    nome: "Projeto Revela — Transporte para 30 crianças",
+    investimento: "R$ 8.000,00 por mês",
+    categoria: "Projeto Revela",
+    vagas: "Transporte mensal",
+    descricao:
+      "Empresa assume o transporte mensal de 30 crianças participantes do Projeto Revela.",
+    beneficios: [
+      "Custeio da mobilidade dos alunos.",
+      "Apoio direto à permanência das crianças no projeto.",
+      "Reconhecimento como parceira de acesso e inclusão.",
+      "Participação institucional nas comunicações do projeto.",
+    ],
+  },
+  {
+    nome: "Projeto Revela — Alimentação mensal",
+    investimento: "R$ 8.000,00 por mês",
+    categoria: "Projeto Revela",
+    vagas: "Alimentação mensal",
+    descricao:
+      "Empresa assume a alimentação mensal dos alunos participantes do Projeto Revela.",
+    beneficios: [
+      "Custeio da alimentação dos participantes.",
+      "Apoio direto à permanência e bem-estar dos alunos.",
+      "Reconhecimento como parceira social do projeto.",
+      "Participação institucional nas comunicações do Projeto Revela.",
+    ],
+  },
+  {
+    nome: "Outra modalidade personalizada",
+    investimento: "A definir em proposta",
+    categoria: "Personalizada",
+    vagas: "Sob análise",
+    descricao:
+      "Modalidade para propostas específicas que não se enquadram nas cotas principais.",
+    beneficios: [
+      "Condição analisada individualmente.",
+      "Contrato ajustado conforme proposta aprovada.",
+      "Exposição proporcional à participação da empresa.",
+    ],
+  },
 ];
 
 const dadosIniciais: DadosContrato = {
@@ -57,8 +224,8 @@ const dadosIniciais: DadosContrato = {
   cidade: "Aracaju",
   estado: "SE",
   endereco: "",
-  modalidade: "Plano Mensal de Parceria",
-  investimento: "R$ 10.000,00 por mês",
+  modalidade: modalidadesParceria[0].nome,
+  investimento: modalidadesParceria[0].investimento,
   segmento: "",
   instagram: "",
   site: "",
@@ -235,12 +402,28 @@ export default function ContratoParceiroPage() {
     const modalidade = params.get("modalidade");
     const valor = params.get("valor");
 
+    if (!modalidade && !valor) return;
+
+    const modalidadeEncontrada = modalidadesParceria.find(
+      (item) => item.nome === modalidade,
+    );
+
     setDados((estadoAtual) => ({
       ...estadoAtual,
       modalidade: modalidade || estadoAtual.modalidade,
-      investimento: valor || estadoAtual.investimento,
+      investimento:
+        valor ||
+        modalidadeEncontrada?.investimento ||
+        estadoAtual.investimento,
     }));
   }, []);
+
+  const modalidadeSelecionada = useMemo(() => {
+    return (
+      modalidadesParceria.find((item) => item.nome === dados.modalidade) ||
+      modalidadesParceria[modalidadesParceria.length - 1]
+    );
+  }, [dados.modalidade]);
 
   const contratoPreenchido = useMemo(() => {
     return {
@@ -289,6 +472,18 @@ export default function ContratoParceiroPage() {
     }));
   }
 
+  function atualizarModalidade(nomeModalidade: string) {
+    const modalidade = modalidadesParceria.find(
+      (item) => item.nome === nomeModalidade,
+    );
+
+    setDados((estadoAtual) => ({
+      ...estadoAtual,
+      modalidade: nomeModalidade,
+      investimento: modalidade?.investimento || estadoAtual.investimento,
+    }));
+  }
+
   function validarFormulario() {
     if (!dados.empresa.trim()) {
       return "Informe o nome da empresa.";
@@ -322,6 +517,10 @@ export default function ContratoParceiroPage() {
       return "Escolha uma modalidade de parceria.";
     }
 
+    if (!dados.investimento.trim()) {
+      return "Informe o valor de referência da parceria.";
+    }
+
     return "";
   }
 
@@ -341,6 +540,16 @@ export default function ContratoParceiroPage() {
       setSucesso("");
       setCarregando(true);
       setWhatsappUrl("");
+
+      const observacaoCompleta = [
+        dados.mensagem,
+        `Categoria da cota: ${modalidadeSelecionada.categoria}`,
+        `Vagas/limite: ${modalidadeSelecionada.vagas}`,
+        `Descrição: ${modalidadeSelecionada.descricao}`,
+        `Benefícios: ${modalidadeSelecionada.beneficios.join(" | ")}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
 
       const resposta = await fetch("/api/parceiros", {
         method: "POST",
@@ -366,8 +575,8 @@ export default function ContratoParceiroPage() {
           valorReferencia: dados.investimento,
           instagram: dados.instagram,
           site: dados.site,
-          mensagem: dados.mensagem,
-          observacao: dados.mensagem,
+          mensagem: observacaoCompleta,
+          observacao: observacaoCompleta,
         }),
       });
 
@@ -479,7 +688,7 @@ export default function ContratoParceiroPage() {
               </h1>
 
               <p className="mt-3 text-sm font-semibold text-slate-600">
-                Contrato preenchível online, com registro no sistema e impressão opcional.
+                Contrato preenchível online, com escolha de cota, valor editável, registro no sistema e impressão opcional.
               </p>
             </header>
 
@@ -489,11 +698,11 @@ export default function ContratoParceiroPage() {
               </p>
 
               <h2 className="mt-2 text-2xl font-black text-slate-950">
-                Preencha os dados abaixo para registrar a parceria.
+                Escolha a modalidade e preencha os dados da empresa.
               </h2>
 
               <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-700">
-                Depois de salvar, os dados serão enviados para a tabela de parceiros no Supabase e você poderá imprimir o contrato preenchido.
+                Ao escolher uma cota, o valor de referência será preenchido automaticamente, mas poderá ser ajustado manualmente conforme a negociação.
               </p>
             </section>
 
@@ -530,7 +739,7 @@ export default function ContratoParceiroPage() {
                   label="Segmento"
                   value={dados.segmento}
                   onChange={(valor) => atualizarCampo("segmento", valor)}
-                  placeholder="Ex.: alimentação, saúde, educação..."
+                  placeholder="Ex.: alimentação, pet, educação, água mineral..."
                 />
 
                 <CampoTexto
@@ -634,34 +843,88 @@ export default function ContratoParceiroPage() {
 
                   <select
                     value={dados.modalidade}
-                    onChange={(event) =>
-                      atualizarCampo("modalidade", event.target.value)
-                    }
+                    onChange={(event) => atualizarModalidade(event.target.value)}
                     required
                     className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-950 outline-none transition focus:border-red-600 focus:ring-4 focus:ring-red-100 print:border-0 print:bg-transparent print:px-0 print:py-1 print:ring-0"
                   >
-                    {modalidades.map((modalidade) => (
-                      <option key={modalidade} value={modalidade}>
-                        {modalidade}
+                    {modalidadesParceria.map((modalidade) => (
+                      <option key={modalidade.nome} value={modalidade.nome}>
+                        {modalidade.nome}
                       </option>
                     ))}
                   </select>
                 </label>
 
                 <CampoTexto
-                  label="Valor de referência"
+                  label="Valor de referência editável"
                   value={dados.investimento}
                   onChange={(valor) => atualizarCampo("investimento", valor)}
-                  placeholder="R$ 10.000,00 por mês"
+                  placeholder="Informe o valor negociado"
+                  required
                 />
               </div>
 
-              <CampoArea
-                label="Mensagem / observações"
-                value={dados.mensagem}
-                onChange={(valor) => atualizarCampo("mensagem", valor)}
-                placeholder="Observações sobre a parceria, negociação ou interesse da empresa..."
-              />
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-800">
+                  Resumo da cota selecionada
+                </p>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-3">
+                  <div>
+                    <p className="text-xs font-black uppercase text-slate-500">
+                      Categoria
+                    </p>
+                    <p className="mt-1 font-black text-slate-950">
+                      {modalidadeSelecionada.categoria}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-black uppercase text-slate-500">
+                      Vagas
+                    </p>
+                    <p className="mt-1 font-black text-slate-950">
+                      {modalidadeSelecionada.vagas}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-black uppercase text-slate-500">
+                      Referência
+                    </p>
+                    <p className="mt-1 font-black text-slate-950">
+                      {modalidadeSelecionada.investimento}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-4 text-sm font-semibold leading-relaxed text-slate-700">
+                  {modalidadeSelecionada.descricao}
+                </p>
+
+                <ul className="mt-4 grid gap-2 md:grid-cols-2">
+                  {modalidadeSelecionada.beneficios.map((beneficio) => (
+                    <li
+                      key={beneficio}
+                      className="flex gap-2 text-sm font-semibold leading-relaxed text-slate-700"
+                    >
+                      <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-[10px] font-black text-green-800">
+                        ✓
+                      </span>
+                      {beneficio}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-5">
+                <CampoArea
+                  label="Mensagem / observações"
+                  value={dados.mensagem}
+                  onChange={(valor) => atualizarCampo("mensagem", valor)}
+                  placeholder="Observações sobre a parceria, negociação, permuta, evento ou condição especial..."
+                />
+              </div>
             </section>
 
             <section className="mt-10 space-y-5 text-sm leading-relaxed text-slate-800 md:text-base">
@@ -714,7 +977,8 @@ export default function ContratoParceiroPage() {
                   </p>
 
                   <p className="mt-2 font-bold">
-                    Contato: {contratoPreenchido.telefone} / {contratoPreenchido.email}
+                    Contato: {contratoPreenchido.telefone} /{" "}
+                    {contratoPreenchido.email}
                   </p>
                 </div>
               </div>
@@ -728,8 +992,8 @@ export default function ContratoParceiroPage() {
                 Programa de Parcerias Empresariais do Ecossistema Hot Dogueres,
                 podendo envolver apoio institucional, presença em campanhas,
                 eventos, ações sociais, projetos educacionais, ambientais, de
-                proteção animal, culturais e demais iniciativas vinculadas ao
-                ecossistema.
+                proteção animal, culturais, fornecimento por permuta e demais
+                iniciativas vinculadas ao ecossistema.
               </p>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
@@ -742,7 +1006,15 @@ export default function ContratoParceiroPage() {
                 </p>
 
                 <p className="mt-2">
-                  <strong>Valor de referência:</strong>{" "}
+                  <strong>Categoria:</strong> {modalidadeSelecionada.categoria}
+                </p>
+
+                <p className="mt-2">
+                  <strong>Vagas / limite:</strong> {modalidadeSelecionada.vagas}
+                </p>
+
+                <p className="mt-2">
+                  <strong>Valor de referência contratado:</strong>{" "}
                   {contratoPreenchido.investimento}
                 </p>
 
@@ -753,7 +1025,21 @@ export default function ContratoParceiroPage() {
               </div>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
-                6. Sistema de cobrança
+                6. Benefícios e participação da empresa
+              </h2>
+
+              <p>{modalidadeSelecionada.descricao}</p>
+
+              <ul className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+                {modalidadeSelecionada.beneficios.map((beneficio) => (
+                  <li key={beneficio}>
+                    <strong>•</strong> {beneficio}
+                  </li>
+                ))}
+              </ul>
+
+              <h2 className="pt-4 text-xl font-black text-slate-950">
+                7. Sistema de cobrança
               </h2>
 
               <p>
@@ -765,30 +1051,32 @@ export default function ContratoParceiroPage() {
               </p>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
-                7. Pontuação no Ranking do Bem
+                8. Pontuação no Ranking do Bem
               </h2>
 
               <p>
                 A empresa parceira poderá acumular pontos no Ranking do Bem
                 conforme sua modalidade, pagamentos aprovados, participação em
                 ações, presença em eventos, ativações, doações, permutas e demais
-                critérios validados pela equipe Hot Dogueres.
+                critérios validados pela equipe Hot Dogueres. As cotas de
+                alimentação, ração, permuta e Projeto Revela poderão possuir
+                pesos diferentes de pontuação.
               </p>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
-                8. Atrasos, regularização e cancelamento
+                9. Atrasos, regularização e cancelamento
               </h2>
 
               <p>
-                O pagamento mensal deverá ser realizado até o dia 5 de cada mês.
-                Em caso de atraso, a empresa poderá ser notificada para
-                regularização. Caso o pagamento não seja regularizado ou
-                negociado até o dia 25 do respectivo mês, a parceria poderá ser
-                suspensa ou cancelada.
+                O pagamento mensal deverá ser realizado até o dia 5 de cada mês,
+                quando aplicável. Em caso de atraso, a empresa poderá ser
+                notificada para regularização. Caso o pagamento não seja
+                regularizado ou negociado até o dia 25 do respectivo mês, a
+                parceria poderá ser suspensa ou cancelada.
               </p>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
-                9. Exposição da marca
+                10. Exposição da marca
               </h2>
 
               <p>
@@ -800,7 +1088,18 @@ export default function ContratoParceiroPage() {
               </p>
 
               <h2 className="pt-4 text-xl font-black text-slate-950">
-                10. Observações da empresa
+                11. Permutas e valores sujeitos a reajuste
+              </h2>
+
+              <p>
+                Nas modalidades de permuta anual ou permuta para grandes eventos,
+                os valores, quantidades e obrigações poderão ser definidos
+                conforme demanda real, disponibilidade de mercado, reajustes de
+                fornecedores e necessidades operacionais de cada ação ou evento.
+              </p>
+
+              <h2 className="pt-4 text-xl font-black text-slate-950">
+                12. Observações da empresa
               </h2>
 
               <p>{contratoPreenchido.mensagem}</p>
