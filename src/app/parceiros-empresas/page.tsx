@@ -178,8 +178,8 @@ const planos = [
   },
   {
     modalidade: "Parceiro Anual — Alimentação Animal",
-    vagas: "10 vagas",
-    investimento: "R$ 8.000/mês",
+    vagas: "9 vagas",
+    investimento: "R$ 9.000/mês",
     formato: "Anual",
     icone: "🐾",
     descricao:
