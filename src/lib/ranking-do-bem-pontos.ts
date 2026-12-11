@@ -151,12 +151,35 @@ export const REGRAS_EMPRESAS_ATUALIZADAS = [
   },
 ];
 
+function numeroSeguro(valor: unknown, padrao = 0) {
+  const numero = Number(valor);
+
+  if (!Number.isFinite(numero)) {
+    return padrao;
+  }
+
+  return numero;
+}
+
+function quantidadeSegura(valor: unknown) {
+  const quantidade = Math.floor(numeroSeguro(valor, 1));
+
+  if (!Number.isFinite(quantidade) || quantidade <= 0) {
+    return 1;
+  }
+
+  return quantidade;
+}
+
 export function normalizarTextoRanking(valor: unknown) {
   return String(valor || "")
     .trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function calcularPontosCotaProjetoRevela(valor: number) {
@@ -190,22 +213,33 @@ export function calcularPontosParceiroMensal(params: {
 
   if (
     modalidade.includes("alimentacao animal") ||
-    modalidade.includes("alimentacao-animal") ||
     modalidade.includes("racao") ||
     modalidade.includes("ração")
   ) {
     return PONTOS_RANKING_DO_BEM.PARCEIRO_MENSAL_ALIMENTACAO_ANIMAL;
   }
 
-  if (
-    modalidade.includes("alimentacao") ||
-    modalidade.includes("alimentação") ||
-    valor >= 10000
-  ) {
+  if (modalidade.includes("alimentacao") || valor >= 10000) {
     return PONTOS_RANKING_DO_BEM.PARCEIRO_MENSAL_ALIMENTACAO;
   }
 
   return 0;
+}
+
+export function calcularPontosKitSolidario(valorUnitario: number) {
+  if (valorUnitario <= 25) {
+    return PONTOS_RANKING_DO_BEM.KIT_SOLIDARIO_PEQUENO;
+  }
+
+  if (valorUnitario <= 80) {
+    return PONTOS_RANKING_DO_BEM.KIT_SOLIDARIO_MEDIO;
+  }
+
+  if (valorUnitario <= 150) {
+    return PONTOS_RANKING_DO_BEM.KIT_SOLIDARIO_GRANDE;
+  }
+
+  return PONTOS_RANKING_DO_BEM.KIT_MAXIMO;
 }
 
 export function calcularPontosPedidoRanking(params: {
@@ -234,17 +268,22 @@ export function calcularPontosPedidoRanking(params: {
       params.metadata?.titulo,
       params.metadata?.plano,
       params.metadata?.modalidade,
+      params.metadata?.projeto,
+      params.metadata?.origem,
     ].join(" "),
   );
 
-  const quantidade = Math.max(1, Number(params.quantidade || 1));
-  const valor = Number(params.valor || params.total || 0);
+  const quantidade = quantidadeSegura(params.quantidade);
+  const valorUnitario = numeroSeguro(params.valor);
+  const valorTotal = numeroSeguro(params.total) || valorUnitario * quantidade;
 
   if (
     texto.includes("projeto revela") &&
     (texto.includes("cota") || texto.includes("mensal"))
   ) {
-    return calcularPontosCotaProjetoRevela(valor);
+    const valorBase = valorUnitario > 0 ? valorUnitario : valorTotal;
+
+    return calcularPontosCotaProjetoRevela(valorBase) * quantidade;
   }
 
   if (texto.includes("projeto revela") && texto.includes("ingresso")) {
@@ -254,8 +293,7 @@ export function calcularPontosPedidoRanking(params: {
   if (
     texto.includes("eternizado") ||
     texto.includes("eternizados") ||
-    texto.includes("colecionavel") ||
-    texto.includes("colecionável")
+    texto.includes("colecionavel")
   ) {
     return PONTOS_RANKING_DO_BEM.INGRESSO_ETERNIZADO_COLECIONAVEL * quantidade;
   }
@@ -267,7 +305,7 @@ export function calcularPontosPedidoRanking(params: {
   if (texto.includes("parceiro") || texto.includes("parceria")) {
     return calcularPontosParceiroMensal({
       modalidade: params.modalidade || params.plano || params.produto,
-      valor,
+      valor: valorTotal || valorUnitario,
     });
   }
 
@@ -285,6 +323,16 @@ export function calcularPontosPedidoRanking(params: {
     }
 
     return PONTOS_RANKING_DO_BEM.DEMAIS_LIVROS * quantidade;
+  }
+
+  if (
+    texto.includes("kit") ||
+    texto.includes("cesta") ||
+    texto.includes("alimento") ||
+    texto.includes("alimentacao") ||
+    texto.includes("racao")
+  ) {
+    return calcularPontosKitSolidario(valorUnitario || valorTotal) * quantidade;
   }
 
   return 0;
