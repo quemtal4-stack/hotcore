@@ -11,6 +11,7 @@ type BodyParceiro = {
   nomeFantasia?: string;
 
   cnpj?: string;
+  cpf?: string;
 
   responsavel?: string;
   nomeResponsavel?: string;
@@ -22,13 +23,19 @@ type BodyParceiro = {
 
   cidade?: string;
   estado?: string;
+  endereco?: string;
 
   modalidade?: string;
+  segmento?: string;
   investimento?: string;
   valorReferencia?: string;
 
+  instagram?: string;
+  site?: string;
+
   mensagem?: string;
   observacao?: string;
+  observacoes?: string;
 };
 
 function textoSeguro(valor: unknown, padrao = "") {
@@ -93,6 +100,19 @@ function normalizarValorTexto(valor: string) {
   return valor.trim() || null;
 }
 
+function formatarCnpj(cnpj: string) {
+  const numeros = limparNumero(cnpj);
+
+  if (numeros.length !== 14) {
+    return cnpj;
+  }
+
+  return `${numeros.slice(0, 2)}.${numeros.slice(2, 5)}.${numeros.slice(
+    5,
+    8,
+  )}/${numeros.slice(8, 12)}-${numeros.slice(12)}`;
+}
+
 function transformarErroEmTexto(error: unknown) {
   if (error instanceof Error) {
     return error.message;
@@ -105,6 +125,27 @@ function transformarErroEmTexto(error: unknown) {
   return String(error);
 }
 
+function montarObservacoesInternas(params: {
+  cargo: string | null;
+  investimento: string | null;
+  mensagem: string | null;
+  observacoesOriginais: string | null;
+}) {
+  const linhas = [
+    params.cargo ? `Cargo do responsável: ${params.cargo}` : "",
+    params.investimento
+      ? `Investimento/valor de referência: ${params.investimento}`
+      : "",
+    params.observacoesOriginais
+      ? `Observações originais: ${params.observacoesOriginais}`
+      : "",
+    params.mensagem ? `Mensagem: ${params.mensagem}` : "",
+    "Origem: formulário de cadastro de parceiro empresarial do site.",
+  ].filter(Boolean);
+
+  return linhas.join("\n");
+}
+
 function montarMensagemWhatsApp(params: {
   empresa: string;
   cnpj: string;
@@ -115,6 +156,7 @@ function montarMensagemWhatsApp(params: {
   cidade: string;
   estado: string | null;
   modalidade: string;
+  segmento: string | null;
   investimento: string | null;
   mensagem: string | null;
 }) {
@@ -122,7 +164,7 @@ function montarMensagemWhatsApp(params: {
     "Olá! Tenho interesse no Programa de Parcerias Empresariais Hot Dogueres.",
     "",
     `Empresa: ${params.empresa}`,
-    `CNPJ: ${params.cnpj}`,
+    `CNPJ: ${formatarCnpj(params.cnpj)}`,
     `Responsável: ${params.responsavel}`,
     `Cargo: ${params.cargo || "Não informado"}`,
     `E-mail: ${params.email}`,
@@ -130,6 +172,7 @@ function montarMensagemWhatsApp(params: {
     `Cidade: ${params.cidade}${params.estado ? `/${params.estado}` : ""}`,
     "",
     `Modalidade de interesse: ${params.modalidade}`,
+    `Segmento: ${params.segmento || "Não informado"}`,
     `Investimento/valor de referência: ${
       params.investimento || "A definir"
     }`,
@@ -140,7 +183,9 @@ function montarMensagemWhatsApp(params: {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => null)) as BodyParceiro | null;
+    const body = (await request.json().catch(() => null)) as
+      | BodyParceiro
+      | null;
 
     if (!body) {
       return NextResponse.json(
@@ -160,6 +205,8 @@ export async function POST(request: Request) {
 
     const cnpj = limparNumero(body.cnpj);
 
+    const cpf = limparNumero(body.cpf) || null;
+
     const responsavel =
       textoSeguro(body.responsavel) || textoSeguro(body.nomeResponsavel);
 
@@ -171,16 +218,31 @@ export async function POST(request: Request) {
 
     const cidade = textoSeguro(body.cidade);
 
-    const estado = normalizarValorTexto(textoSeguro(body.estado).toUpperCase());
+    const estado =
+      normalizarValorTexto(textoSeguro(body.estado).toUpperCase()) || "SE";
+
+    const endereco = normalizarValorTexto(textoSeguro(body.endereco));
 
     const modalidade = textoSeguro(body.modalidade);
+
+    const segmento = normalizarValorTexto(textoSeguro(body.segmento));
 
     const investimento = normalizarValorTexto(
       textoSeguro(body.investimento) || textoSeguro(body.valorReferencia),
     );
 
+    const instagram = normalizarValorTexto(textoSeguro(body.instagram));
+
+    const site = normalizarValorTexto(textoSeguro(body.site));
+
     const mensagem = normalizarValorTexto(
-      textoSeguro(body.mensagem) || textoSeguro(body.observacao),
+      textoSeguro(body.mensagem) ||
+        textoSeguro(body.observacao) ||
+        textoSeguro(body.observacoes),
+    );
+
+    const observacoesOriginais = normalizarValorTexto(
+      textoSeguro(body.observacoes) || textoSeguro(body.observacao),
     );
 
     if (!empresa) {
@@ -255,49 +317,38 @@ export async function POST(request: Request) {
 
     const agora = new Date().toISOString();
 
-    const dadosParceiro = {
-      empresa,
-      nome_empresa: empresa,
-      razao_social: empresa,
-
-      cnpj,
-
-      responsavel,
-      nome_responsavel: responsavel,
+    const observacoes = montarObservacoesInternas({
       cargo,
+      investimento,
+      mensagem,
+      observacoesOriginais,
+    });
+
+    const dadosParceiro = {
+      nome_empresa: empresa,
+      nome_responsavel: responsavel,
 
       email,
       telefone,
       whatsapp: telefone,
 
-      cidade,
-      estado,
+      cnpj,
+      cpf,
 
       modalidade,
-      investimento,
-      valor_referencia: investimento,
+      segmento,
+
+      cidade,
+      estado,
+      endereco,
+
+      instagram,
+      site,
 
       mensagem,
-      observacao: mensagem,
+      observacoes,
 
-      status: "novo",
-      origem: "site",
-      tipo: "parceiro-empresarial",
-
-      metadata: {
-        empresa,
-        cnpj,
-        responsavel,
-        cargo,
-        email,
-        telefone,
-        cidade,
-        estado,
-        modalidade,
-        investimento,
-        mensagem,
-        origem: "formulario-cadastro-parceiro",
-      },
+      status: "pendente",
 
       created_at: agora,
       updated_at: agora,
@@ -318,7 +369,7 @@ export async function POST(request: Request) {
           error: "Erro ao salvar parceiro no Supabase.",
           detalhe: error.message,
           dica:
-            "Confira se existe a tabela public.parceiros_empresas com as colunas usadas nesta rota.",
+            "Confira se existe a tabela public.parceiros_empresas com as colunas: nome_empresa, nome_responsavel, email, telefone, whatsapp, cnpj, cpf, modalidade, segmento, cidade, estado, endereco, instagram, site, mensagem, observacoes, status, created_at e updated_at.",
         },
         { status: 500 },
       );
@@ -334,6 +385,7 @@ export async function POST(request: Request) {
       cidade,
       estado,
       modalidade,
+      segmento,
       investimento,
       mensagem,
     });
@@ -366,6 +418,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     rota: "/api/parceiros",
+    tabela: "public.parceiros_empresas",
     metodos: ["POST"],
     mensagem: "Rota ativa para cadastro de parceiros empresariais.",
   });
