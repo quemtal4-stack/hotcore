@@ -89,7 +89,7 @@ const modalidadesParceria: ModalidadeParceria[] = [
     nome: "Cota Ração — Plano Mensal",
     investimento: "12 parcelas de R$ 9.000,00 — total anual de R$ 108.000,00",
     categoria: "Alimentação Animal",
-    vagas: "8 cotas mensais",
+    vagas: "9 cotas mensais",
     descricao:
       "Parceria mensal para empresas ligadas ao setor pet, ração, proteção animal ou marcas que desejam apoiar ações voltadas aos animais.",
     beneficios: [
