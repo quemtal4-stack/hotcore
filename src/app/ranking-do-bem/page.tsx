@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 type CategoriaRanking = "pessoa-fisica" | "empresa";
+type SegmentoEmpresaRanking = "alimentacao" | "racao" | "geral";
 
 type RegraPontuacao = {
   titulo: string;
@@ -26,6 +27,7 @@ type ParticipanteRanking = {
   categoria: CategoriaRanking;
   tipo: "Pessoa física" | "Empresa";
   pontos: number;
+  segmentoEmpresa?: SegmentoEmpresaRanking;
   cidade?: string;
   destaque?: string;
   ultimaPontuacao?: string;
@@ -80,6 +82,7 @@ const STATUS_APROVADOS = [
 ];
 
 const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
+
 const PONTOS_INGRESSO_APROVADO = 100;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
@@ -318,8 +321,16 @@ function paraNumero(valor: unknown) {
   return Number.isFinite(numero) ? numero : 0;
 }
 
+function normalizarTexto(valor: string | null | undefined) {
+  return String(valor || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
-  const tipo = String(tipoUsuario || "").toLowerCase();
+  const tipo = normalizarTexto(tipoUsuario);
 
   if (
     tipo.includes("empresa") ||
@@ -330,6 +341,35 @@ function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
   }
 
   return "pessoa-fisica";
+}
+
+function obterSegmentoEmpresa(tipoUsuario: string | null): SegmentoEmpresaRanking {
+  const tipo = normalizarTexto(tipoUsuario);
+
+  if (
+    tipo.includes("racao") ||
+    tipo.includes("pet") ||
+    tipo.includes("animal") ||
+    tipo.includes("cota racao") ||
+    tipo.includes("alimentacao animal")
+  ) {
+    return "racao";
+  }
+
+  if (
+    tipo.includes("alimentacao") ||
+    tipo.includes("alimento") ||
+    tipo.includes("cesta") ||
+    tipo.includes("cota alimentacao") ||
+    tipo.includes("restaurante") ||
+    tipo.includes("mercado") ||
+    tipo.includes("supermercado") ||
+    tipo.includes("gastronomia")
+  ) {
+    return "alimentacao";
+  }
+
+  return "geral";
 }
 
 function obterPontosKit(valorUnitario: number) {
@@ -414,7 +454,10 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
 }
 
 function ordenarRanking(participantes: ParticipanteRanking[]) {
-  return [...participantes].sort((a, b) => b.pontos - a.pontos);
+  return [...participantes].sort((a, b) => {
+    if (b.pontos !== a.pontos) return b.pontos - a.pontos;
+    return a.nome.localeCompare(b.nome, "pt-BR");
+  });
 }
 
 function filtrarRankingPorCategoria(
@@ -426,11 +469,21 @@ function filtrarRankingPorCategoria(
   );
 }
 
-function somarPontos(participantes: ParticipanteRanking[]) {
-  return participantes.reduce(
-    (total, participante) => total + participante.pontos,
-    0,
+function filtrarRankingEmpresaPorSegmento(
+  participantes: ParticipanteRanking[],
+  segmento: SegmentoEmpresaRanking,
+) {
+  return ordenarRanking(
+    participantes.filter(
+      (participante) =>
+        participante.categoria === "empresa" &&
+        participante.segmentoEmpresa === segmento,
+    ),
   );
+}
+
+function top3(participantes: ParticipanteRanking[]) {
+  return ordenarRanking(participantes).slice(0, 3);
 }
 
 function obterClassePosicao(posicao: number) {
@@ -495,13 +548,20 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
     return (usuarios as UsuarioRankingDb[])
       .map((usuario) => {
         const categoria = obterCategoriaUsuario(usuario.tipo);
+        const segmentoEmpresa =
+          categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
+
         const pontuacao = calcularPontuacaoUsuario(usuario);
 
         return {
           id: usuario.id,
           nome: usuario.nome,
           categoria,
-          tipo: categoria === "empresa" ? ("Empresa" as const) : ("Pessoa física" as const),
+          segmentoEmpresa,
+          tipo:
+            categoria === "empresa"
+              ? ("Empresa" as const)
+              : ("Pessoa física" as const),
           pontos: pontuacao.total,
           destaque: pontuacao.destaque,
           ultimaPontuacao: "Pontuação calculada por ações aprovadas",
@@ -580,17 +640,19 @@ function ListaRanking({
   participantes,
   vazioTitulo,
   vazioDescricao,
+  etiqueta = "Top 3",
 }: {
   titulo: string;
   descricao: string;
   participantes: ParticipanteRanking[];
   vazioTitulo: string;
   vazioDescricao: string;
+  etiqueta?: string;
 }) {
   return (
     <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
       <SectionHeader
-        label="Classificação"
+        label={etiqueta}
         title={titulo}
         description={descricao}
         centered
@@ -644,10 +706,10 @@ function ListaRanking({
 
                 <div className="rounded-2xl border border-[#E9DDC9] bg-white px-5 py-3 text-center">
                   <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#83796C]">
-                    Pontos de reconhecimento
+                    Reconhecimento
                   </p>
-                  <p className="font-display text-3xl font-black text-[#47764C]">
-                    {participante.pontos.toLocaleString("pt-BR")}
+                  <p className="font-display text-xl font-black text-[#47764C]">
+                    Top {posicao}
                   </p>
                 </div>
               </article>
@@ -665,6 +727,11 @@ function ListaRanking({
           </div>
         )}
       </div>
+
+      <p className="mt-5 text-center text-xs font-bold leading-relaxed text-[#83796C]">
+        A pontuação completa e o histórico de ações ficam para controle interno
+        no painel administrativo.
+      </p>
     </section>
   );
 }
@@ -713,10 +780,6 @@ function HeroRanking() {
       <div className="pointer-events-none absolute -right-28 top-40 h-96 w-96 rounded-full bg-[#D94A3C]/10 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-         
-        </div>
-
         <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.09)] lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col justify-center p-6 sm:p-9 md:p-12">
             <p className="w-fit rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
@@ -739,18 +802,18 @@ function HeroRanking() {
                 A causa vem em primeiro lugar.
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
-                Os pontos não são sorteio nem promessa de prêmio. Eles ajudam a
-                reconhecer contribuições e boas ações realizadas, aprovadas e
-                validadas pela equipe Hot Dogueres.
+                Os rankings públicos exibem apenas os três primeiros de cada
+                categoria, sem mostrar pontuação, para manter a motivação de
+                todos os participantes.
               </p>
             </div>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {[
-                "Apoio a projetos sociais",
-                "Parcerias com empresas",
-                "Doações e campanhas",
-                "Voluntariado e presença",
+                "Top 3 Pessoa Física",
+                "Top 3 Empresas",
+                "Top 3 Cota Alimentação",
+                "Top 3 Cota Ração",
               ].map((item) => (
                 <div
                   key={item}
@@ -811,17 +874,39 @@ export default async function RankingDoBemPage({
   const cadastroSucesso = parametros?.cadastro === "sucesso";
 
   const participantes = await carregarParticipantesBanco();
-  const rankingGeral = ordenarRanking(participantes);
-  const rankingPessoaFisica = filtrarRankingPorCategoria(
+
+  const rankingPessoaFisicaCompleto = filtrarRankingPorCategoria(
     participantes,
     "pessoa-fisica",
   );
-  const rankingEmpresas = filtrarRankingPorCategoria(participantes, "empresa");
 
-  const totalParticipantes = rankingGeral.length;
-  const totalPontos = somarPontos(rankingGeral);
-  const totalPessoasFisicas = rankingPessoaFisica.length;
-  const totalEmpresas = rankingEmpresas.length;
+  const rankingEmpresasCompleto = filtrarRankingPorCategoria(
+    participantes,
+    "empresa",
+  );
+
+  const rankingPessoaFisica = top3(rankingPessoaFisicaCompleto);
+  const rankingEmpresas = top3(rankingEmpresasCompleto);
+
+  const rankingAlimentacao = top3(
+    filtrarRankingEmpresaPorSegmento(participantes, "alimentacao"),
+  );
+
+  const rankingRacao = top3(
+    filtrarRankingEmpresaPorSegmento(participantes, "racao"),
+  );
+
+  const totalParticipantes = participantes.length;
+  const totalPessoasFisicas = rankingPessoaFisicaCompleto.length;
+  const totalEmpresas = rankingEmpresasCompleto.length;
+  const totalEmpresasAlimentacao = filtrarRankingEmpresaPorSegmento(
+    participantes,
+    "alimentacao",
+  ).length;
+  const totalEmpresasRacao = filtrarRankingEmpresaPorSegmento(
+    participantes,
+    "racao",
+  ).length;
 
   return (
     <>
@@ -867,9 +952,10 @@ export default async function RankingDoBemPage({
                   O ranking reconhece ações; não premia a sorte.
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
-                  A classificação considera contribuições realizadas e
-                  confirmadas. Pessoas físicas e empresas têm categorias
-                  próprias, com formas de participação adequadas a cada perfil.
+                  A liderança no ranking geral não concede automaticamente
+                  benefício comercial de alimentação ou ração. Benefícios por
+                  categoria devem respeitar o ranking específico da cota
+                  correspondente.
                 </p>
               </div>
 
@@ -892,17 +978,17 @@ export default async function RankingDoBemPage({
         </section>
 
         <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <CardEstatistica
               titulo="Participantes"
               valor={totalParticipantes}
-              detalhe="Com pontos aprovados"
+              detalhe="Com ações aprovadas"
               cor="text-[#D94A3C]"
             />
             <CardEstatistica
-              titulo="Pontos de reconhecimento"
-              valor={totalPontos.toLocaleString("pt-BR")}
-              detalhe="Somados a partir das ações registradas"
+              titulo="Categorias"
+              valor={4}
+              detalhe="Rankings públicos"
               cor="text-[#B27B13]"
             />
             <CardEstatistica
@@ -912,22 +998,16 @@ export default async function RankingDoBemPage({
               cor="text-[#47764C]"
             />
             <CardEstatistica
-              titulo="Empresas"
-              valor={totalEmpresas}
-              detalhe="Parceiros e patrocinadores"
+              titulo="Empresas alimentação"
+              valor={totalEmpresasAlimentacao}
+              detalhe="Cota alimentação"
               cor="text-[#347C8C]"
             />
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <ListaRanking
-              titulo="Quem já está fazendo a diferença"
-              descricao="A classificação geral reúne pessoas físicas, empresas, patrocinadores, voluntários, membros e apoiadores. Cada posição representa reconhecimento por contribuições confirmadas."
-              participantes={rankingGeral}
-              vazioTitulo="O Ranking do Bem está prestes a começar"
-              vazioDescricao="Assim que as primeiras compras, doações, participações ou parcerias forem aprovadas ou validadas, os participantes aparecerão aqui."
+            <CardEstatistica
+              titulo="Empresas ração"
+              valor={totalEmpresasRacao}
+              detalhe="Cota ração"
+              cor="text-[#7A4B16]"
             />
           </div>
         </section>
@@ -935,18 +1015,39 @@ export default async function RankingDoBemPage({
         <section className="px-4 pb-12 sm:px-6">
           <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
             <ListaRanking
-              titulo="Pessoas físicas"
-              descricao="Um espaço para reconhecer participantes individuais, compradores, membros, doadores, voluntários e apoiadores."
+              titulo="Ranking Geral — Pessoa Física"
+              descricao="Top 3 participantes individuais. A pontuação não aparece publicamente para manter a motivação de todos os participantes."
               participantes={rankingPessoaFisica}
               vazioTitulo="Sua história pode começar aqui"
               vazioDescricao="Os primeiros nomes aparecerão após compras aprovadas, doações confirmadas ou participação validada em ações."
+              etiqueta="Top 3 pessoa física"
             />
+
             <ListaRanking
-              titulo="Empresas e parceiros"
-              descricao="Uma categoria para empresas, patrocinadores e parceiros que fortalecem o impacto social do Ecossistema Hot Dogueres."
+              titulo="Ranking Geral — Empresas"
+              descricao="Top 3 empresas gerais do ecossistema. Este ranking reconhece presença institucional, mas não concede automaticamente benefício de alimentação ou ração."
               participantes={rankingEmpresas}
               vazioTitulo="Empresas também fazem a diferença"
-              vazioDescricao="As empresas parceiras aparecerão após a confirmação de patrocínio, cota, apoio ou parceria."
+              vazioDescricao="As empresas parceiras aparecerão após confirmação de patrocínio, cota, apoio ou parceria."
+              etiqueta="Top 3 empresas"
+            />
+
+            <ListaRanking
+              titulo="Ranking Cota Alimentação"
+              descricao="Top 3 exclusivo para empresas da cota de alimentação. Empresas de ração não disputam o benefício específico de alimentação."
+              participantes={rankingAlimentacao}
+              vazioTitulo="Nenhuma empresa de alimentação pontuada ainda"
+              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de alimentação e tiverem ações aprovadas."
+              etiqueta="Top 3 alimentação"
+            />
+
+            <ListaRanking
+              titulo="Ranking Cota Ração"
+              descricao="Top 3 exclusivo para empresas da cota de ração. O benefício desta categoria deve ser ligado à ração ou à causa animal."
+              participantes={rankingRacao}
+              vazioTitulo="Nenhuma empresa de ração pontuada ainda"
+              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de ração e tiverem ações aprovadas."
+              etiqueta="Top 3 ração"
             />
           </div>
         </section>
@@ -986,12 +1087,65 @@ export default async function RankingDoBemPage({
         </section>
 
         <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9 lg:max-w-6xl">
+            <SectionHeader
+              label="Benefícios por categoria"
+              title="O ranking geral reconhece. Os rankings de cotas organizam benefícios comerciais."
+              description="A empresa de alimentação disputa benefícios de alimentação dentro da sua categoria. A empresa de ração disputa benefícios de ração dentro da sua categoria. O benefício exato da cota ração ainda pode ser definido em regulamento próprio."
+              centered
+            />
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                  Ranking geral
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Reconhecimento público
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  Serve para homenagem, visibilidade e reconhecimento. Não
+                  libera automaticamente percentual de alimentação ou ração.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FFF8F5] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                  Cota alimentação
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Benefício de alimentação
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  A líder desta categoria pode disputar a bonificação de
+                  alimentação, como o acréscimo de 10%, conforme regulamento.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-[#D7E7E6] bg-[#F2F8F8] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#347C8C]">
+                  Cota ração
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Benefício da causa animal
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  A líder desta categoria deve concorrer a benefício específico
+                  de ração ou causa animal. O percentual final pode ser definido
+                  em regulamento.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
           <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
             <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
               <SectionHeader
                 label="Pessoa física"
                 title="Como participar e pontuar"
-                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras. O objetivo é reconhecer a boa ação e valorizar quem ajuda pela causa."
+                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras."
               />
               <div className="space-y-3">
                 {REGRAS_PESSOA_FISICA.map((regra) => (
@@ -1008,7 +1162,7 @@ export default async function RankingDoBemPage({
               <SectionHeader
                 label="Empresas"
                 title="Como empresas podem fazer parte"
-                description="Patrocinadores, apoiadores e parceiros institucionais podem fortalecer iniciativas e receber reconhecimento pelas contribuições confirmadas."
+                description="Patrocinadores, apoiadores e parceiros institucionais podem fortalecer iniciativas e receber reconhecimento."
               />
               <div className="space-y-3">
                 {REGRAS_EMPRESAS.map((regra) => (
