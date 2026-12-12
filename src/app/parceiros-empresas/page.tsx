@@ -195,15 +195,6 @@ const planos = [
       "Patrocínio especial para ações voltadas aos animais, conforme planejamento e disponibilidade.",
   },
   {
-    modalidade: "Vaga por Pontos — Alimentação Animal",
-    vagas: "1 vaga",
-    investimento: "Conforme regulamento",
-    formato: "Desempenho",
-    icone: "🏆",
-    descricao:
-      "Oportunidade conquistada pelo desempenho no Programa de Pontos Hot Dogueres.",
-  },
-  {
     modalidade: "Parceiros por Permuta",
     vagas: "Limitado",
     investimento: "Conforme negociação",
