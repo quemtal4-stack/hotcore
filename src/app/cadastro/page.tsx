@@ -699,7 +699,7 @@ export default function CadastroPage() {
         JSON.stringify(participante),
       );
 
-      window.location.href = "/ranking-do-bem?cadastro=sucesso";
+      window.location.href = "/?cadastro=sucesso";
       return;
     }
 
@@ -764,7 +764,7 @@ export default function CadastroPage() {
       JSON.stringify(empresa),
     );
 
-    window.location.href = "/ranking-do-bem?cadastro=sucesso";
+    window.location.href = "/?cadastro=sucesso";
   }
 
   function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
@@ -993,7 +993,10 @@ export default function CadastroPage() {
               {perfilRanking === "pessoa-fisica" ? (
                 <>
                   <div>
-                    <label htmlFor="ranking-nome" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="ranking-nome"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       Nome completo
                     </label>
                     <input
@@ -1007,7 +1010,10 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="ranking-cpf" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="ranking-cpf"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       CPF
                     </label>
                     <input
@@ -1025,7 +1031,10 @@ export default function CadastroPage() {
               ) : (
                 <>
                   <div>
-                    <label htmlFor="ranking-empresa" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="ranking-empresa"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       Nome da empresa
                     </label>
                     <input
@@ -1039,7 +1048,10 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="ranking-cnpj" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="ranking-cnpj"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       CNPJ
                     </label>
                     <input
@@ -1055,7 +1067,10 @@ export default function CadastroPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="ranking-responsavel" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                    <label
+                      htmlFor="ranking-responsavel"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
                       Responsável
                     </label>
                     <input
@@ -1073,7 +1088,10 @@ export default function CadastroPage() {
               )}
 
               <div>
-                <label htmlFor="ranking-email" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label
+                  htmlFor="ranking-email"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
                   E-mail
                 </label>
                 <input
@@ -1087,7 +1105,10 @@ export default function CadastroPage() {
               </div>
 
               <div>
-                <label htmlFor="ranking-telefone" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label
+                  htmlFor="ranking-telefone"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
                   Telefone / WhatsApp
                 </label>
                 <input
@@ -1103,7 +1124,10 @@ export default function CadastroPage() {
               </div>
 
               <div>
-                <label htmlFor="ranking-cidade" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label
+                  htmlFor="ranking-cidade"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
                   Cidade / Estado
                 </label>
                 <input
@@ -1230,7 +1254,10 @@ export default function CadastroPage() {
 
           <form onSubmit={continuarParaPagamento} className="mt-8 space-y-5">
             <div>
-              <label htmlFor="compra-nome" className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label
+                htmlFor="compra-nome"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
                 Nome completo
               </label>
               <input
@@ -1244,7 +1271,10 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label htmlFor="compra-email" className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label
+                htmlFor="compra-email"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
                 E-mail
               </label>
               <input
@@ -1258,7 +1288,10 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label htmlFor="compra-telefone" className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label
+                htmlFor="compra-telefone"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
                 Telefone / WhatsApp
               </label>
               <input
@@ -1274,7 +1307,10 @@ export default function CadastroPage() {
             </div>
 
             <div>
-              <label htmlFor="compra-cpf" className="text-sm font-black uppercase tracking-wide text-gray-600">
+              <label
+                htmlFor="compra-cpf"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
                 CPF
               </label>
               <input
@@ -1292,7 +1328,10 @@ export default function CadastroPage() {
 
             {!ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso && (
               <div>
-                <label htmlFor="compra-eternizado" className="text-sm font-black uppercase tracking-wide text-gray-600">
+                <label
+                  htmlFor="compra-eternizado"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
                   Nome para o Ingresso Eternizado
                 </label>
 

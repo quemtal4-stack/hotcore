@@ -30,6 +30,7 @@ const DIA_ENTREGA_LIVROS = 12;
 
 const ANO_PRIMEIRA_ENTREGA_LIVROS = 2027;
 const MES_PRIMEIRA_ENTREGA_LIVROS = 0;
+const [cadastroRankingSucesso, setCadastroRankingSucesso] = useState(false);
 
 const LOGOS = [
   {
@@ -625,7 +626,15 @@ function ModalLivro({
         onClose();
       }
     }
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
 
+  if (params.get("cadastro") === "sucesso") {
+    setCadastroRankingSucesso(true);
+
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+}, []);
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
 
