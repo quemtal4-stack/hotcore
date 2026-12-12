@@ -13,8 +13,6 @@ const ANOS_COLECAO_SUPORTADOS = [2027, 2028] as const;
 const STORAGE_KEYS = {
   cadastro: "hotdogueres_cadastro",
   colecao: (cpf: string) => `hotdogueres_colecao_${limparNumero(cpf)}`,
-  rankingParticipantes: "hotdogueres_ranking_participantes",
-  rankingParticipante: "hotdogueres_participante_ranking",
 };
 
 type TipoCompra =
@@ -273,12 +271,6 @@ function calcularKgAlimentos(
   }
 
   return ingressosNormais + (incluirSextoIngresso ? 3 : 0);
-}
-
-function criarIdLocal() {
-  return `participante-${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
 }
 
 function chaveColecaoPorCpf(cpf: string) {
@@ -640,7 +632,7 @@ export default function CadastroPage() {
     window.location.href = "/projeto-revela";
   }
 
-  function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
+  async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErro("");
 
@@ -670,37 +662,45 @@ export default function CadastroPage() {
         return;
       }
 
-      const participante = {
-        id: criarIdLocal(),
-        nome: nome.trim(),
-        email: email.trim(),
-        telefone,
-        cpf,
-        cidade: cidade.trim(),
-        tipo: "Pessoa física",
-        perfil: "pessoa-fisica",
-        pontos: 0,
-        destaque: "Cadastro realizado no Ranking do Bem",
-        origem: "ranking-do-bem",
-        criadoEm: new Date().toISOString(),
-      };
+      try {
+        setEnviando(true);
 
-      const participantesAtuais = JSON.parse(
-        localStorage.getItem(STORAGE_KEYS.rankingParticipantes) || "[]",
-      );
+        const resposta = await fetch("/api/ranking/cadastro", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            nome: nome.trim(),
+            email: email.trim(),
+            telefone,
+            cpf,
+            cidade: cidade.trim(),
+            tipo: "pessoa-fisica",
+            origem: "ranking-do-bem",
+          }),
+        });
 
-      localStorage.setItem(
-        STORAGE_KEYS.rankingParticipantes,
-        JSON.stringify([...participantesAtuais, participante]),
-      );
+        const resultado = await resposta.json();
 
-      sessionStorage.setItem(
-        STORAGE_KEYS.rankingParticipante,
-        JSON.stringify(participante),
-      );
+        if (!resposta.ok) {
+          setErro(
+            resultado?.erro ||
+              resultado?.message ||
+              "Não foi possível concluir o cadastro. Tente novamente.",
+          );
+          setEnviando(false);
+          return;
+        }
 
-      window.location.href = "/?cadastro=sucesso";
-      return;
+        window.location.href = "/ranking-do-bem?cadastro=sucesso";
+        return;
+      } catch (error) {
+        console.error("Erro ao cadastrar pessoa física no Ranking do Bem:", error);
+        setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
+        setEnviando(false);
+        return;
+      }
     }
 
     if (!nomeEmpresa.trim()) {
@@ -733,38 +733,45 @@ export default function CadastroPage() {
       return;
     }
 
-    const empresa = {
-      id: criarIdLocal(),
-      nome: nomeEmpresa.trim(),
-      nomeEmpresa: nomeEmpresa.trim(),
-      cnpj,
-      responsavel: responsavelEmpresa.trim(),
-      email: email.trim(),
-      telefone,
-      cidade: cidade.trim(),
-      tipo: "Empresa",
-      perfil: "empresa",
-      pontos: 0,
-      destaque: "Empresa cadastrada no Ranking do Bem",
-      origem: "ranking-do-bem",
-      criadoEm: new Date().toISOString(),
-    };
+    try {
+      setEnviando(true);
 
-    const participantesAtuais = JSON.parse(
-      localStorage.getItem(STORAGE_KEYS.rankingParticipantes) || "[]",
-    );
+      const resposta = await fetch("/api/ranking/cadastro", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: nomeEmpresa.trim(),
+          nomeEmpresa: nomeEmpresa.trim(),
+          responsavel: responsavelEmpresa.trim(),
+          email: email.trim(),
+          telefone,
+          cnpj,
+          cidade: cidade.trim(),
+          tipo: "empresa",
+          origem: "ranking-do-bem",
+        }),
+      });
 
-    localStorage.setItem(
-      STORAGE_KEYS.rankingParticipantes,
-      JSON.stringify([...participantesAtuais, empresa]),
-    );
+      const resultado = await resposta.json();
 
-    sessionStorage.setItem(
-      STORAGE_KEYS.rankingParticipante,
-      JSON.stringify(empresa),
-    );
+      if (!resposta.ok) {
+        setErro(
+          resultado?.erro ||
+            resultado?.message ||
+            "Não foi possível concluir o cadastro da empresa. Tente novamente.",
+        );
+        setEnviando(false);
+        return;
+      }
 
-    window.location.href = "/?cadastro=sucesso";
+      window.location.href = "/ranking-do-bem?cadastro=sucesso";
+    } catch (error) {
+      console.error("Erro ao cadastrar empresa no Ranking do Bem:", error);
+      setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
+      setEnviando(false);
+    }
   }
 
   function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
@@ -1196,12 +1203,13 @@ export default function CadastroPage() {
 
             <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
               <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
-                Próxima etapa
+                Cadastro conectado
               </p>
 
               <p className="mt-2 text-sm text-gray-700">
-                Depois vamos ligar este cadastro ao banco de dados e atualizar o
-                ranking automaticamente quando uma compra for aprovada.
+                Este cadastro agora envia os dados para a API do Ranking do Bem.
+                Após o envio, o participante retorna para a página do ranking com
+                a confirmação de sucesso.
               </p>
             </div>
           </aside>
