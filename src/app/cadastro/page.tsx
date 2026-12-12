@@ -625,7 +625,7 @@ export default function CadastroPage() {
   }
 
   function voltarParaRanking() {
-    window.location.href = "/ranking-do-bem";
+    window.location.href = "/ranking-do-bem?cadastro=sucesso";
   }
 
   function voltarParaProjetoRevela() {

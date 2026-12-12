@@ -868,10 +868,23 @@ function HeroRanking() {
 export default async function RankingDoBemPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ cadastro?: string }>;
+  searchParams?: Promise<{
+    cadastro?: string;
+    sucesso?: string;
+  }>;
 }) {
-  const parametros = await searchParams;
-  const cadastroSucesso = parametros?.cadastro === "sucesso";
+ const parametros = await searchParams;
+
+  const valorCadastro = String(
+    parametros?.cadastro || parametros?.sucesso || "",
+  ).toLowerCase();
+
+  const cadastroSucesso =
+    valorCadastro === "sucesso" ||
+    valorCadastro === "ok" ||
+    valorCadastro === "true" ||
+    valorCadastro === "1";
+
 
   const participantes = await carregarParticipantesBanco();
 
@@ -919,7 +932,81 @@ export default async function RankingDoBemPage({
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
         <HeroRanking />
+{cadastroSucesso && (
+          <section className="px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-white text-left shadow-2xl">
+              <div className="bg-[#47764C] px-6 py-6 text-center text-white">
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-green-100">
+                  Cadastro concluído
+                </p>
 
+                <h2 className="mt-2 text-3xl font-black leading-tight md:text-4xl">
+                  Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.
+                </h2>
+              </div>
+
+              <div className="p-6 text-center md:p-8">
+                <p className="mx-auto max-w-3xl text-base font-bold leading-relaxed text-[#514A42] md:text-lg">
+                  Seu cadastro foi recebido com sucesso. A partir de agora,
+                  suas compras aprovadas, participações, doações, cotas,
+                  presença em eventos e ações validadas poderão gerar pontos no
+                  Ranking do Bem.
+                </p>
+
+                <div className="mt-6 grid gap-4 md:grid-cols-3">
+                  <div className="rounded-3xl bg-[#F1F7EF] p-5 shadow-sm ring-1 ring-green-100">
+                    <p className="text-3xl">✅</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Cadastro recebido
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Seus dados foram registrados para participação no
+                      ecossistema.
+                    </p>
+                  </div>
+
+                  <div className="rounded-3xl bg-[#FFF8EC] p-5 shadow-sm ring-1 ring-yellow-100">
+                    <p className="text-3xl">🏆</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Ranking do Bem
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Os pontos aparecem após ações aprovadas ou validadas pela
+                      equipe.
+                    </p>
+                  </div>
+
+                  <div className="rounded-3xl bg-[#FFF8F5] p-5 shadow-sm ring-1 ring-red-100">
+                    <p className="text-3xl">❤️</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Continue participando
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Cada compra, apoio ou boa ação fortalece sua presença no
+                      projeto.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                  <Link
+                    href="/ranking-do-bem"
+                    className="rounded-full bg-[#47764C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#365D3A]"
+                  >
+                    Ver Ranking do Bem
+                  </Link>
+
+                  <Link
+                    href="/"
+                    className="rounded-full bg-[#D94A3C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+                  >
+                    Participar das campanhas
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
         <section className="px-4 pb-10 sm:px-6 md:pb-14">
           <div className="mx-auto max-w-6xl">
             <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
