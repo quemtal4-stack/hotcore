@@ -37,6 +37,7 @@ const links = [
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/produtos", label: "Produtos" },
   { href: "/admin/relatorios", label: "Relatórios" },
+  { href: "/admin/cotas-parcerias", label: "Cotas/Parcerias" },
   { href: "/admin/impacto-social", label: "Impacto Social" },
   { href: "/admin/lives", label: "Lives" },
   { href: "/admin/teste-compra", label: "Teste Compra" },
@@ -219,7 +220,8 @@ export function AdminHeader({
             </div>
 
             <p className="mt-3 text-[11px] font-bold text-gray-500">
-              Atualizado em: {formatarAtualizacao(contadorHome?.updated_at ?? null)}
+              Atualizado em:{" "}
+              {formatarAtualizacao(contadorHome?.updated_at ?? null)}
             </p>
           </div>
         </div>
