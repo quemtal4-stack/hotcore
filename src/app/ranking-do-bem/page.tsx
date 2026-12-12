@@ -936,14 +936,57 @@ export default async function RankingDoBemPage({
               </p>
 
               {cadastroSucesso && (
-                <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-[#C9DDC9] bg-[#F1F7EF] p-5 text-left">
-                  <p className="text-sm font-black uppercase tracking-wide text-[#47764C]">
-                    Cadastro recebido com sucesso
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#514A42]">
-                    Seu cadastro foi registrado. A pontuação será exibida quando
-                    houver uma ação aprovada no sistema ou validada pela equipe.
-                  </p>
+                <div className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-[#F1F7EF] text-left shadow-xl">
+                  <div className="bg-[#47764C] px-6 py-4 text-white">
+                    <p className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
+                      Cadastro concluído
+                    </p>
+
+                    <h2 className="mt-2 text-2xl font-black leading-tight md:text-3xl">
+                      Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.
+                    </h2>
+                  </div>
+
+                  <div className="p-6">
+                    <p className="text-base font-bold leading-relaxed text-[#2D2A26] md:text-lg">
+                      Seu cadastro foi recebido com sucesso. A partir de agora,
+                      suas compras aprovadas, participações, doações, cotas,
+                      presenças em eventos e ações validadas pela equipe poderão
+                      gerar pontos no Ranking do Bem.
+                    </p>
+
+                    <div className="mt-5 grid gap-3 md:grid-cols-3">
+                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
+                        <p className="text-sm font-black text-[#47764C]">
+                          1. Cadastro recebido
+                        </p>
+                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
+                          Seus dados foram registrados para participação no
+                          ecossistema.
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
+                        <p className="text-sm font-black text-[#47764C]">
+                          2. Pontos após validação
+                        </p>
+                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
+                          A pontuação aparece quando houver ação aprovada no
+                          sistema ou validada pela equipe.
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
+                        <p className="text-sm font-black text-[#47764C]">
+                          3. Continue participando
+                        </p>
+                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
+                          Compras, apoios e boas ações fortalecem sua presença
+                          no Ranking do Bem.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 
