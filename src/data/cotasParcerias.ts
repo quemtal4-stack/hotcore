@@ -88,7 +88,7 @@ export const cotasParcerias: CotaParceria[] = [
     valorParcela: 9000,
     quantidadeParcelas: 12,
     valorTotal: 108000,
-    quantidadeVagas: 8,
+    quantidadeVagas: 9,
     percentualBonificacao: 10,
     pontosRanking: "menor",
     beneficios: [
