@@ -94,7 +94,7 @@ const cotasPrincipais = [
     valor: "R$ 150.000,00",
     resumo: "Cota especial para o maior evento do ecossistema",
     vagas: "1 cota",
-    modalidadeContrato: "Cota Festival Cultural — Alimentação",
+    modalidadeContrato: "Cota Alimentação — Festival Cultural",
     investimentoContrato: "R$ 150.000,00",
     etiqueta: "Grande evento",
     destaque:
@@ -114,7 +114,7 @@ const cotasPrincipais = [
     valor: "Bonificação por desempenho",
     resumo: "Para a empresa com maior pontuação no Ranking do Bem",
     vagas: "1 vaga",
-    modalidadeContrato: "Vaga por Pontos — Alimentação",
+    modalidadeContrato: "Cota Alimentação — Vaga por Pontos",
     investimentoContrato: "Bonificação por desempenho no Ranking do Bem",
     etiqueta: "Ranking do Bem",
     destaque:
@@ -134,7 +134,7 @@ const cotasPrincipais = [
     valor: "12 parcelas de R$ 9.000,00",
     resumo: "Total anual de R$ 108.000,00",
     vagas: "9 vagas",
-    modalidadeContrato: "Cota Mensal de Ração",
+    modalidadeContrato: "Cota Ração — Plano Mensal",
     investimentoContrato: "12 parcelas de R$ 9.000,00 — total anual de R$ 108.000,00",
     etiqueta: "Parceria fixa",
     destaque:
@@ -154,7 +154,7 @@ const cotasPrincipais = [
     valor: "R$ 120.000,00",
     resumo: "Cota especial de ração para grande evento",
     vagas: "1 cota",
-    modalidadeContrato: "Cota Festival Cultural — Ração",
+   modalidadeContrato: "Cota Ração — Festival Cultural",
     investimentoContrato: "R$ 120.000,00",
     etiqueta: "Grande evento",
     destaque:
@@ -174,7 +174,7 @@ const cotasPermuta = [
     numero: "06",
     titulo: "Permuta Anual por Categoria",
     valor: "Sob análise",
-    modalidadeContrato: "Permuta Anual por Categoria",
+   modalidadeContrato: "Permuta Anual — Produto ou Serviço Oficial",
     investimentoContrato: "Sob análise — valores sujeitos a orçamento e reajustes",
     texto:
       "Uma empresa pode assumir uma categoria de fornecimento durante o ano. Exemplo: água mineral anual, somando a demanda de água de todos os eventos.",
@@ -207,7 +207,7 @@ const cotasProjetoRevela = [
     numero: "08",
     titulo: "Adotar 1 aluno",
     valor: "R$ 850,00/mês",
-    modalidadeContrato: "Projeto Revela — Adotar 1 aluno",
+    modalidadeContrato: "Projeto Revela — Adoção de 1 aluno",
     investimentoContrato: "R$ 850,00 por mês",
     texto:
       "A empresa ajuda a manter um aluno no Projeto Revela, contribuindo para formação, acompanhamento e desenvolvimento artístico.",
@@ -216,7 +216,7 @@ const cotasProjetoRevela = [
     numero: "09",
     titulo: "Adotar 30 alunos",
     valor: "R$ 25.000,00/mês",
-    modalidadeContrato: "Projeto Revela — Adotar 30 alunos",
+  modalidadeContrato: "Projeto Revela — Adoção de 30 alunos",
     investimentoContrato: "R$ 25.000,00 por mês",
     texto:
       "Cota para empresas que desejam assumir uma turma com 30 alunos, fortalecendo o impacto educacional e cultural do projeto.",
@@ -234,7 +234,7 @@ const cotasProjetoRevela = [
     numero: "11",
     titulo: "Alimentação para 30 crianças",
     valor: "R$ 8.000,00/mês",
-    modalidadeContrato: "Projeto Revela — Alimentação para 30 crianças",
+    modalidadeContrato: "Projeto Revela — Alimentação mensal",
     investimentoContrato: "R$ 8.000,00 por mês",
     texto:
       "Cota voltada à alimentação mensal de 30 crianças participantes das atividades do Projeto Revela.",
@@ -423,14 +423,14 @@ export default function CadastroParceiroPage() {
 
               <div className="mt-8 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-2xl font-black text-amber-300">19</p>
+                  <p className="text-2xl font-black text-amber-300">20</p>
                   <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-300">
                     Parcerias fixas previstas
                   </p>
                 </div>
 
                 <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-2xl font-black text-amber-300">8 + 8</p>
+                  <p className="text-2xl font-black text-amber-300">8 + 9</p>
                   <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-300">
                     Cotas mensais de alimento e ração
                   </p>
