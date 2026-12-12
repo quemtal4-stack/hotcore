@@ -364,7 +364,7 @@ export default function ParceirosEmpresas() {
                       🐾 <strong>Parceiro Anual — Alimentação Animal</strong>
                     </td>
                     <td>4</td>
-                    <td>R$ 8.000/mês</td>
+                    <td>R$ 9.000/mês</td>
                     <td>
                       <span className="parceiros-tag">Anual</span>
                     </td>
