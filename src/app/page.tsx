@@ -13,6 +13,7 @@ import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
 import TermometroCityQuest from "@/components/TermometroCityQuest";
 
+
 const META_DOACAO_KG = 106000;
 const ALIMENTOS_ARRECADADOS_ATUAL_KG = 0;
 
@@ -1356,12 +1357,7 @@ function BlocosImpacto() {
         <BlocoProjetoRevelaHome />
       </div>
 
-      <section className="px-4 pb-10">
-        <div className="mx-auto max-w-7xl">
-         <TermometroCityQuest />
-          
-        </div>
-      </section>
+   
     </div>
   );
 }
