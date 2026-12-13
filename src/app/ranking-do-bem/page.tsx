@@ -627,9 +627,7 @@ function CardEstatistica({
       <p className={`mt-3 font-display text-4xl font-black md:text-5xl ${cor}`}>
         {valor}
       </p>
-      {detalhe && (
-        <p className="mt-2 text-sm text-[#83796C]">{detalhe}</p>
-      )}
+      {detalhe && <p className="mt-2 text-sm text-[#83796C]">{detalhe}</p>}
     </article>
   );
 }
@@ -717,7 +715,9 @@ function ListaRanking({
           })
         ) : (
           <div className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-8 text-center">
-            <div className="text-4xl" aria-hidden="true">🏆</div>
+            <div className="text-4xl" aria-hidden="true">
+              🏆
+            </div>
             <h3 className="mt-4 font-display text-xl font-black text-[#2D2A26]">
               {vazioTitulo}
             </h3>
@@ -873,7 +873,7 @@ export default async function RankingDoBemPage({
     sucesso?: string;
   }>;
 }) {
- const parametros = await searchParams;
+  const parametros = await searchParams;
 
   const valorCadastro = String(
     parametros?.cadastro || parametros?.sucesso || "",
@@ -884,7 +884,6 @@ export default async function RankingDoBemPage({
     valorCadastro === "ok" ||
     valorCadastro === "true" ||
     valorCadastro === "1";
-
 
   const participantes = await carregarParticipantesBanco();
 
@@ -932,7 +931,8 @@ export default async function RankingDoBemPage({
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
         <HeroRanking />
-{cadastroSucesso && (
+
+        {cadastroSucesso && (
           <section className="px-4 pb-10 sm:px-6">
             <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-white text-left shadow-2xl">
               <div className="bg-[#47764C] px-6 py-6 text-center text-white">
@@ -1007,6 +1007,7 @@ export default async function RankingDoBemPage({
             </div>
           </section>
         )}
+
         <section className="px-4 pb-10 sm:px-6 md:pb-14">
           <div className="mx-auto max-w-6xl">
             <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
@@ -1021,61 +1022,6 @@ export default async function RankingDoBemPage({
                 voluntariado, doações e parcerias podem gerar pontos conforme
                 as regras e a confirmação de cada ação.
               </p>
-
-              {cadastroSucesso && (
-                <div className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-[#F1F7EF] text-left shadow-xl">
-                  <div className="bg-[#47764C] px-6 py-4 text-white">
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
-                      Cadastro concluído
-                    </p>
-
-                    <h2 className="mt-2 text-2xl font-black leading-tight md:text-3xl">
-                      Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.
-                    </h2>
-                  </div>
-
-                  <div className="p-6">
-                    <p className="text-base font-bold leading-relaxed text-[#2D2A26] md:text-lg">
-                      Seu cadastro foi recebido com sucesso. A partir de agora,
-                      suas compras aprovadas, participações, doações, cotas,
-                      presenças em eventos e ações validadas pela equipe poderão
-                      gerar pontos no Ranking do Bem.
-                    </p>
-
-                    <div className="mt-5 grid gap-3 md:grid-cols-3">
-                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
-                        <p className="text-sm font-black text-[#47764C]">
-                          1. Cadastro recebido
-                        </p>
-                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
-                          Seus dados foram registrados para participação no
-                          ecossistema.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
-                        <p className="text-sm font-black text-[#47764C]">
-                          2. Pontos após validação
-                        </p>
-                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
-                          A pontuação aparece quando houver ação aprovada no
-                          sistema ou validada pela equipe.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-white p-4 ring-1 ring-[#C9DDC9]">
-                        <p className="text-sm font-black text-[#47764C]">
-                          3. Continue participando
-                        </p>
-                        <p className="mt-1 text-xs font-bold leading-relaxed text-[#625B52]">
-                          Compras, apoios e boas ações fortalecem sua presença
-                          no Ranking do Bem.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-[#FFF8EC] p-5 text-left">
                 <p className="text-sm font-black text-[#7A4B16]">
