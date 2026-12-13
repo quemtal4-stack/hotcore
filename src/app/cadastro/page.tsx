@@ -670,15 +670,17 @@ export default function CadastroPage() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            nome: nome.trim(),
-            email: email.trim(),
-            telefone,
-            cpf,
-            cidade: cidade.trim(),
-            tipo: "pessoa-fisica",
-            origem: "ranking-do-bem",
-          }),
+         body: JSON.stringify({
+  nome: nome.trim(),
+  email: email.trim(),
+  telefone,
+  cpf,
+  cidade: cidade.trim(),
+  perfil: "pessoa-fisica",
+  tipo: "pessoa-fisica",
+  origem: "ranking-do-bem",
+}),
+
         });
 
         const resultado = await resposta.json();
@@ -741,17 +743,20 @@ export default function CadastroPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          nome: nomeEmpresa.trim(),
-          nomeEmpresa: nomeEmpresa.trim(),
-          responsavel: responsavelEmpresa.trim(),
-          email: email.trim(),
-          telefone,
-          cnpj,
-          cidade: cidade.trim(),
-          tipo: "empresa",
-          origem: "ranking-do-bem",
-        }),
+       body: JSON.stringify({
+  nome: nomeEmpresa.trim(),
+  nomeEmpresa: nomeEmpresa.trim(),
+  responsavel: responsavelEmpresa.trim(),
+  responsavelEmpresa: responsavelEmpresa.trim(),
+  email: email.trim(),
+  telefone,
+  cnpj,
+  cidade: cidade.trim(),
+  perfil: "empresa",
+  tipo: "empresa",
+  origem: "ranking-do-bem",
+}),
+
       });
 
       const resultado = await resposta.json();
