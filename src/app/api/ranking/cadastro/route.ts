@@ -9,6 +9,7 @@ type PerfilRanking = "pessoa-fisica" | "empresa";
 type CadastroRankingPayload = {
   perfil?: PerfilRanking;
   tipo?: PerfilRanking | string;
+  origem?: string;
   nome?: string;
   nomeEmpresa?: string;
   responsavel?: string;
@@ -18,8 +19,8 @@ type CadastroRankingPayload = {
   cpf?: string;
   cnpj?: string;
   cidade?: string;
-  origem?: string;
 };
+
 
 type ColunaBanco = {
   column_name: string;
@@ -107,15 +108,14 @@ function validarCnpj(cnpj: string) {
   );
 }
 
-function normalizarPerfil(payload: CadastroRankingPayload): PerfilRanking {
-  const valor = texto(payload.perfil || payload.tipo).toLowerCase();
+function normalizarPerfil(perfil: unknown, tipo: unknown): PerfilRanking {
+  const valor = String(perfil || tipo || "")
+    .trim()
+    .toLowerCase();
 
-  if (valor === "empresa") {
-    return "empresa";
-  }
-
-  return "pessoa-fisica";
+  return valor === "empresa" ? "empresa" : "pessoa-fisica";
 }
+
 
 function respostaErro(mensagem: string, status = 400) {
   return NextResponse.json(
@@ -351,7 +351,7 @@ export async function POST(request: NextRequest) {
   try {
     const payload = (await request.json()) as CadastroRankingPayload;
 
-    const perfil = normalizarPerfil(payload);
+    const perfil = normalizarPerfil(payload.perfil, payload.tipo);
     const email = texto(payload.email).toLowerCase();
     const telefone = texto(payload.telefone);
     const cidade = texto(payload.cidade);
