@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -7,7 +8,7 @@ export const runtime = "nodejs";
 type PerfilRanking = "pessoa-fisica" | "empresa";
 
 type CadastroRankingPayload = {
-  perfil?: PerfilRanking;
+  perfil?: PerfilRanking | string;
   tipo?: PerfilRanking | string;
   origem?: string;
   nome?: string;
@@ -21,17 +22,23 @@ type CadastroRankingPayload = {
   cidade?: string;
 };
 
-
 type ColunaBanco = {
   column_name: string;
   is_nullable: "YES" | "NO";
+  data_type?: string;
+};
+
+type EstruturaTabela = {
+  existe: boolean;
+  colunas: Set<string>;
+  nullable: Map<string, boolean>;
 };
 
 type UsuarioExistente = {
   id: string;
 };
 
-function limparNumero(valor: string) {
+function limparNumero(valor: unknown) {
   return String(valor || "").replace(/\D/g, "");
 }
 
@@ -45,7 +52,6 @@ function validarEmail(email: string) {
 
 function validarTelefone(telefone: string) {
   const numeros = limparNumero(telefone);
-
   return numeros.length >= 10 && numeros.length <= 11;
 }
 
@@ -113,9 +119,18 @@ function normalizarPerfil(perfil: unknown, tipo: unknown): PerfilRanking {
     .trim()
     .toLowerCase();
 
-  return valor === "empresa" ? "empresa" : "pessoa-fisica";
-}
+  if (
+    valor === "empresa" ||
+    valor === "pj" ||
+    valor === "pessoa-juridica" ||
+    valor === "pessoa jurídica" ||
+    valor.includes("empresa")
+  ) {
+    return "empresa";
+  }
 
+  return "pessoa-fisica";
+}
 
 function respostaErro(mensagem: string, status = 400) {
   return NextResponse.json(
@@ -131,12 +146,13 @@ function quoteIdent(campo: string) {
   return `"${campo.replace(/"/g, '""')}"`;
 }
 
-async function obterEstruturaUsuarios() {
+async function obterEstruturaTabela(nomeTabela: string): Promise<EstruturaTabela> {
   const colunasBanco = (await prisma.$queryRaw`
-    SELECT column_name, is_nullable
+    SELECT column_name, is_nullable, data_type
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = 'usuarios'
+      AND table_name = ${nomeTabela}
+    ORDER BY ordinal_position
   `) as ColunaBanco[];
 
   const colunas = new Set(colunasBanco.map((coluna) => coluna.column_name));
@@ -147,86 +163,94 @@ async function obterEstruturaUsuarios() {
   }
 
   return {
+    existe: colunasBanco.length > 0,
     colunas,
     nullable,
   };
 }
 
-function montarDadosPermitidos({
+function filtrarCamposExistentes({
   colunas,
-  nullable,
-  payload,
-  perfil,
-  cpf,
-  cnpj,
+  dados,
 }: {
   colunas: Set<string>;
-  nullable: Map<string, boolean>;
-  payload: CadastroRankingPayload;
-  perfil: PerfilRanking;
-  cpf: string;
-  cnpj: string;
+  dados: Record<string, string | number | boolean | Date | null>;
 }) {
-  const nomePessoa = texto(payload.nome);
-  const nomeEmpresa =
-    texto(payload.nomeEmpresa) || (perfil === "empresa" ? texto(payload.nome) : "");
+  const dadosPermitidos: Record<string, string | number | boolean | Date | null> =
+    {};
 
-  const responsavel =
-    texto(payload.responsavelEmpresa) ||
-    texto(payload.responsavel) ||
-    (perfil === "empresa" ? texto(payload.nome) : "");
-
-  const nomeFinal = perfil === "empresa" ? nomeEmpresa : nomePessoa;
-  const tipoFinal = perfil === "empresa" ? "Empresa" : "Pessoa física";
-
-  const cpfObrigatorio = colunas.has("cpf") && nullable.get("cpf") === false;
-  const temColunaCnpj = colunas.has("cnpj");
-
-  const cpfParaBanco =
-    perfil === "pessoa-fisica"
-      ? cpf
-      : cpfObrigatorio || !temColunaCnpj
-        ? cnpj
-        : null;
-
-  const dadosBase: Record<string, string | number | Date | null> = {
-    id: crypto.randomUUID(),
-    nome: nomeFinal,
-    email: texto(payload.email).toLowerCase(),
-    telefone: texto(payload.telefone),
-    whatsapp: texto(payload.telefone),
-    cpf: cpfParaBanco,
-    cnpj: perfil === "empresa" ? cnpj : null,
-    documento: perfil === "empresa" ? cnpj : cpf,
-    cidade: texto(payload.cidade),
-    tipo: tipoFinal,
-    perfil,
-    origem: texto(payload.origem) || "ranking-do-bem",
-    destaque:
-      perfil === "empresa"
-        ? "Empresa cadastrada no Ranking do Bem"
-        : "Cadastro realizado no Ranking do Bem",
-    pontos: 0,
-    responsavel,
-    nome_empresa: nomeEmpresa,
-    created_at: new Date(),
-    atualizado_em: new Date(),
-    updated_at: new Date(),
-  };
-
-  const dadosPermitidos: Record<string, string | number | Date | null> = {};
-
-  for (const [campo, valor] of Object.entries(dadosBase)) {
+  for (const [campo, valor] of Object.entries(dados)) {
     if (colunas.has(campo)) {
       dadosPermitidos[campo] = valor;
     }
   }
 
-  return {
-    dadosPermitidos,
-    nomeFinal,
-    tipoFinal,
-  };
+  return dadosPermitidos;
+}
+
+function criarPlaceholder(campo: string, index: number) {
+  if (campo === "metadata") {
+    return `$${index + 1}::jsonb`;
+  }
+
+  return `$${index + 1}`;
+}
+
+async function inserirRegistro({
+  tabela,
+  dados,
+}: {
+  tabela: string;
+  dados: Record<string, string | number | boolean | Date | null>;
+}) {
+  const campos = Object.keys(dados);
+  const valores = Object.values(dados);
+
+  if (campos.length === 0) {
+    throw new Error(`Nenhum campo compatível encontrado para inserir em ${tabela}.`);
+  }
+
+  const camposSql = campos.map(quoteIdent).join(", ");
+  const placeholders = campos
+    .map((campo, index) => criarPlaceholder(campo, index))
+    .join(", ");
+
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO public.${quoteIdent(tabela)} (${camposSql}) VALUES (${placeholders})`,
+    ...valores,
+  );
+}
+
+async function atualizarRegistro({
+  tabela,
+  id,
+  dados,
+}: {
+  tabela: string;
+  id: string;
+  dados: Record<string, string | number | boolean | Date | null>;
+}) {
+  const dadosAtualizacao = { ...dados };
+
+  delete dadosAtualizacao.id;
+  delete dadosAtualizacao.created_at;
+
+  const campos = Object.keys(dadosAtualizacao);
+  const valores = Object.values(dadosAtualizacao);
+
+  if (campos.length === 0) return;
+
+  const setSql = campos
+    .map((campo, index) => `${quoteIdent(campo)} = ${criarPlaceholder(campo, index)}`)
+    .join(", ");
+
+  await prisma.$executeRawUnsafe(
+    `UPDATE public.${quoteIdent(tabela)} SET ${setSql} WHERE id = $${
+      campos.length + 1
+    }`,
+    ...valores,
+    id,
+  );
 }
 
 async function buscarUsuarioExistente({
@@ -248,9 +272,7 @@ async function buscarUsuarioExistente({
       cpf,
     )) as UsuarioExistente[];
 
-    if (encontrados[0]?.id) {
-      return encontrados[0];
-    }
+    if (encontrados[0]?.id) return encontrados[0];
   }
 
   if (perfil === "empresa" && colunas.has("cnpj") && cnpj) {
@@ -259,9 +281,7 @@ async function buscarUsuarioExistente({
       cnpj,
     )) as UsuarioExistente[];
 
-    if (encontrados[0]?.id) {
-      return encontrados[0];
-    }
+    if (encontrados[0]?.id) return encontrados[0];
   }
 
   if (perfil === "empresa" && colunas.has("cpf") && cnpj) {
@@ -270,72 +290,217 @@ async function buscarUsuarioExistente({
       cnpj,
     )) as UsuarioExistente[];
 
-    if (encontrados[0]?.id) {
-      return encontrados[0];
-    }
+    if (encontrados[0]?.id) return encontrados[0];
   }
 
   if (colunas.has("email") && email) {
     const encontrados = (await prisma.$queryRawUnsafe(
-      "SELECT id FROM public.usuarios WHERE email = $1 LIMIT 1",
+      "SELECT id FROM public.usuarios WHERE LOWER(email) = LOWER($1) LIMIT 1",
       email,
     )) as UsuarioExistente[];
 
-    if (encontrados[0]?.id) {
-      return encontrados[0];
-    }
+    if (encontrados[0]?.id) return encontrados[0];
   }
 
   return null;
 }
 
-async function inserirUsuario(dados: Record<string, string | number | Date | null>) {
-  const campos = Object.keys(dados);
-  const valores = Object.values(dados);
+async function cadastroRankingJaRegistrado({
+  documento,
+  email,
+}: {
+  documento: string;
+  email: string;
+}) {
+  const encontrados = (await prisma.$queryRawUnsafe(
+    `
+      SELECT id
+      FROM public.ranking_pontuacoes
+      WHERE tipo_acao = 'cadastro-ranking'
+        AND (
+          participante_documento = $1
+          OR LOWER(participante_email) = LOWER($2)
+        )
+      LIMIT 1
+    `,
+    documento,
+    email,
+  )) as { id: string }[];
 
-  if (campos.length === 0) {
-    throw new Error("Nenhum campo compatível encontrado na tabela usuarios.");
-  }
-
-  const camposSql = campos.map(quoteIdent).join(", ");
-  const placeholders = campos.map((_, index) => `$${index + 1}`).join(", ");
-
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO public.usuarios (${camposSql}) VALUES (${placeholders})`,
-    ...valores,
-  );
-
-  return dados.id ? String(dados.id) : null;
+  return Boolean(encontrados[0]?.id);
 }
 
-async function atualizarUsuario({
-  id,
-  dados,
+function montarDadosUsuario({
+  colunas,
+  nullable,
+  payload,
+  perfil,
+  cpf,
+  cnpj,
+  email,
+  telefone,
 }: {
-  id: string;
-  dados: Record<string, string | number | Date | null>;
+  colunas: Set<string>;
+  nullable: Map<string, boolean>;
+  payload: CadastroRankingPayload;
+  perfil: PerfilRanking;
+  cpf: string;
+  cnpj: string;
+  email: string;
+  telefone: string;
 }) {
-  const dadosAtualizacao = { ...dados };
+  const nomePessoa = texto(payload.nome);
+  const nomeEmpresa =
+    texto(payload.nomeEmpresa) || (perfil === "empresa" ? texto(payload.nome) : "");
 
-  delete dadosAtualizacao.id;
-  delete dadosAtualizacao.created_at;
+  const responsavel =
+    texto(payload.responsavelEmpresa) ||
+    texto(payload.responsavel) ||
+    (perfil === "empresa" ? texto(payload.nome) : "");
 
-  const campos = Object.keys(dadosAtualizacao);
-  const valores = Object.values(dadosAtualizacao);
+  const nomeFinal = perfil === "empresa" ? nomeEmpresa : nomePessoa;
+  const tipoFinal = perfil === "empresa" ? "empresa" : "pessoa-fisica";
+  const documento = perfil === "empresa" ? cnpj : cpf;
 
-  if (campos.length === 0) {
-    return;
-  }
+  const cpfObrigatorio = colunas.has("cpf") && nullable.get("cpf") === false;
+  const temColunaCnpj = colunas.has("cnpj");
 
-  const setSql = campos
-    .map((campo, index) => `${quoteIdent(campo)} = $${index + 1}`)
-    .join(", ");
+  const cpfParaBanco =
+    perfil === "pessoa-fisica"
+      ? cpf
+      : cpfObrigatorio || !temColunaCnpj
+        ? cnpj
+        : null;
 
-  await prisma.$executeRawUnsafe(
-    `UPDATE public.usuarios SET ${setSql} WHERE id = $${campos.length + 1}`,
-    ...valores,
-    id,
-  );
+  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+    id: randomUUID(),
+    nome: nomeFinal,
+    email,
+    telefone,
+    whatsapp: telefone,
+    cpf: cpfParaBanco,
+    cnpj: perfil === "empresa" ? cnpj : null,
+    documento,
+    cidade: texto(payload.cidade),
+    tipo: tipoFinal,
+    perfil,
+    origem: texto(payload.origem) || "ranking-do-bem",
+    destaque:
+      perfil === "empresa"
+        ? "Empresa cadastrada no Ranking do Bem"
+        : "Cadastro realizado no Ranking do Bem",
+    pontos: 0,
+    responsavel,
+    nome_empresa: nomeEmpresa,
+    created_at: new Date(),
+    atualizado_em: new Date(),
+    updated_at: new Date(),
+  };
+
+  return {
+    dadosPermitidos: filtrarCamposExistentes({
+      colunas,
+      dados: dadosBase,
+    }),
+    nomeFinal,
+    tipoFinal,
+    documento,
+    responsavel,
+  };
+}
+
+function montarDadosAtualizacaoUsuario({
+  colunas,
+  nomeFinal,
+  tipoFinal,
+  email,
+  telefone,
+}: {
+  colunas: Set<string>;
+  nomeFinal: string;
+  tipoFinal: string;
+  email: string;
+  telefone: string;
+}) {
+  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+    nome: nomeFinal,
+    email,
+    telefone,
+    whatsapp: telefone,
+    tipo: tipoFinal,
+    updated_at: new Date(),
+    atualizado_em: new Date(),
+  };
+
+  return filtrarCamposExistentes({
+    colunas,
+    dados: dadosBase,
+  });
+}
+
+function montarDadosPontuacao({
+  colunas,
+  usuarioId,
+  nomeFinal,
+  documento,
+  email,
+  telefone,
+  perfil,
+  payload,
+  responsavel,
+}: {
+  colunas: Set<string>;
+  usuarioId: string | null;
+  nomeFinal: string;
+  documento: string;
+  email: string;
+  telefone: string;
+  perfil: PerfilRanking;
+  payload: CadastroRankingPayload;
+  responsavel: string;
+}) {
+  const agora = new Date();
+
+  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+    id: randomUUID(),
+    usuario_id: usuarioId,
+    participante_nome: nomeFinal,
+    participante_documento: documento,
+    participante_email: email,
+    participante_telefone: telefone,
+    categoria: perfil,
+    origem: "manual",
+    tipo_acao: "cadastro-ranking",
+    descricao:
+      perfil === "empresa"
+        ? "Cadastro inicial de empresa no Ranking do Bem"
+        : "Cadastro inicial no Ranking do Bem",
+    pontos: 0,
+    quantidade: 1,
+    multiplicador: 1,
+    referencia_tabela: "usuarios",
+    referencia_id: usuarioId,
+    external_reference: `cadastro-ranking-${perfil}-${documento || email}`,
+    payment_id: null,
+    status: "aprovado",
+    aprovado: true,
+    validado_por: null,
+    validado_em: null,
+    observacao: "Cadastro realizado pelo formulário público do Ranking do Bem.",
+    metadata: JSON.stringify({
+      origem: "formulario-publico-ranking-do-bem",
+      tipo_cadastro: perfil,
+      cidade: texto(payload.cidade),
+      responsavel: perfil === "empresa" ? responsavel : null,
+    }),
+    created_at: agora,
+    updated_at: agora,
+  };
+
+  return filtrarCamposExistentes({
+    colunas,
+    dados: dadosBase,
+  });
 }
 
 export async function GET() {
@@ -355,8 +520,8 @@ export async function POST(request: NextRequest) {
     const email = texto(payload.email).toLowerCase();
     const telefone = texto(payload.telefone);
     const cidade = texto(payload.cidade);
-    const cpf = limparNumero(texto(payload.cpf));
-    const cnpj = limparNumero(texto(payload.cnpj));
+    const cpf = limparNumero(payload.cpf);
+    const cnpj = limparNumero(payload.cnpj);
 
     if (!email || !validarEmail(email)) {
       return respostaErro("Informe um e-mail válido.");
@@ -397,26 +562,34 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const { colunas, nullable } = await obterEstruturaUsuarios();
+    const estruturaUsuarios = await obterEstruturaTabela("usuarios");
 
-    if (colunas.size === 0) {
+    if (!estruturaUsuarios.existe) {
       return respostaErro(
         "A tabela usuarios não foi encontrada no banco de dados.",
         500,
       );
     }
 
-    const { dadosPermitidos, nomeFinal, tipoFinal } = montarDadosPermitidos({
-      colunas,
-      nullable,
+    const {
+      dadosPermitidos,
+      nomeFinal,
+      tipoFinal,
+      documento,
+      responsavel,
+    } = montarDadosUsuario({
+      colunas: estruturaUsuarios.colunas,
+      nullable: estruturaUsuarios.nullable,
       payload,
       perfil,
       cpf,
       cnpj,
+      email,
+      telefone,
     });
 
     const usuarioExistente = await buscarUsuarioExistente({
-      colunas,
+      colunas: estruturaUsuarios.colunas,
       perfil,
       cpf,
       cnpj,
@@ -428,12 +601,54 @@ export async function POST(request: NextRequest) {
     if (usuarioExistente?.id) {
       usuarioId = usuarioExistente.id;
 
-      await atualizarUsuario({
+      const dadosAtualizacao = montarDadosAtualizacaoUsuario({
+        colunas: estruturaUsuarios.colunas,
+        nomeFinal,
+        tipoFinal,
+        email,
+        telefone,
+      });
+
+      await atualizarRegistro({
+        tabela: "usuarios",
         id: usuarioExistente.id,
-        dados: dadosPermitidos,
+        dados: dadosAtualizacao,
       });
     } else {
-      usuarioId = await inserirUsuario(dadosPermitidos);
+      usuarioId = String(dadosPermitidos.id || "");
+
+      await inserirRegistro({
+        tabela: "usuarios",
+        dados: dadosPermitidos,
+      });
+    }
+
+    const estruturaPontuacoes = await obterEstruturaTabela("ranking_pontuacoes");
+
+    if (estruturaPontuacoes.existe) {
+      const jaRegistrado = await cadastroRankingJaRegistrado({
+        documento,
+        email,
+      });
+
+      if (!jaRegistrado) {
+        const dadosPontuacao = montarDadosPontuacao({
+          colunas: estruturaPontuacoes.colunas,
+          usuarioId,
+          nomeFinal,
+          documento,
+          email,
+          telefone,
+          perfil,
+          payload,
+          responsavel,
+        });
+
+        await inserirRegistro({
+          tabela: "ranking_pontuacoes",
+          dados: dadosPontuacao,
+        });
+      }
     }
 
     return NextResponse.json({
@@ -442,7 +657,7 @@ export async function POST(request: NextRequest) {
       participante: {
         id: usuarioId,
         nome: nomeFinal,
-        tipo: tipoFinal,
+        tipo: perfil === "empresa" ? "Empresa" : "Pessoa física",
         perfil,
         cidade,
         pontos: 0,
