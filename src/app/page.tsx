@@ -1540,11 +1540,11 @@ function Contador({ tempoRestante }: { tempoRestante: TempoRestante }) {
           <Tag variant="yellow">Contagem regressiva</Tag>
 
           <h2 className="mt-4 text-3xl font-black leading-tight">
-            Próximo evento: 12 de dezembro de 2026
+            Próximo evento: 04 de dezembro de 2027
           </h2>
 
           <p className="mx-auto mt-3 max-w-3xl text-sm font-bold leading-relaxed text-gray-300">
-            Apresentação do Ecossistema Hot Dogueres, no Parque da Sementeira,
+            1° Festival Cultural Hot Dogueres O Maior Hot Dog Do Brasil, no Parque da Sementeira,
             em Aracaju.
           </p>
         </div>
