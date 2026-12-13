@@ -22,7 +22,7 @@ const CHECKOUT_LIVROS_URL = "/checkout/livros";
 
 const INGRESSOS_VENDIDOS_APRESENTACAO_DO_ECOSSISTEMA_HOT_DOGUERES = 0;
 
-const DATA_EVENTO = new Date("2026-12-12T17:00:00-03:00");
+const DATA_EVENTO = new Date("2027-12-04T19:00:00-03:00");
 
 const DIA_ABERTURA_PREVENDA_LIVROS = 10;
 const DIA_FECHAMENTO_PREVENDA_LIVROS = 20;
@@ -30,7 +30,6 @@ const DIA_ENTREGA_LIVROS = 12;
 
 const ANO_PRIMEIRA_ENTREGA_LIVROS = 2027;
 const MES_PRIMEIRA_ENTREGA_LIVROS = 0;
-const [cadastroRankingSucesso, setCadastroRankingSucesso] = useState(false);
 
 const LOGOS = [
   {
@@ -626,15 +625,6 @@ function ModalLivro({
         onClose();
       }
     }
-useEffect(() => {
-  const params = new URLSearchParams(window.location.search);
-
-  if (params.get("cadastro") === "sucesso") {
-    setCadastroRankingSucesso(true);
-
-    window.history.replaceState(null, "", window.location.pathname);
-  }
-}, []);
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
 
@@ -2169,6 +2159,17 @@ function Footer() {
 }
 
 export default function HomePage() {
+const [cadastroRankingSucesso, setCadastroRankingSucesso] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("cadastro") === "sucesso") {
+      setCadastroRankingSucesso(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
   const [tempoRestante, setTempoRestante] = useState<TempoRestante>({
     dias: 0,
     horas: 0,
