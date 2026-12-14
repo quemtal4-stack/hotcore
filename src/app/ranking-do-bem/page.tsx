@@ -10,6 +10,9 @@ const QUANTIDADE_PARA_LIBERAR_SEXTO = 5;
 const ANO_COLECAO_PADRAO = 2027;
 const ANOS_COLECAO_SUPORTADOS = [2027, 2028] as const;
 
+const TEXTO_AUTORIZACAO_RANKING =
+  "Autorizo o Ecossistema Hot Dogueres a utilizar meu nome, imagem, identificação pública, empresa, posição no ranking, registros de participação, fotos e vídeos relacionados ao Ranking do Bem, eventos, ações sociais, divulgações institucionais, materiais digitais, impressos, redes sociais, site oficial e cerimônias de reconhecimento. Estou ciente de que os primeiros colocados poderão ser divulgados publicamente e chamados ao palco em eventos oficiais de premiação ou reconhecimento.";
+
 const STORAGE_KEYS = {
   cadastro: "hotdogueres_cadastro",
   colecao: (cpf: string) => `hotdogueres_colecao_${limparNumero(cpf)}`,
@@ -458,6 +461,8 @@ export default function CadastroPage() {
   const [projetoUrl, setProjetoUrl] = useState<string | null>(null);
   const [planoUrl, setPlanoUrl] = useState<string | null>(null);
 
+  const [autorizaUsoNomeImagem, setAutorizaUsoNomeImagem] = useState(false);
+
   const mapaIngressosColecao = useMemo(() => {
     return criarMapaIngressosColecao(anoColecao);
   }, [anoColecao]);
@@ -684,8 +689,17 @@ export default function CadastroPage() {
         return;
       }
 
+      if (!autorizaUsoNomeImagem) {
+        setErro(
+          "Para participar oficialmente do Ranking do Bem, é necessário autorizar o uso de nome, imagem e identificação pública.",
+        );
+        return;
+      }
+
       try {
         setEnviando(true);
+
+        const dataAutorizacao = new Date().toISOString();
 
         const resposta = await fetch("/api/ranking/cadastro", {
           method: "POST",
@@ -701,6 +715,12 @@ export default function CadastroPage() {
             perfil: "pessoa-fisica",
             tipo: "pessoa-fisica",
             origem: "ranking-do-bem",
+            autorizaUsoNomeImagem: true,
+            autorizacaoImagemNome: true,
+            identificacaoPublicaAutorizada: true,
+            textoAutorizacao: TEXTO_AUTORIZACAO_RANKING,
+            dataAutorizacao,
+            origemAutorizacao: "cadastro-ranking-do-bem",
           }),
         });
 
@@ -757,8 +777,17 @@ export default function CadastroPage() {
       return;
     }
 
+    if (!autorizaUsoNomeImagem) {
+      setErro(
+        "Para participar oficialmente do Ranking do Bem, é necessário autorizar o uso de nome, imagem, identificação pública e divulgação da empresa.",
+      );
+      return;
+    }
+
     try {
       setEnviando(true);
+
+      const dataAutorizacao = new Date().toISOString();
 
       const resposta = await fetch("/api/ranking/cadastro", {
         method: "POST",
@@ -777,6 +806,12 @@ export default function CadastroPage() {
           perfil: "empresa",
           tipo: "empresa",
           origem: "ranking-do-bem",
+          autorizaUsoNomeImagem: true,
+          autorizacaoImagemNome: true,
+          identificacaoPublicaAutorizada: true,
+          textoAutorizacao: TEXTO_AUTORIZACAO_RANKING,
+          dataAutorizacao,
+          origemAutorizacao: "cadastro-ranking-do-bem",
         }),
       });
 
@@ -990,12 +1025,27 @@ export default function CadastroPage() {
             </h1>
 
             <p className="mt-4 max-w-2xl text-lg text-gray-700">
-              Preencha seus dados para participar do Ranking do Bem como{" "}
+              Preencha seus dados para participar oficialmente do Ranking do Bem
+              como{" "}
               <strong>
                 {perfilRanking === "empresa" ? "empresa" : "pessoa física"}
               </strong>
               .
             </p>
+
+            <div className="mt-5 rounded-3xl border border-yellow-300 bg-yellow-50 p-5">
+              <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
+                Importante
+              </p>
+
+              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+                Compras, ações sociais, parcerias e participações podem gerar
+                pontos, mas não substituem este cadastro. Para aparecer
+                oficialmente no Ranking do Bem e participar das divulgações,
+                reconhecimentos e possíveis premiações, é necessário concluir
+                este cadastro.
+              </p>
+            </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button
@@ -1174,6 +1224,30 @@ export default function CadastroPage() {
                 />
               </div>
 
+              <label className="flex cursor-pointer gap-3 rounded-3xl border border-red-200 bg-red-50 p-5">
+                <input
+                  type="checkbox"
+                  checked={autorizaUsoNomeImagem}
+                  onChange={(event) =>
+                    setAutorizaUsoNomeImagem(event.target.checked)
+                  }
+                  className="mt-1 h-5 w-5 shrink-0 accent-red-600"
+                />
+
+                <span className="text-sm leading-relaxed text-gray-800">
+                  <strong className="block text-gray-950">
+                    Autorização obrigatória para participar do Ranking do Bem
+                  </strong>
+                  Autorizo o uso do meu nome, imagem, identificação pública,
+                  empresa quando aplicável, posição no ranking, fotos e vídeos
+                  relacionados ao Ranking do Bem, ações, eventos, divulgações
+                  institucionais e cerimônias de reconhecimento. Estou ciente de
+                  que os primeiros colocados poderão ser divulgados publicamente
+                  e chamados ao palco em eventos oficiais de premiação ou
+                  reconhecimento.
+                </span>
+              </label>
+
               {erro && (
                 <div className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-600">
                   {erro}
@@ -1202,10 +1276,21 @@ export default function CadastroPage() {
             <div className="mt-8 space-y-4 rounded-3xl bg-gray-50 p-5">
               <div className="rounded-2xl bg-white p-4 shadow-sm">
                 <p className="text-sm font-black text-gray-950">
+                  Cadastro oficial
+                </p>
+                <p className="mt-1 text-sm font-bold text-gray-600">
+                  Para participar oficialmente do Ranking do Bem, é necessário
+                  concluir este cadastro.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-sm font-black text-gray-950">
                   Compras aprovadas
                 </p>
                 <p className="mt-1 text-sm font-bold text-gray-600">
-                  Ingressos, camisas, livros e kits solidários geram pontos.
+                  Ingressos, camisas, livros e kits solidários podem gerar
+                  pontos após confirmação.
                 </p>
               </div>
 
@@ -1214,7 +1299,8 @@ export default function CadastroPage() {
                   Voluntariado
                 </p>
                 <p className="mt-1 text-sm font-bold text-gray-600">
-                  Participações confirmadas em ações sociais também pontuam.
+                  Participações confirmadas em ações sociais também podem
+                  pontuar.
                 </p>
               </div>
 
@@ -1223,20 +1309,22 @@ export default function CadastroPage() {
                   Empresas parceiras
                 </p>
                 <p className="mt-1 text-sm font-bold text-gray-600">
-                  Patrocínios e cotas de parceria entram no Ranking do Bem.
+                  Patrocínios, cotas, permutas e parcerias validadas entram no
+                  Ranking do Bem.
                 </p>
               </div>
             </div>
 
             <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
               <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
-                Cadastro conectado
+                Reconhecimento público
               </p>
 
               <p className="mt-2 text-sm text-gray-700">
-                Este cadastro envia os dados para a API do Ranking do Bem. Após
-                o envio, o participante retorna para a página do ranking com a
-                confirmação de sucesso.
+                Ao se cadastrar, o participante autoriza a divulgação do nome,
+                imagem e identificação pública em materiais oficiais. Os
+                primeiros colocados poderão ser chamados ao palco no evento de
+                reconhecimento do fim do ano.
               </p>
             </div>
           </aside>
@@ -1286,6 +1374,30 @@ export default function CadastroPage() {
             </strong>
             .
           </p>
+
+          <div className="mt-5 rounded-3xl border border-yellow-300 bg-yellow-50 p-5">
+            <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
+              Aviso sobre o Ranking do Bem
+            </p>
+
+            <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+              Esta compra pode gerar pontos quando for aprovada, mas o cadastro
+              de comprador não substitui o cadastro oficial no Ranking do Bem.
+              Para aparecer oficialmente no ranking, participar das divulgações,
+              reconhecimentos e possíveis premiações, cadastre-se na página do
+              Ranking do Bem.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                window.location.href = "/ranking-do-bem";
+              }}
+              className="mt-4 rounded-full bg-gray-950 px-5 py-3 text-sm font-black uppercase tracking-wide text-white hover:bg-gray-800"
+            >
+              Ir para o Ranking do Bem
+            </button>
+          </div>
 
           <form onSubmit={continuarParaPagamento} className="mt-8 space-y-5">
             <div>
