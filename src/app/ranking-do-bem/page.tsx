@@ -1,1407 +1,1563 @@
-import Image from "next/image";
-import Link from "next/link";
-import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
-import SetasNavegacao from "@/components/SetasNavegacao";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
-export const metadata: Metadata = {
-  title: "Ranking do Bem | Hot Dogueres",
-  description:
-    "Conheça o Ranking do Bem: reconhecimento de pessoas físicas, empresas, parceiros e patrocinadores que fortalecem causas sociais, culturais, ambientais e de proteção animal.",
+const VALOR_INGRESSO_COLECIONAVEL = 20;
+const VALOR_SEXTO_INGRESSO = 80;
+const VALOR_HOT_DOG_DAY = 20;
+const MIN_INGRESSOS = 1;
+const QUANTIDADE_PARA_LIBERAR_SEXTO = 5;
+const ANO_COLECAO_PADRAO = 2027;
+const ANOS_COLECAO_SUPORTADOS = [2027, 2028] as const;
+
+const STORAGE_KEYS = {
+  cadastro: "hotdogueres_cadastro",
+  colecao: (cpf: string) => `hotdogueres_colecao_${limparNumero(cpf)}`,
 };
 
-type CategoriaRanking = "pessoa-fisica" | "empresa";
-type SegmentoEmpresaRanking = "alimentacao" | "racao" | "geral";
+type TipoCompra =
+  | "ingresso-solidario-colecionavel"
+  | "hot-dog-day"
+  | "ingresso-projeto-revela"
+  | "cota-projeto-revela";
 
-type RegraPontuacao = {
+type PerfilRanking = "pessoa-fisica" | "empresa";
+type ModoCadastro = "compra" | "ranking";
+
+type IngressoColecaoModelo = {
+  numero?: number;
+  id: string;
   titulo: string;
-  pontos: number | string;
   descricao: string;
+  imagem: string;
+  tag: string;
+  especial?: boolean;
+  colecaoAno?: number;
 };
 
-type ParticipanteRanking = {
-  id: string;
-  nome: string;
-  categoria: CategoriaRanking;
-  tipo: "Pessoa física" | "Empresa";
-  pontos: number;
-  segmentoEmpresa?: SegmentoEmpresaRanking;
-  cidade?: string;
-  destaque?: string;
-  ultimaPontuacao?: string;
-};
-
-type CompraIngressoRankingDb = {
-  quantidade: number | null;
-  modelo_id: string | null;
-  modelo_numero: number | null;
-};
-
-type PedidoCamisaRankingDb = {
+type IngressoColecaoLocal = IngressoColecaoModelo & {
   quantidade: number;
+  status: "pendente";
+  nomeEternizado?: string;
+  nome_eternizado?: string;
 };
 
-type PedidoKitRankingDb = {
-  quantidade: number;
-  valor_unitario: unknown;
+type ResultadoApi = {
+  ok?: boolean;
+  erro?: string;
+  error?: string;
+  message?: string;
+  mensagem?: string;
 };
 
-type PedidoLivroRankingDb = {
-  quantidade: number;
-  livros: {
-    numero_edicao: number;
-    inclui_box: boolean | null;
-  } | null;
-};
-
-type MembroClubeRankingDb = {
-  id: string;
-};
-
-type UsuarioRankingDb = {
-  id: string;
-  nome: string;
-  tipo: string | null;
-  compras_ingressos: CompraIngressoRankingDb[];
-  pedidos_camisa: PedidoCamisaRankingDb[];
-  pedidos_kit_alimentacao: PedidoKitRankingDb[];
-  pedidos_livro: PedidoLivroRankingDb[];
-  membros_clube: MembroClubeRankingDb[];
-};
-
-const STATUS_APROVADOS = [
-  "aprovado",
-  "approved",
-  "paid",
-  "pago",
-  "confirmado",
-  "concluido",
-  "concluído",
-];
-
-const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
-
-const PONTOS_INGRESSO_APROVADO = 100;
-
-const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
-  {
-    titulo: "Cota 01 — Semente de Talento",
-    pontos: 100,
-    descricao:
-      "Apoio de R$ 100,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
-  },
-  {
-    titulo: "Cota 02 — Incentivador",
-    pontos: 220,
-    descricao:
-      "Apoio de R$ 200,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
-  },
-  {
-    titulo: "Cota 03 — Desenvolvedor",
-    pontos: 380,
-    descricao:
-      "Apoio de R$ 325,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
-  },
-  {
-    titulo: "Cota 04 — Adotante Integral",
-    pontos: 800,
-    descricao:
-      "Apoio de R$ 650,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
-  },
-];
-
-const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
-  {
-    titulo: "Compra de ingresso",
-    pontos: PONTOS_INGRESSO_APROVADO,
-    descricao:
-      "Cada ingresso de R$ 100,00 comprado e aprovado gera 100 pontos no Ranking do Bem.",
-  },
-  ...COTAS_PROJETO_REVELA,
-  {
-    titulo: "Presença confirmada no evento",
-    pontos: 50,
-    descricao:
-      "Participante presente em evento oficial da Hot Dogueres, com confirmação da equipe.",
-  },
-  {
-    titulo: "Clube de membros ativo",
-    pontos: 50,
-    descricao:
-      "Pontuação para membros ativos do Clube Hot Dogueres com participação regular.",
-  },
-  {
-    titulo: "Ingresso colecionável ou eternizado",
-    pontos: 30,
-    descricao:
-      "Compra de ingresso colecionável, histórico ou eternizado aprovado no sistema.",
-  },
-  {
-    titulo: "Compra de camisa oficial",
-    pontos: 25,
-    descricao: "Cada camisa oficial comprada e aprovada gera pontos.",
-  },
-  {
-    titulo: "Kit solidário 01",
-    pontos: 10,
-    descricao: "Compra de kit de entrada de alimento ou ração.",
-  },
-  {
-    titulo: "Kit solidário 02",
-    pontos: 20,
-    descricao: "Compra de kit intermediário de alimento ou ração.",
-  },
-  {
-    titulo: "Kit solidário 03",
-    pontos: 30,
-    descricao: "Compra de kit avançado de alimento ou ração.",
-  },
-  {
-    titulo: "Kit solidário 04",
-    pontos: 50,
-    descricao: "Compra do maior kit de alimento ou ração.",
-  },
-  {
-    titulo: "Livro 1 / Box especial",
-    pontos: 100,
-    descricao: "Compra do primeiro livro ou kit box especial da coleção.",
-  },
-  {
-    titulo: "Demais livros",
-    pontos: 80,
-    descricao: "Compra dos demais livros da coleção Hot Dogueres.",
-  },
-  {
-    titulo: "Voluntário em evento",
-    pontos: 100,
-    descricao:
-      "Participação confirmada como voluntário em evento, ação social ou ação de apoio.",
-  },
-  {
-    titulo: "Doação validada pela equipe",
-    pontos: "20 a 300",
-    descricao:
-      "Doações extras de alimentos, ração, materiais ou apoio logístico podem pontuar após validação manual.",
-  },
-  {
-    titulo: "Participação em campanha especial",
-    pontos: "50 a 200",
-    descricao:
-      "Participação em campanhas oficiais da Hot Dogueres pode gerar pontos conforme regulamento divulgado.",
-  },
-];
-
-const REGRAS_EMPRESAS: RegraPontuacao[] = [
-  ...COTAS_PROJETO_REVELA,
-  {
-    titulo: "Patrocínio confirmado",
-    pontos: 150,
-    descricao:
-      "Pontuação inicial para empresas que confirmam patrocínio, cota de evento ou apoio institucional no prazo.",
-  },
-  {
-    titulo: "Presença no evento",
-    pontos: 100,
-    descricao:
-      "Empresa com representante presente em evento, ação social ou projeto oficial.",
-  },
-  {
-    titulo: "Ativação da marca",
-    pontos: 150,
-    descricao:
-      "Montagem de stand, ação promocional, experiência de marca ou participação ativa no evento.",
-  },
-  {
-    titulo: "Doação de produto",
-    pontos: "100 a 300",
-    descricao:
-      "Doação de produtos, brindes, alimentos, água, ração ou materiais para ações do ecossistema.",
-  },
-  {
-    titulo: "Ação social, animal ou ambiental",
-    pontos: 150,
-    descricao:
-      "Participação em ações com crianças, comunidades, animais, reciclagem ou meio ambiente.",
-  },
-  {
-    titulo: "Parceiro anual ativo",
-    pontos: 100,
-    descricao:
-      "Pontuação mensal para empresas parceiras anuais com compromisso ativo e pagamento em dia.",
-  },
-  {
-    titulo: "Divulgação oficial",
-    pontos: 40,
-    descricao:
-      "Publicação autorizada da parceria nas redes sociais ou canais oficiais da empresa.",
-  },
-  {
-    titulo: "Permuta aprovada",
-    pontos: "100 a 1.000+",
-    descricao:
-      "Pontuação para permutas validadas manualmente conforme tamanho, recorrência e importância da entrega.",
-  },
-  {
-    titulo: "Apoio estrutural ao evento",
-    pontos: "200 a 1.000+",
-    descricao:
-      "Empresas que ajudarem com estrutura, transporte, som, palco, segurança, mídia ou operação podem receber pontuação extra validada.",
-  },
-];
-
-const ITENS_CALCULO = [
-  "Compras aprovadas de ingressos",
-  "Compras aprovadas de camisas oficiais",
-  "Compras aprovadas de kits solidários",
-  "Compras aprovadas de livros da coleção",
-  "Membro ativo do Clube Hot Dogueres",
-  "Cotas do Projeto Revela após confirmação e validação",
-  "Presença confirmada em evento",
-  "Participação como voluntário",
-  "Doações, patrocínios, permutas e apoios institucionais",
-];
-
-const RECONHECIMENTOS_2027 = [
-  {
-    titulo: "Pessoa física",
-    destaque: "Certificado, medalha e homenagem no palco",
-    texto:
-      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário e medalha pela contribuição realizada.",
-  },
-  {
-    titulo: "Pessoa jurídica",
-    destaque: "Troféu Eraldo de Boas Ações",
-    texto:
-      "A empresa em destaque poderá receber uma homenagem no palco e o Troféu Eraldo de Boas Ações, em reconhecimento à sua participação e apoio às ações do Ecossistema Hot Dogueres. O restante da homenagem será surpresa.",
-  },
-  {
-    titulo: "Critério principal",
-    destaque: "Reconhecimento pela causa",
-    texto:
-      "Não é sorteio e não é promessa de prêmio. O reconhecimento considera pontos acumulados, ações aprovadas, presença confirmada quando exigida e validação da equipe Hot Dogueres.",
-  },
-];
-
-const REGULAMENTO_RECONHECIMENTO = [
-  "O Ranking do Bem não é sorteio, rifa, concurso aleatório ou promessa de ganho financeiro.",
-  "A participação deve ter como objetivo principal apoiar ações sociais, culturais, educativas, ambientais e de proteção animal.",
-  "Os pontos servem para reconhecer publicamente boas ações já realizadas e aprovadas.",
-  "Compras e assinaturas só pontuam após confirmação de pagamento aprovado.",
-  "Ações presenciais, voluntariado, doações, permutas e apoios extras podem depender de validação manual da equipe.",
-  "Para receber reconhecimento presencial no evento, poderá ser exigida presença do participante ou representante oficial.",
-  "A data prevista para a homenagem no palco é 04 de dezembro de 2027, podendo ser ajustada conforme organização do evento.",
-  "Pessoa física e pessoa jurídica terão reconhecimentos separados, respeitando suas categorias dentro do Ranking do Bem.",
-  "A empresa em destaque poderá receber o Troféu Eraldo de Boas Ações em homenagem pública no palco.",
-  "Os critérios finais, posições reconhecidas e detalhes das homenagens poderão ser divulgados previamente em regulamento próprio.",
-];
-
-function paraNumero(valor: unknown) {
-  if (typeof valor === "number") {
-    return Number.isFinite(valor) ? valor : 0;
-  }
-
-  if (typeof valor === "string") {
-    const numero = Number(valor);
-    return Number.isFinite(numero) ? numero : 0;
-  }
-
-  if (
-    valor &&
-    typeof valor === "object" &&
-    "toNumber" in valor &&
-    typeof (valor as { toNumber: () => number }).toNumber === "function"
-  ) {
-    return (valor as { toNumber: () => number }).toNumber();
-  }
-
-  const numero = Number(valor);
-
-  return Number.isFinite(numero) ? numero : 0;
+function limparNumero(valor: string) {
+  return String(valor || "").replace(/\D/g, "");
 }
 
-function normalizarTexto(valor: string | null | undefined) {
-  return String(valor || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-}
+function normalizarAnoColecao(valor?: string | null) {
+  const ano = Number(valor);
 
-function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
-  const tipo = normalizarTexto(tipoUsuario);
-
-  if (
-    tipo.includes("empresa") ||
-    tipo.includes("patrocinador") ||
-    tipo.includes("parceiro")
-  ) {
-    return "empresa";
+  if (ANOS_COLECAO_SUPORTADOS.includes(ano as 2027 | 2028)) {
+    return ano;
   }
 
-  return "pessoa-fisica";
+  return ANO_COLECAO_PADRAO;
 }
 
-function obterSegmentoEmpresa(tipoUsuario: string | null): SegmentoEmpresaRanking {
-  const tipo = normalizarTexto(tipoUsuario);
-
-  if (
-    tipo.includes("racao") ||
-    tipo.includes("pet") ||
-    tipo.includes("animal") ||
-    tipo.includes("cota racao") ||
-    tipo.includes("alimentacao animal")
-  ) {
-    return "racao";
-  }
-
-  if (
-    tipo.includes("alimentacao") ||
-    tipo.includes("alimento") ||
-    tipo.includes("cesta") ||
-    tipo.includes("cota alimentacao") ||
-    tipo.includes("restaurante") ||
-    tipo.includes("mercado") ||
-    tipo.includes("supermercado") ||
-    tipo.includes("gastronomia")
-  ) {
-    return "alimentacao";
-  }
-
-  return "geral";
-}
-
-function obterPontosKit(valorUnitario: number) {
-  if (valorUnitario <= 25) return 10;
-  if (valorUnitario <= 80) return 20;
-  if (valorUnitario <= 150) return 30;
-  return 50;
-}
-
-function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
-  const pontosIngressos = usuario.compras_ingressos.reduce(
-    (total, compra) =>
-      total + (compra.quantidade || 0) * PONTOS_INGRESSO_APROVADO,
-    0,
-  );
-
-  const pontosIngressosEternizados = usuario.compras_ingressos.reduce(
-    (total, compra) => {
-      const temModeloColecionavel =
-        Boolean(compra.modelo_id) || Boolean(compra.modelo_numero);
-
-      return temModeloColecionavel
-        ? total + (compra.quantidade || 0) * 30
-        : total;
-    },
-    0,
-  );
-
-  const pontosCamisas = usuario.pedidos_camisa.reduce(
-    (total, pedido) => total + pedido.quantidade * 25,
-    0,
-  );
-
-  const pontosKits = usuario.pedidos_kit_alimentacao.reduce(
-    (total, pedido) =>
-      total +
-      pedido.quantidade * obterPontosKit(paraNumero(pedido.valor_unitario)),
-    0,
-  );
-
-  const pontosLivros = usuario.pedidos_livro.reduce((total, pedido) => {
-    const livro = pedido.livros;
-
-    if (!livro) return total;
-
-    const pontosPorLivro =
-      livro.numero_edicao === 1 || livro.inclui_box ? 100 : 80;
-
-    return total + pedido.quantidade * pontosPorLivro;
-  }, 0);
-
-  const pontosClube = usuario.membros_clube.length * 50;
-
-  const total =
-    pontosIngressos +
-    pontosIngressosEternizados +
-    pontosCamisas +
-    pontosKits +
-    pontosLivros +
-    pontosClube;
-
-  const destaques = [
-    { texto: "Compra de ingresso aprovada", pontos: pontosIngressos },
+function criarMapaIngressosColecao(anoColecao: number): IngressoColecaoModelo[] {
+  return [
     {
-      texto: "Ingresso colecionável / eternizado",
-      pontos: pontosIngressosEternizados,
+      numero: 1,
+      id: `fundador-${anoColecao}`,
+      titulo: "Fundador",
+      descricao:
+        "Ingresso especial para quem entra na história desde o começo do Hot Dogueres Solidário.",
+      imagem: `/ingressos/${anoColecao}/ingresso-01-${anoColecao}.png`,
+      tag: `Ingresso #1 • Coleção ${anoColecao}`,
+      colecaoAno: anoColecao,
     },
-    { texto: "Compra de camisa oficial", pontos: pontosCamisas },
-    { texto: "Compra de kit solidário", pontos: pontosKits },
-    { texto: "Compra de livro da coleção", pontos: pontosLivros },
-    { texto: "Membro ativo do clube", pontos: pontosClube },
+    {
+      numero: 2,
+      id: `gigante-solidario-${anoColecao}`,
+      titulo: "Gigante Solidário",
+      descricao:
+        "Um ingresso criado para representar a força da solidariedade em torno do hot dog gigante.",
+      imagem: `/ingressos/${anoColecao}/ingresso-02-${anoColecao}.png`,
+      tag: `Ingresso #2 • Coleção ${anoColecao}`,
+      colecaoAno: anoColecao,
+    },
+    {
+      numero: 3,
+      id: `raizes-do-futuro-${anoColecao}`,
+      titulo: "Raízes do Futuro",
+      descricao:
+        "Ingresso ligado ao futuro, ao meio ambiente e às ações que plantam esperança para as próximas gerações.",
+      imagem: `/ingressos/${anoColecao}/ingresso-03-${anoColecao}.png`,
+      tag: `Ingresso #3 • Coleção ${anoColecao}`,
+      colecaoAno: anoColecao,
+    },
+    {
+      numero: 4,
+      id: `amigos-de-pata-${anoColecao}`,
+      titulo: "Amigos de Pata",
+      descricao:
+        "Ingresso dedicado ao cuidado, proteção e apoio aos animais que precisam de ajuda.",
+      imagem: `/ingressos/${anoColecao}/ingresso-04-${anoColecao}.png`,
+      tag: `Ingresso #4 • Coleção ${anoColecao}`,
+      colecaoAno: anoColecao,
+    },
+    {
+      numero: 5,
+      id: `sua-fome-ajuda-a-quem-precisa-${anoColecao}`,
+      titulo: "Sua Fome Ajuda a Quem Precisa",
+      descricao:
+        "Cada participação fortalece uma corrente de alimento, dignidade e apoio a quem mais precisa.",
+      imagem: `/ingressos/${anoColecao}/ingresso-05-${anoColecao}.png`,
+      tag: `Ingresso #5 • Coleção ${anoColecao}`,
+      colecaoAno: anoColecao,
+    },
   ];
+}
 
-  const maiorDestaque = destaques
-    .filter((item) => item.pontos > 0)
-    .sort((a, b) => b.pontos - a.pontos)[0];
-
+function criarIngressoEternizado(anoColecao: number): IngressoColecaoModelo {
   return {
-    total,
-    destaque: maiorDestaque?.texto || "Participante cadastrado",
+    numero: 6,
+    id: `eternizados-${anoColecao}`,
+    titulo: `Eternizados ${anoColecao}`,
+    descricao:
+      "Ingresso especial para quem desbloqueia a peça mais exclusiva da coleção.",
+    imagem: `/ingressos/${anoColecao}/ingresso-eternizados-${anoColecao}.png`,
+    tag: `Ingresso especial • Coleção ${anoColecao}`,
+    especial: true,
+    colecaoAno: anoColecao,
   };
 }
 
-function ordenarRanking(participantes: ParticipanteRanking[]) {
-  return [...participantes].sort((a, b) => {
-    if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-    return a.nome.localeCompare(b.nome, "pt-BR");
-  });
+function formatarCpf(valor: string) {
+  const numeros = limparNumero(valor).slice(0, 11);
+
+  return numeros
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1-$2");
 }
 
-function filtrarRankingPorCategoria(
-  participantes: ParticipanteRanking[],
-  categoria: CategoriaRanking,
-) {
-  return ordenarRanking(
-    participantes.filter((participante) => participante.categoria === categoria),
+function formatarCnpj(valor: string) {
+  const numeros = limparNumero(valor).slice(0, 14);
+
+  return numeros
+    .replace(/^(\d{2})(\d)/, "$1.$2")
+    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1/$2")
+    .replace(/(\d{4})(\d)/, "$1-$2");
+}
+
+function formatarTelefone(valor: string) {
+  const numeros = limparNumero(valor).slice(0, 11);
+
+  if (numeros.length <= 10) {
+    return numeros
+      .replace(/^(\d{2})(\d)/, "($1) $2")
+      .replace(/(\d{4})(\d)/, "$1-$2");
+  }
+
+  return numeros
+    .replace(/^(\d{2})(\d)/, "($1) $2")
+    .replace(/(\d{5})(\d)/, "$1-$2");
+}
+
+function formatarMoeda(valor: number) {
+  const valorSeguro = Number.isFinite(valor) ? valor : 0;
+
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(valorSeguro);
+}
+
+function validarCpf(cpf: string) {
+  const numeros = limparNumero(cpf);
+
+  if (numeros.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(numeros)) return false;
+
+  let soma = 0;
+
+  for (let i = 0; i < 9; i++) {
+    soma += Number(numeros[i]) * (10 - i);
+  }
+
+  let primeiroDigito = 11 - (soma % 11);
+  if (primeiroDigito >= 10) primeiroDigito = 0;
+
+  if (primeiroDigito !== Number(numeros[9])) return false;
+
+  soma = 0;
+
+  for (let i = 0; i < 10; i++) {
+    soma += Number(numeros[i]) * (11 - i);
+  }
+
+  let segundoDigito = 11 - (soma % 11);
+  if (segundoDigito >= 10) segundoDigito = 0;
+
+  return segundoDigito === Number(numeros[10]);
+}
+
+function validarCnpj(cnpj: string) {
+  const numeros = limparNumero(cnpj);
+
+  if (numeros.length !== 14) return false;
+  if (/^(\d)\1{13}$/.test(numeros)) return false;
+
+  const calcularDigito = (base: string, pesos: number[]) => {
+    const soma = base
+      .split("")
+      .reduce((total, numero, index) => total + Number(numero) * pesos[index], 0);
+
+    const resto = soma % 11;
+
+    return resto < 2 ? 0 : 11 - resto;
+  };
+
+  const primeiroDigito = calcularDigito(numeros.slice(0, 12), [
+    5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
+  ]);
+
+  const segundoDigito = calcularDigito(numeros.slice(0, 13), [
+    6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
+  ]);
+
+  return (
+    primeiroDigito === Number(numeros[12]) &&
+    segundoDigito === Number(numeros[13])
   );
 }
 
-function filtrarRankingEmpresaPorSegmento(
-  participantes: ParticipanteRanking[],
-  segmento: SegmentoEmpresaRanking,
-) {
-  return ordenarRanking(
-    participantes.filter(
-      (participante) =>
-        participante.categoria === "empresa" &&
-        participante.segmentoEmpresa === segmento,
-    ),
-  );
+function validarEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-function top3(participantes: ParticipanteRanking[]) {
-  return ordenarRanking(participantes).slice(0, 3);
+function validarTelefone(telefone: string) {
+  const numeros = limparNumero(telefone);
+
+  return numeros.length >= 10 && numeros.length <= 11;
 }
 
-function obterClassePosicao(posicao: number) {
-  if (posicao === 1) return "bg-[#FCEBB6] text-[#7A4B16] ring-[#E8BD48]";
-  if (posicao === 2) return "bg-[#F1F3F5] text-[#5B6470] ring-[#D9DEE5]";
-  if (posicao === 3) return "bg-[#F8E8DC] text-[#9A5131] ring-[#E9C1A7]";
-  return "bg-[#FDF5E6] text-[#7A4B16] ring-[#E9DDC9]";
-}
-
-function obterMedalha(posicao: number) {
-  if (posicao === 1) return "🥇";
-  if (posicao === 2) return "🥈";
-  if (posicao === 3) return "🥉";
-  return "⭐";
-}
-
-async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
+async function lerRespostaJsonSegura(resposta: Response): Promise<ResultadoApi | null> {
   try {
-    const usuarios = await prisma.usuarios.findMany({
-      select: {
-        id: true,
-        nome: true,
-        tipo: true,
-        compras_ingressos: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: {
-            quantidade: true,
-            modelo_id: true,
-            modelo_numero: true,
-          },
-        },
-        pedidos_camisa: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: { quantidade: true },
-        },
-        pedidos_kit_alimentacao: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: {
-            quantidade: true,
-            valor_unitario: true,
-          },
-        },
-        pedidos_livro: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: {
-            quantidade: true,
-            livros: {
-              select: {
-                numero_edicao: true,
-                inclui_box: true,
-              },
-            },
-          },
-        },
-        membros_clube: {
-          where: { status: { in: STATUS_MEMBRO_ATIVO } },
-          select: { id: true },
-        },
-      },
-    });
-
-    return (usuarios as UsuarioRankingDb[])
-      .map((usuario) => {
-        const categoria = obterCategoriaUsuario(usuario.tipo);
-        const segmentoEmpresa =
-          categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
-
-        const pontuacao = calcularPontuacaoUsuario(usuario);
-
-        return {
-          id: usuario.id,
-          nome: usuario.nome,
-          categoria,
-          segmentoEmpresa,
-          tipo:
-            categoria === "empresa"
-              ? ("Empresa" as const)
-              : ("Pessoa física" as const),
-          pontos: pontuacao.total,
-          destaque: pontuacao.destaque,
-          ultimaPontuacao: "Pontuação calculada por ações aprovadas",
-        };
-      })
-      .filter((participante) => participante.pontos > 0);
-  } catch (erro) {
-    console.error("Erro ao carregar Ranking do Bem:", erro);
-    return [];
+    return (await resposta.json()) as ResultadoApi;
+  } catch {
+    return null;
   }
 }
 
-function SectionHeader({
-  label,
-  title,
-  description,
-  centered = false,
-}: {
-  label: string;
-  title: string;
-  description?: string;
-  centered?: boolean;
-}) {
-  return (
-    <div className={centered ? "mb-8 text-center" : "mb-8"}>
-      <p className="inline-flex rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
-        {label}
-      </p>
+function normalizarQuantidadeIngressos(valor: string | number | null) {
+  const numero = Number(valor);
 
-      <h2 className="mt-4 font-display text-3xl font-black leading-tight text-[#2D2A26] md:text-4xl">
-        {title}
-      </h2>
+  if (!Number.isFinite(numero)) {
+    return MIN_INGRESSOS;
+  }
 
-      {description && (
-        <p
-          className={`mt-4 max-w-3xl text-base leading-relaxed text-[#625B52] md:text-lg ${
-            centered ? "mx-auto" : ""
-          }`}
-        >
-          {description}
-        </p>
-      )}
-    </div>
-  );
+  const inteiro = Math.floor(numero);
+
+  return Math.max(inteiro, MIN_INGRESSOS);
 }
 
-function CardEstatistica({
-  titulo,
-  valor,
-  detalhe,
-  cor,
-}: {
-  titulo: string;
-  valor: string | number;
-  detalhe?: string;
-  cor: string;
-}) {
-  return (
-    <article className="rounded-3xl border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] transition hover:-translate-y-1 hover:shadow-lg">
-      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#83796C]">
-        {titulo}
-      </p>
-      <p className={`mt-3 font-display text-4xl font-black md:text-5xl ${cor}`}>
-        {valor}
-      </p>
-      {detalhe && <p className="mt-2 text-sm text-[#83796C]">{detalhe}</p>}
-    </article>
-  );
+function parametroAtivo(params: URLSearchParams, nomes: string[]) {
+  return nomes.some((nome) => {
+    const valor = params.get(nome)?.toLowerCase();
+
+    return (
+      valor === "sim" ||
+      valor === "true" ||
+      valor === "1" ||
+      valor === "yes"
+    );
+  });
 }
 
-function ListaRanking({
-  titulo,
-  descricao,
-  participantes,
-  vazioTitulo,
-  vazioDescricao,
-  etiqueta = "Top 3",
+function calcularKgAlimentos(
+  ehHotDogDay: boolean,
+  ingressosNormais: number,
+  incluirSextoIngresso: boolean,
+) {
+  if (ehHotDogDay) {
+    return 0;
+  }
+
+  return ingressosNormais + (incluirSextoIngresso ? 3 : 0);
+}
+
+function chaveColecaoPorCpf(cpf: string) {
+  return STORAGE_KEYS.colecao(cpf);
+}
+
+function montarColecaoPorParametro(
+  ingressosSelecionados: string | null,
+  mapaIngressosColecao: IngressoColecaoModelo[],
+  ingressoEternizado: IngressoColecaoModelo,
+): IngressoColecaoLocal[] {
+  if (!ingressosSelecionados) {
+    return [];
+  }
+
+  const colecao: IngressoColecaoLocal[] = [];
+
+  for (const item of ingressosSelecionados.split(",")) {
+    const [numeroTexto, quantidadeTexto] = item.split(":");
+    const numero = Number(numeroTexto);
+    const quantidade = Number(quantidadeTexto);
+
+    const ingresso =
+      numero === ingressoEternizado.numero
+        ? ingressoEternizado
+        : mapaIngressosColecao.find((modelo) => modelo.numero === numero);
+
+    if (!ingresso || !Number.isFinite(quantidade) || quantidade <= 0) {
+      continue;
+    }
+
+    colecao.push({
+      ...ingresso,
+      quantidade: Math.floor(quantidade),
+      status: "pendente",
+    });
+  }
+
+  return colecao;
+}
+
+function montarColecaoPadrao(
+  quantidadeIngressos: number,
+  mapaIngressosColecao: IngressoColecaoModelo[],
+) {
+  const quantidadeSegura = normalizarQuantidadeIngressos(quantidadeIngressos);
+  const colecao: IngressoColecaoLocal[] = [];
+  let quantidadeRestante = quantidadeSegura;
+
+  for (const ingresso of mapaIngressosColecao) {
+    if (quantidadeRestante <= 0) {
+      break;
+    }
+
+    colecao.push({
+      ...ingresso,
+      quantidade: 1,
+      status: "pendente",
+    });
+
+    quantidadeRestante -= 1;
+  }
+
+  if (quantidadeRestante > 0 && colecao[0]) {
+    colecao[0].quantidade += quantidadeRestante;
+  }
+
+  return colecao;
+}
+
+function salvarPastaColecionadorLocal({
+  cpf,
+  incluirSextoIngresso,
+  quantidadeIngressos,
+  nomeIngressoEternizado,
+  mapaIngressosColecao,
+  ingressoEternizado,
 }: {
-  titulo: string;
-  descricao: string;
-  participantes: ParticipanteRanking[];
-  vazioTitulo: string;
-  vazioDescricao: string;
-  etiqueta?: string;
+  cpf: string;
+  incluirSextoIngresso: boolean;
+  quantidadeIngressos: number;
+  nomeIngressoEternizado: string;
+  mapaIngressosColecao: IngressoColecaoModelo[];
+  ingressoEternizado: IngressoColecaoModelo;
 }) {
-  return (
-    <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
-      <SectionHeader
-        label={etiqueta}
-        title={titulo}
-        description={descricao}
-        centered
-      />
+  const chave = chaveColecaoPorCpf(cpf);
 
-      <div className="space-y-3">
-        {participantes.length > 0 ? (
-          participantes.map((participante, index) => {
-            const posicao = index + 1;
+  const params = new URLSearchParams(window.location.search);
+  const ingressosSelecionados = params.get("ingressosSelecionados");
 
-            return (
-              <article
-                key={participante.id}
-                className="flex flex-col gap-4 rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 md:flex-row md:items-center md:justify-between"
+  let colecao = montarColecaoPorParametro(
+    ingressosSelecionados,
+    mapaIngressosColecao,
+    ingressoEternizado,
+  );
+
+  if (colecao.length === 0) {
+    colecao = montarColecaoPadrao(quantidadeIngressos, mapaIngressosColecao);
+  }
+
+  if (incluirSextoIngresso) {
+    const jaTemSexto = colecao.some(
+      (ingresso) => ingresso.numero === ingressoEternizado.numero,
+    );
+
+    if (!jaTemSexto) {
+      colecao.push({
+        ...ingressoEternizado,
+        quantidade: 1,
+        status: "pendente",
+        nomeEternizado: nomeIngressoEternizado,
+        nome_eternizado: nomeIngressoEternizado,
+      });
+    }
+  }
+
+  localStorage.setItem(chave, JSON.stringify(colecao));
+}
+
+function obterResumoIngressosSelecionados(
+  ingressosSelecionados: string | null,
+  mapaIngressosColecao: IngressoColecaoModelo[],
+  ingressoEternizado: IngressoColecaoModelo,
+) {
+  const colecao = montarColecaoPorParametro(
+    ingressosSelecionados,
+    mapaIngressosColecao,
+    ingressoEternizado,
+  );
+
+  return colecao.map((ingresso) => `${ingresso.titulo} (${ingresso.quantidade}x)`);
+}
+
+export default function CadastroPage() {
+  const [carregouParametros, setCarregouParametros] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+
+  const [modoCadastro, setModoCadastro] = useState<ModoCadastro>("compra");
+  const [perfilRanking, setPerfilRanking] =
+    useState<PerfilRanking>("pessoa-fisica");
+
+  const [anoColecao, setAnoColecao] = useState(ANO_COLECAO_PADRAO);
+  const [quantidadeIngressos, setQuantidadeIngressos] = useState(1);
+  const [incluirSextoIngresso, setIncluirSextoIngresso] = useState(false);
+  const [ingressosSelecionadosParametro, setIngressosSelecionadosParametro] =
+    useState<string | null>(null);
+
+  const [tipoCompra, setTipoCompra] = useState<TipoCompra>(
+    "ingresso-solidario-colecionavel",
+  );
+
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [cpf, setCpf] = useState("");
+
+  const [nomeEmpresa, setNomeEmpresa] = useState("");
+  const [cnpj, setCnpj] = useState("");
+  const [responsavelEmpresa, setResponsavelEmpresa] = useState("");
+  const [cidade, setCidade] = useState("Aracaju/SE");
+
+  const [erro, setErro] = useState("");
+  const [nomeIngressoEternizado, setNomeIngressoEternizado] = useState("");
+
+  const [modoAdminTeste, setModoAdminTeste] = useState(false);
+  const [valorAdminTeste, setValorAdminTeste] = useState<number | null>(null);
+
+  const [valorUrl, setValorUrl] = useState<number | null>(null);
+  const [projetoUrl, setProjetoUrl] = useState<string | null>(null);
+  const [planoUrl, setPlanoUrl] = useState<string | null>(null);
+
+  const mapaIngressosColecao = useMemo(() => {
+    return criarMapaIngressosColecao(anoColecao);
+  }, [anoColecao]);
+
+  const ingressoEternizado = useMemo(() => {
+    return criarIngressoEternizado(anoColecao);
+  }, [anoColecao]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    const anoColecaoParametro = normalizarAnoColecao(
+      params.get("anoColecao") || params.get("colecaoAno") || params.get("ano"),
+    );
+
+    setAnoColecao(anoColecaoParametro);
+
+    const tipoParam = params.get("tipo");
+    const perfilParam = params.get("perfil");
+
+    const ehCadastroRanking =
+      tipoParam === "ranking-do-bem" ||
+      params.get("modo") === "ranking" ||
+      params.get("origem") === "ranking-do-bem" ||
+      params.get("ranking") === "true";
+
+    if (ehCadastroRanking) {
+      setModoCadastro("ranking");
+      setPerfilRanking(perfilParam === "empresa" ? "empresa" : "pessoa-fisica");
+      setCarregouParametros(true);
+      return;
+    }
+
+    const adminAtivo =
+      params.get("admin") === "true" || params.get("teste") === "true";
+
+    const valorParam = Number(params.get("valor"));
+
+    setModoAdminTeste(adminAtivo);
+
+    if (adminAtivo && Number.isFinite(valorParam) && valorParam > 0) {
+      setValorAdminTeste(valorParam);
+    }
+
+    if (Number.isFinite(valorParam) && valorParam > 0) {
+      setValorUrl(valorParam);
+    }
+
+    setProjetoUrl(params.get("projeto"));
+    setPlanoUrl(params.get("plano"));
+
+    const ehCotaProjetoRevela = tipoParam === "cota-projeto-revela";
+    const ehIngressoProjetoRevela = tipoParam === "ingresso-projeto-revela";
+
+    if (ehCotaProjetoRevela || ehIngressoProjetoRevela) {
+      setTipoCompra(
+        ehCotaProjetoRevela
+          ? "cota-projeto-revela"
+          : "ingresso-projeto-revela",
+      );
+      setQuantidadeIngressos(1);
+      setIncluirSextoIngresso(false);
+      setIngressosSelecionadosParametro(null);
+      setCarregouParametros(true);
+      return;
+    }
+
+    const ehHotDogDayParametro =
+      params.get("produto") === "hot-dog-day" ||
+      tipoParam === "hot-dog-day" ||
+      params.get("titulo")?.toLowerCase().includes("hot dog day");
+
+    if (ehHotDogDayParametro) {
+      const quantidadeParam =
+        params.get("quantidade") || params.get("ingressos") || "1";
+
+      const quantidadeCorrigida = normalizarQuantidadeIngressos(
+        quantidadeParam,
+      );
+
+      setTipoCompra("hot-dog-day");
+      setQuantidadeIngressos(quantidadeCorrigida);
+      setIncluirSextoIngresso(false);
+      setIngressosSelecionadosParametro(null);
+      setCarregouParametros(true);
+      return;
+    }
+
+    const quantidadeParam =
+      params.get("ingressos") ||
+      params.get("quantidade") ||
+      params.get("quantidadeIngressos") ||
+      params.get("qtd") ||
+      params.get("quantidadeTotal");
+
+    const quantidadeCorrigida = normalizarQuantidadeIngressos(quantidadeParam);
+
+    const sextoIngressoParam =
+      parametroAtivo(params, [
+        "sextoIngresso",
+        "sexto",
+        "especial",
+        "eternizados",
+        "incluirSextoIngresso",
+      ]) || quantidadeCorrigida > QUANTIDADE_PARA_LIBERAR_SEXTO;
+
+    const nomeEternizadoParam =
+      params.get("nomeIngressoEternizado") ||
+      params.get("nome_ingresso_eternizado") ||
+      "";
+
+    setModoCadastro("compra");
+    setTipoCompra("ingresso-solidario-colecionavel");
+    setQuantidadeIngressos(quantidadeCorrigida);
+    setIncluirSextoIngresso(
+      sextoIngressoParam &&
+        quantidadeCorrigida >= QUANTIDADE_PARA_LIBERAR_SEXTO,
+    );
+    setNomeIngressoEternizado(nomeEternizadoParam);
+    setIngressosSelecionadosParametro(params.get("ingressosSelecionados"));
+    setCarregouParametros(true);
+  }, []);
+
+  const ehHotDogDay = tipoCompra === "hot-dog-day";
+  const ehProjetoRevela =
+    tipoCompra === "cota-projeto-revela" ||
+    tipoCompra === "ingresso-projeto-revela";
+  const ehCotaProjetoRevela = tipoCompra === "cota-projeto-revela";
+
+  const quantidadeIngressosSegura =
+    normalizarQuantidadeIngressos(quantidadeIngressos);
+
+  const quantidadeTotal = ehProjetoRevela
+    ? 1
+    : ehHotDogDay
+      ? quantidadeIngressosSegura
+      : quantidadeIngressosSegura + (incluirSextoIngresso ? 1 : 0);
+
+  const kgAlimentos = ehProjetoRevela
+    ? 0
+    : calcularKgAlimentos(
+        ehHotDogDay,
+        quantidadeIngressosSegura,
+        incluirSextoIngresso,
+      );
+
+  const ingressosSelecionadosResumo = useMemo(() => {
+    return obterResumoIngressosSelecionados(
+      ingressosSelecionadosParametro,
+      mapaIngressosColecao,
+      ingressoEternizado,
+    );
+  }, [
+    ingressosSelecionadosParametro,
+    mapaIngressosColecao,
+    ingressoEternizado,
+  ]);
+
+  const totalOriginal = useMemo(() => {
+    if (ehProjetoRevela) {
+      return valorUrl ?? 0;
+    }
+
+    if (ehHotDogDay) {
+      return quantidadeIngressosSegura * VALOR_HOT_DOG_DAY;
+    }
+
+    return (
+      quantidadeIngressosSegura * VALOR_INGRESSO_COLECIONAVEL +
+      (incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0)
+    );
+  }, [
+    ehProjetoRevela,
+    ehHotDogDay,
+    quantidadeIngressosSegura,
+    incluirSextoIngresso,
+    valorUrl,
+  ]);
+
+  const total =
+    modoAdminTeste && valorAdminTeste !== null
+      ? valorAdminTeste
+      : totalOriginal;
+
+  function voltarParaInicio() {
+    window.location.href = "/";
+  }
+
+  function voltarParaRanking() {
+    window.location.href = "/ranking-do-bem";
+  }
+
+  function voltarParaProjetoRevela() {
+    window.location.href = "/projeto-revela";
+  }
+
+  async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+
+    if (perfilRanking === "pessoa-fisica") {
+      if (!nome.trim()) {
+        setErro("Informe seu nome completo.");
+        return;
+      }
+
+      if (!validarEmail(email)) {
+        setErro("Informe um e-mail válido.");
+        return;
+      }
+
+      if (!validarTelefone(telefone)) {
+        setErro("Informe um telefone válido com DDD.");
+        return;
+      }
+
+      if (!validarCpf(cpf)) {
+        setErro("Informe um CPF válido.");
+        return;
+      }
+
+      if (!cidade.trim()) {
+        setErro("Informe sua cidade.");
+        return;
+      }
+
+      try {
+        setEnviando(true);
+
+        const resposta = await fetch("/api/ranking/cadastro", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            nome: nome.trim(),
+            email: email.trim().toLowerCase(),
+            telefone: limparNumero(telefone),
+            cpf: limparNumero(cpf),
+            cidade: cidade.trim(),
+            perfil: "pessoa-fisica",
+            tipo: "pessoa-fisica",
+            origem: "ranking-do-bem",
+          }),
+        });
+
+        const resultado = await lerRespostaJsonSegura(resposta);
+
+        if (!resposta.ok || !resultado?.ok) {
+          setErro(
+            resultado?.erro ||
+              resultado?.error ||
+              resultado?.message ||
+              "Não foi possível concluir o cadastro. Tente novamente.",
+          );
+          setEnviando(false);
+          return;
+        }
+
+        window.location.href = "/ranking-do-bem?cadastro=sucesso";
+        return;
+      } catch (error) {
+        console.error("Erro ao cadastrar pessoa física no Ranking do Bem:", error);
+        setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
+        setEnviando(false);
+        return;
+      }
+    }
+
+    if (!nomeEmpresa.trim()) {
+      setErro("Informe o nome da empresa.");
+      return;
+    }
+
+    if (!validarCnpj(cnpj)) {
+      setErro("Informe um CNPJ válido.");
+      return;
+    }
+
+    if (!responsavelEmpresa.trim()) {
+      setErro("Informe o nome do responsável.");
+      return;
+    }
+
+    if (!validarEmail(email)) {
+      setErro("Informe um e-mail válido.");
+      return;
+    }
+
+    if (!validarTelefone(telefone)) {
+      setErro("Informe um telefone válido com DDD.");
+      return;
+    }
+
+    if (!cidade.trim()) {
+      setErro("Informe a cidade da empresa.");
+      return;
+    }
+
+    try {
+      setEnviando(true);
+
+      const resposta = await fetch("/api/ranking/cadastro", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: nomeEmpresa.trim(),
+          nomeEmpresa: nomeEmpresa.trim(),
+          responsavel: responsavelEmpresa.trim(),
+          responsavelEmpresa: responsavelEmpresa.trim(),
+          email: email.trim().toLowerCase(),
+          telefone: limparNumero(telefone),
+          cnpj: limparNumero(cnpj),
+          cidade: cidade.trim(),
+          perfil: "empresa",
+          tipo: "empresa",
+          origem: "ranking-do-bem",
+        }),
+      });
+
+      const resultado = await lerRespostaJsonSegura(resposta);
+
+      if (!resposta.ok || !resultado?.ok) {
+        setErro(
+          resultado?.erro ||
+            resultado?.error ||
+            resultado?.message ||
+            "Não foi possível concluir o cadastro da empresa. Tente novamente.",
+        );
+        setEnviando(false);
+        return;
+      }
+
+      window.location.href = "/ranking-do-bem?cadastro=sucesso";
+    } catch (error) {
+      console.error("Erro ao cadastrar empresa no Ranking do Bem:", error);
+      setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
+      setEnviando(false);
+    }
+  }
+
+  function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+
+    if (!nome.trim()) {
+      setErro("Informe seu nome completo.");
+      return;
+    }
+
+    if (!validarEmail(email)) {
+      setErro("Informe um e-mail válido.");
+      return;
+    }
+
+    if (!validarTelefone(telefone)) {
+      setErro("Informe um telefone válido com DDD.");
+      return;
+    }
+
+    if (!validarCpf(cpf)) {
+      setErro("Informe um CPF válido.");
+      return;
+    }
+
+    if (
+      !ehHotDogDay &&
+      !ehProjetoRevela &&
+      incluirSextoIngresso &&
+      quantidadeIngressosSegura < QUANTIDADE_PARA_LIBERAR_SEXTO
+    ) {
+      setErro(
+        "O 6º ingresso especial só pode ser liberado com 5 ingressos comuns.",
+      );
+      return;
+    }
+
+    setEnviando(true);
+
+    const nomeParaIngressoEternizado =
+      !ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso
+        ? nomeIngressoEternizado.trim() || nome.trim()
+        : "";
+
+    const valorParaCheckout =
+      modoAdminTeste && valorAdminTeste !== null
+        ? valorAdminTeste
+        : valorUrl ?? totalOriginal;
+
+    const paramsOriginais = new URLSearchParams(window.location.search);
+
+    const produtoParametro =
+      paramsOriginais.get("produto") ||
+      (ehHotDogDay
+        ? "hot-dog-day"
+        : ehCotaProjetoRevela
+          ? paramsOriginais.get("plano") || "cota-projeto-revela"
+          : "ingresso-solidario-colecionavel");
+
+    const tituloParametro =
+      paramsOriginais.get("titulo") ||
+      (ehHotDogDay
+        ? "Ingresso Hot Dog Day"
+        : ehCotaProjetoRevela
+          ? `Cota mensal — ${paramsOriginais.get("plano") || "Projeto Revela"}`
+          : paramsOriginais.get("titulo") ||
+            `Ingresso Solidário Colecionável ${anoColecao}`);
+
+    const dadosCadastro = {
+      nome: nome.trim(),
+      email: email.trim().toLowerCase(),
+      telefone: limparNumero(telefone),
+      cpf: limparNumero(cpf),
+      ingressos: ehProjetoRevela ? 1 : quantidadeIngressosSegura,
+      ingressosSelecionados: ehHotDogDay ? null : ingressosSelecionadosParametro,
+      sextoIngresso: ehHotDogDay || ehProjetoRevela ? false : incluirSextoIngresso,
+      quantidadeTotal,
+      kgAlimentos,
+      total: valorParaCheckout,
+      tipo: tipoCompra,
+      colecaoAno: ehHotDogDay || ehProjetoRevela ? null : anoColecao,
+      anoColecao: ehHotDogDay || ehProjetoRevela ? null : anoColecao,
+      nomeProduto: tituloParametro,
+      produtoId: produtoParametro,
+      projeto: projetoUrl,
+      plano: planoUrl,
+      nomeIngressoEternizado: nomeParaIngressoEternizado,
+    };
+
+    sessionStorage.setItem(
+      STORAGE_KEYS.cadastro,
+      JSON.stringify(dadosCadastro),
+    );
+
+    const params = new URLSearchParams({
+      tipo: tipoCompra,
+      ingressos: String(ehProjetoRevela ? 1 : quantidadeIngressosSegura),
+      sextoIngresso: "nao",
+      quantidadeTotal: String(quantidadeTotal),
+      kgAlimentos: String(kgAlimentos),
+    });
+
+    const modoAdmin =
+      paramsOriginais.get("admin") === "true" ||
+      paramsOriginais.get("teste") === "true";
+
+    const ingressosSelecionadosOriginal =
+      paramsOriginais.get("ingressosSelecionados") ||
+      ingressosSelecionadosParametro;
+
+    params.set("produto", produtoParametro);
+    params.set("titulo", tituloParametro);
+    params.set("valor", String(valorParaCheckout));
+
+    const projetoOriginal = paramsOriginais.get("projeto");
+    if (projetoOriginal) {
+      params.set("projeto", projetoOriginal);
+    }
+
+    const planoOriginal = paramsOriginais.get("plano");
+    if (planoOriginal) {
+      params.set("plano", planoOriginal);
+    }
+
+    if (!ehHotDogDay && !ehProjetoRevela) {
+      params.set("anoColecao", String(anoColecao));
+      params.set("colecaoAno", String(anoColecao));
+    }
+
+    if (!ehHotDogDay && !ehProjetoRevela && ingressosSelecionadosOriginal) {
+      params.set("ingressosSelecionados", ingressosSelecionadosOriginal);
+    }
+
+    if (nomeParaIngressoEternizado) {
+      params.set("nomeIngressoEternizado", nomeParaIngressoEternizado);
+    }
+
+    if (modoAdmin) {
+      params.set("admin", "true");
+      params.set("teste", "true");
+    }
+
+    if (!ehHotDogDay && !ehProjetoRevela) {
+      salvarPastaColecionadorLocal({
+        cpf: limparNumero(cpf),
+        incluirSextoIngresso,
+        quantidadeIngressos: quantidadeIngressosSegura,
+        nomeIngressoEternizado: nomeParaIngressoEternizado,
+        mapaIngressosColecao,
+        ingressoEternizado,
+      });
+    }
+
+    window.location.href = `/checkout/ingressos?${params.toString()}`;
+  }
+
+  if (!carregouParametros) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#dff6ff] px-4">
+        <div className="rounded-3xl bg-white p-8 text-center shadow-xl">
+          <p className="text-lg font-black text-gray-900">
+            Carregando cadastro...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (modoCadastro === "ranking") {
+    return (
+      <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
+        <section className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_0.8fr]">
+          <div className="rounded-[2rem] bg-white p-8 shadow-xl">
+            <button
+              type="button"
+              onClick={voltarParaRanking}
+              className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
+            >
+              Voltar
+            </button>
+
+            <p className="mt-6 inline-flex rounded-full bg-yellow-400 px-4 py-2 text-sm font-black uppercase tracking-wide text-gray-950">
+              Ranking do Bem
+            </p>
+
+            <h1 className="mt-6 text-4xl font-black leading-tight text-gray-900 md:text-5xl">
+              Entre para o Ranking do Bem
+            </h1>
+
+            <p className="mt-4 max-w-2xl text-lg text-gray-700">
+              Preencha seus dados para participar do Ranking do Bem como{" "}
+              <strong>
+                {perfilRanking === "empresa" ? "empresa" : "pessoa física"}
+              </strong>
+              .
+            </p>
+
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setPerfilRanking("pessoa-fisica")}
+                className={`rounded-full px-5 py-3 text-sm font-black uppercase tracking-wide transition ${
+                  perfilRanking === "pessoa-fisica"
+                    ? "bg-red-600 text-white shadow-lg"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
               >
-                <div className="flex items-center gap-4">
-                  <div
-                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-lg font-black ring-2 ${obterClassePosicao(posicao)}`}
-                  >
-                    {posicao}
+                Pessoa física
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPerfilRanking("empresa")}
+                className={`rounded-full px-5 py-3 text-sm font-black uppercase tracking-wide transition ${
+                  perfilRanking === "empresa"
+                    ? "bg-gray-950 text-white shadow-lg"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+              >
+                Empresa
+              </button>
+            </div>
+
+            <form onSubmit={salvarCadastroRanking} className="mt-8 space-y-5">
+              {perfilRanking === "pessoa-fisica" ? (
+                <>
+                  <div>
+                    <label
+                      htmlFor="ranking-nome"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      Nome completo
+                    </label>
+                    <input
+                      id="ranking-nome"
+                      type="text"
+                      value={nome}
+                      onChange={(event) => setNome(event.target.value)}
+                      placeholder="Digite seu nome completo"
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    />
                   </div>
 
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-lg font-black text-[#2D2A26] md:text-xl">
-                        {participante.nome}
-                      </h3>
-                      <span aria-label={`Posição ${posicao}`}>
-                        {obterMedalha(posicao)}
-                      </span>
-                    </div>
-
-                    <p className="mt-1 text-sm text-[#83796C]">
-                      {participante.tipo}
-                      {participante.cidade ? ` • ${participante.cidade}` : ""}
-                    </p>
-
-                    {participante.destaque && (
-                      <p className="mt-2 inline-flex rounded-full bg-[#FCEBB6] px-3 py-1 text-xs font-bold text-[#7A4B16]">
-                        {participante.destaque}
-                      </p>
-                    )}
-
-                    {participante.ultimaPontuacao && (
-                      <p className="mt-2 text-xs text-[#83796C]">
-                        {participante.ultimaPontuacao}
-                      </p>
-                    )}
+                    <label
+                      htmlFor="ranking-cpf"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      CPF
+                    </label>
+                    <input
+                      id="ranking-cpf"
+                      type="text"
+                      value={cpf}
+                      onChange={(event) =>
+                        setCpf(formatarCpf(event.target.value))
+                      }
+                      placeholder="000.000.000-00"
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    />
                   </div>
-                </div>
-
-                <div className="rounded-2xl border border-[#E9DDC9] bg-white px-5 py-3 text-center">
-                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#83796C]">
-                    Reconhecimento
-                  </p>
-                  <p className="font-display text-xl font-black text-[#47764C]">
-                    Top {posicao}
-                  </p>
-                </div>
-              </article>
-            );
-          })
-        ) : (
-          <div className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-8 text-center">
-            <div className="text-4xl" aria-hidden="true">
-              🏆
-            </div>
-            <h3 className="mt-4 font-display text-xl font-black text-[#2D2A26]">
-              {vazioTitulo}
-            </h3>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#625B52]">
-              {vazioDescricao}
-            </p>
-          </div>
-        )}
-      </div>
-
-      <p className="mt-5 text-center text-xs font-bold leading-relaxed text-[#83796C]">
-        A pontuação completa e o histórico de ações ficam para controle interno
-        no painel administrativo.
-      </p>
-    </section>
-  );
-}
-
-function CardRegraPontuacao({
-  regra,
-  variante,
-}: {
-  regra: RegraPontuacao;
-  variante: "pessoa" | "empresa";
-}) {
-  const classes =
-    variante === "pessoa"
-      ? {
-          fundo: "bg-[#FFF8F5] border-[#F0D8D0]",
-          pontos: "bg-[#D94A3C] text-white",
-        }
-      : {
-          fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
-          pontos: "bg-[#347C8C] text-white",
-        };
-
-  return (
-    <article
-      className={`rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-sm ${classes.fundo}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-bold text-[#2D2A26]">{regra.titulo}</h3>
-        <span
-          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${classes.pontos}`}
-        >
-          +{regra.pontos} pts
-        </span>
-      </div>
-      <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
-        {regra.descricao}
-      </p>
-    </article>
-  );
-}
-
-function HeroRanking() {
-  return (
-    <section className="relative overflow-hidden px-4 pb-10 pt-8 sm:px-6 md:pb-14 md:pt-12">
-      <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-[#FCEBB6]/70 blur-3xl" />
-      <div className="pointer-events-none absolute -right-28 top-40 h-96 w-96 rounded-full bg-[#D94A3C]/10 blur-3xl" />
-
-      <div className="relative mx-auto max-w-6xl">
-        <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.09)] lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="flex flex-col justify-center p-6 sm:p-9 md:p-12">
-            <p className="w-fit rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
-              Reconhecimento solidário
-            </p>
-
-            <h1 className="mt-5 font-display text-4xl font-black leading-[1.08] text-[#2D2A26] md:text-6xl">
-              Ranking do Bem
-            </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#625B52] md:text-lg">
-              Um lugar para reconhecer quem transforma solidariedade em atitude.
-              Pessoas, empresas, parceiros e patrocinadores ajudam a fortalecer
-              ações sociais, culturais, educativas, ambientais e de proteção
-              animal em nosso ecossistema.
-            </p>
-
-            <div className="mt-6 rounded-2xl border-l-4 border-[#D94A3C] bg-[#FFF8EC] p-5">
-              <p className="text-sm font-black text-[#7A4B16]">
-                A causa vem em primeiro lugar.
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
-                Os rankings públicos exibem apenas os três primeiros de cada
-                categoria, sem mostrar pontuação, para manter a motivação de
-                todos os participantes.
-              </p>
-            </div>
-
-            <div className="mt-7 grid gap-3 sm:grid-cols-2">
-              {[
-                "Top 3 Pessoa Física",
-                "Top 3 Empresas",
-                "Top 3 Cota Alimentação",
-                "Top 3 Cota Ração",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="rounded-xl border border-[#E9DDC9] bg-[#FDF9F1] px-4 py-3 text-sm font-bold text-[#514A42]"
-                >
-                  <span className="mr-2 text-[#47764C]">✓</span>
-                  {item}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
-                className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
-              >
-                Participar como pessoa física
-              </Link>
-              <Link
-                href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
-                className="rounded-full border border-[#347C8C] bg-white px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#347C8C] transition hover:-translate-y-0.5 hover:bg-[#F2F8F8]"
-              >
-                Participar como empresa
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative min-h-[300px] bg-gradient-to-br from-[#FFF8EC] to-[#F8E8DC] md:min-h-[480px]">
-            <Image
-              src="/images/ranking-do-bem-cartoon.png"
-              alt="Ilustração do Ranking do Bem Hot Dogueres"
-              fill
-              className="object-contain object-center p-4 md:p-8"
-              sizes="(max-width: 1024px) 100vw, 560px"
-              priority
-            />
-            <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm md:bottom-6 md:left-6 md:right-6">
-              <p className="text-sm font-black text-[#2D2A26]">
-                Cada contribuição fortalece uma causa.
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#625B52]">
-                Acompanhe os reconhecimentos e descubra como fazer parte.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export default async function RankingDoBemPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{
-    cadastro?: string;
-    sucesso?: string;
-  }>;
-}) {
-  const parametros = await searchParams;
-
-  const valorCadastro = String(
-    parametros?.cadastro || parametros?.sucesso || "",
-  ).toLowerCase();
-
-  const cadastroSucesso =
-    valorCadastro === "sucesso" ||
-    valorCadastro === "ok" ||
-    valorCadastro === "true" ||
-    valorCadastro === "1";
-
-  const participantes = await carregarParticipantesBanco();
-
-  const rankingPessoaFisicaCompleto = filtrarRankingPorCategoria(
-    participantes,
-    "pessoa-fisica",
-  );
-
-  const rankingEmpresasCompleto = filtrarRankingPorCategoria(
-    participantes,
-    "empresa",
-  );
-
-  const rankingPessoaFisica = top3(rankingPessoaFisicaCompleto);
-  const rankingEmpresas = top3(rankingEmpresasCompleto);
-
-  const rankingAlimentacao = top3(
-    filtrarRankingEmpresaPorSegmento(participantes, "alimentacao"),
-  );
-
-  const rankingRacao = top3(
-    filtrarRankingEmpresaPorSegmento(participantes, "racao"),
-  );
-
-  const totalParticipantes = participantes.length;
-  const totalPessoasFisicas = rankingPessoaFisicaCompleto.length;
-  const totalEmpresas = rankingEmpresasCompleto.length;
-  const totalEmpresasAlimentacao = filtrarRankingEmpresaPorSegmento(
-    participantes,
-    "alimentacao",
-  ).length;
-  const totalEmpresasRacao = filtrarRankingEmpresaPorSegmento(
-    participantes,
-    "racao",
-  ).length;
-
-  return (
-    <>
-      <SetasNavegacao
-        anterior="/city-quest"
-        proxima="/clube-de-membros"
-        labelAnterior="Voltar para City Quest"
-        labelProxima="Ir para Clube de Membros"
-      />
-
-      <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
-        <HeroRanking />
-
-        {cadastroSucesso && (
-          <section className="px-4 pb-10 sm:px-6">
-            <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-white text-left shadow-2xl">
-              <div className="bg-[#47764C] px-6 py-6 text-center text-white">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-green-100">
-                  Cadastro concluído
-                </p>
-
-                <h2 className="mt-2 text-3xl font-black leading-tight md:text-4xl">
-                  Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.
-                </h2>
-              </div>
-
-              <div className="p-6 text-center md:p-8">
-                <p className="mx-auto max-w-3xl text-base font-bold leading-relaxed text-[#514A42] md:text-lg">
-                  Seu cadastro foi recebido com sucesso. A partir de agora,
-                  suas compras aprovadas, participações, doações, cotas,
-                  presença em eventos e ações validadas poderão gerar pontos no
-                  Ranking do Bem.
-                </p>
-
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-3xl bg-[#F1F7EF] p-5 shadow-sm ring-1 ring-green-100">
-                    <p className="text-3xl">✅</p>
-                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
-                      Cadastro recebido
-                    </h3>
-                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
-                      Seus dados foram registrados para participação no
-                      ecossistema.
-                    </p>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label
+                      htmlFor="ranking-empresa"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      Nome da empresa
+                    </label>
+                    <input
+                      id="ranking-empresa"
+                      type="text"
+                      value={nomeEmpresa}
+                      onChange={(event) => setNomeEmpresa(event.target.value)}
+                      placeholder="Digite o nome da empresa"
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    />
                   </div>
 
-                  <div className="rounded-3xl bg-[#FFF8EC] p-5 shadow-sm ring-1 ring-yellow-100">
-                    <p className="text-3xl">🏆</p>
-                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
-                      Ranking do Bem
-                    </h3>
-                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
-                      Os pontos aparecem após ações aprovadas ou validadas pela
-                      equipe.
-                    </p>
+                  <div>
+                    <label
+                      htmlFor="ranking-cnpj"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      CNPJ
+                    </label>
+                    <input
+                      id="ranking-cnpj"
+                      type="text"
+                      value={cnpj}
+                      onChange={(event) =>
+                        setCnpj(formatarCnpj(event.target.value))
+                      }
+                      placeholder="00.000.000/0000-00"
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    />
                   </div>
 
-                  <div className="rounded-3xl bg-[#FFF8F5] p-5 shadow-sm ring-1 ring-red-100">
-                    <p className="text-3xl">❤️</p>
-                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
-                      Continue participando
-                    </h3>
-                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
-                      Cada compra, apoio ou boa ação fortalece sua presença no
-                      projeto.
-                    </p>
+                  <div>
+                    <label
+                      htmlFor="ranking-responsavel"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      Responsável
+                    </label>
+                    <input
+                      id="ranking-responsavel"
+                      type="text"
+                      value={responsavelEmpresa}
+                      onChange={(event) =>
+                        setResponsavelEmpresa(event.target.value)
+                      }
+                      placeholder="Nome do responsável"
+                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    />
                   </div>
+                </>
+              )}
+
+              <div>
+                <label
+                  htmlFor="ranking-email"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
+                  E-mail
+                </label>
+                <input
+                  id="ranking-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="seuemail@exemplo.com"
+                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="ranking-telefone"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
+                  Telefone / WhatsApp
+                </label>
+                <input
+                  id="ranking-telefone"
+                  type="tel"
+                  value={telefone}
+                  onChange={(event) =>
+                    setTelefone(formatarTelefone(event.target.value))
+                  }
+                  placeholder="(79) 99999-9999"
+                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="ranking-cidade"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
+                  Cidade / Estado
+                </label>
+                <input
+                  id="ranking-cidade"
+                  type="text"
+                  value={cidade}
+                  onChange={(event) => setCidade(event.target.value)}
+                  placeholder="Aracaju/SE"
+                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                />
+              </div>
+
+              {erro && (
+                <div className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-600">
+                  {erro}
                 </div>
+              )}
 
-                <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                  <Link
-                    href="/ranking-do-bem"
-                    className="rounded-full bg-[#47764C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#365D3A]"
-                  >
-                    Ver Ranking do Bem
-                  </Link>
-
-                  <Link
-                    href="/"
-                    className="rounded-full bg-[#D94A3C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
-                  >
-                    Participar das campanhas
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <section className="px-4 pb-10 sm:px-6 md:pb-14">
-          <div className="mx-auto max-w-6xl">
-            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
-              <p className="inline-flex rounded-full bg-[#F7ECD8] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
-                Pessoas e empresas lado a lado pelo bem
-              </p>
-              <h2 className="mt-4 font-display text-3xl font-black text-[#2D2A26] md:text-5xl">
-                Solidariedade que se transforma em reconhecimento
-              </h2>
-              <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-[#625B52]">
-                Participar é apoiar iniciativas reais. Compras, cotas, presença,
-                voluntariado, doações e parcerias podem gerar pontos conforme
-                as regras e a confirmação de cada ação.
-              </p>
-
-              <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-[#FFF8EC] p-5 text-left">
-                <p className="text-sm font-black text-[#7A4B16]">
-                  O ranking reconhece ações; não premia a sorte.
-                </p>
-                <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
-                  A liderança no ranking geral não concede automaticamente
-                  benefício comercial de alimentação ou ração. Benefícios por
-                  categoria devem respeitar o ranking específico da cota
-                  correspondente.
-                </p>
-              </div>
-
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link
-                  href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
-                  className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
-                >
-                  Quero participar como pessoa
-                </Link>
-                <Link
-                  href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
-                  className="rounded-full bg-[#347C8C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#286574]"
-                >
-                  Quero participar como empresa
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <CardEstatistica
-              titulo="Participantes"
-              valor={totalParticipantes}
-              detalhe="Com ações aprovadas"
-              cor="text-[#D94A3C]"
-            />
-            <CardEstatistica
-              titulo="Categorias"
-              valor={4}
-              detalhe="Rankings públicos"
-              cor="text-[#B27B13]"
-            />
-            <CardEstatistica
-              titulo="Pessoas físicas"
-              valor={totalPessoasFisicas}
-              detalhe="Participantes individuais"
-              cor="text-[#47764C]"
-            />
-            <CardEstatistica
-              titulo="Empresas alimentação"
-              valor={totalEmpresasAlimentacao}
-              detalhe="Cota alimentação"
-              cor="text-[#347C8C]"
-            />
-            <CardEstatistica
-              titulo="Empresas ração"
-              valor={totalEmpresasRacao}
-              detalhe="Cota ração"
-              cor="text-[#7A4B16]"
-            />
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
-            <ListaRanking
-              titulo="Ranking Geral — Pessoa Física"
-              descricao="Top 3 participantes individuais. A pontuação não aparece publicamente para manter a motivação de todos os participantes."
-              participantes={rankingPessoaFisica}
-              vazioTitulo="Sua história pode começar aqui"
-              vazioDescricao="Os primeiros nomes aparecerão após compras aprovadas, doações confirmadas ou participação validada em ações."
-              etiqueta="Top 3 pessoa física"
-            />
-
-            <ListaRanking
-              titulo="Ranking Geral — Empresas"
-              descricao="Top 3 empresas gerais do ecossistema. Este ranking reconhece presença institucional, mas não concede automaticamente benefício de alimentação ou ração."
-              participantes={rankingEmpresas}
-              vazioTitulo="Empresas também fazem a diferença"
-              vazioDescricao="As empresas parceiras aparecerão após confirmação de patrocínio, cota, apoio ou parceria."
-              etiqueta="Top 3 empresas"
-            />
-
-            <ListaRanking
-              titulo="Ranking Cota Alimentação"
-              descricao="Top 3 exclusivo para empresas da cota de alimentação. Empresas de ração não disputam o benefício específico de alimentação."
-              participantes={rankingAlimentacao}
-              vazioTitulo="Nenhuma empresa de alimentação pontuada ainda"
-              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de alimentação e tiverem ações aprovadas."
-              etiqueta="Top 3 alimentação"
-            />
-
-            <ListaRanking
-              titulo="Ranking Cota Ração"
-              descricao="Top 3 exclusivo para empresas da cota de ração. O benefício desta categoria deve ser ligado à ração ou à causa animal."
-              participantes={rankingRacao}
-              vazioTitulo="Nenhuma empresa de ração pontuada ainda"
-              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de ração e tiverem ações aprovadas."
-              etiqueta="Top 3 ração"
-            />
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
-            <SectionHeader
-              label="04 de dezembro de 2027"
-              title="Dia do Reconhecimento Solidário"
-              description="A proposta é homenagear quem mais ajudou ao longo da jornada. A pessoa ou empresa participa pela causa; o reconhecimento celebra as contribuições que fizeram a diferença para o Ecossistema Hot Dogueres."
-              centered
-            />
-
-            <div className="grid gap-4 md:grid-cols-3">
-              {RECONHECIMENTOS_2027.map((item, index) => (
-                <article
-                  key={item.titulo}
-                  className={`rounded-2xl border p-5 transition hover:-translate-y-1 hover:shadow-md ${
-                    index === 1
-                      ? "border-[#D7E7E6] bg-[#F2F8F8]"
-                      : "border-[#E9DDC9] bg-[#FDF9F1]"
-                  }`}
-                >
-                  <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
-                    {item.titulo}
-                  </p>
-                  <h3 className="mt-3 font-display text-xl font-black text-[#2D2A26]">
-                    {item.destaque}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                    {item.texto}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9 lg:max-w-6xl">
-            <SectionHeader
-              label="Benefícios por categoria"
-              title="O ranking geral reconhece. Os rankings de cotas organizam benefícios comerciais."
-              description="A empresa de alimentação disputa benefícios de alimentação dentro da sua categoria. A empresa de ração disputa benefícios de ração dentro da sua categoria. O benefício exato da cota ração ainda pode ser definido em regulamento próprio."
-              centered
-            />
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-5">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
-                  Ranking geral
-                </p>
-                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
-                  Reconhecimento público
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                  Serve para homenagem, visibilidade e reconhecimento. Não
-                  libera automaticamente percentual de alimentação ou ração.
-                </p>
-              </article>
-
-              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FFF8F5] p-5">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
-                  Cota alimentação
-                </p>
-                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
-                  Benefício de alimentação
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                  A líder desta categoria pode disputar a bonificação de
-                  alimentação, como o acréscimo de 10%, conforme regulamento.
-                </p>
-              </article>
-
-              <article className="rounded-2xl border border-[#D7E7E6] bg-[#F2F8F8] p-5">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#347C8C]">
-                  Cota ração
-                </p>
-                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
-                  Benefício da causa animal
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                  A líder desta categoria deve concorrer a benefício específico
-                  de ração ou causa animal. O percentual final pode ser definido
-                  em regulamento.
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
-            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
-              <SectionHeader
-                label="Pessoa física"
-                title="Como participar e pontuar"
-                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras."
-              />
-              <div className="space-y-3">
-                {REGRAS_PESSOA_FISICA.map((regra) => (
-                  <CardRegraPontuacao
-                    key={regra.titulo}
-                    regra={regra}
-                    variante="pessoa"
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
-              <SectionHeader
-                label="Empresas"
-                title="Como empresas podem fazer parte"
-                description="Patrocinadores, apoiadores e parceiros institucionais podem fortalecer iniciativas e receber reconhecimento."
-              />
-              <div className="space-y-3">
-                {REGRAS_EMPRESAS.map((regra) => (
-                  <CardRegraPontuacao
-                    key={regra.titulo}
-                    regra={regra}
-                    variante="empresa"
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#D8E6D7] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
-            <SectionHeader
-              label="Cálculo e validação"
-              title="Como os pontos são registrados"
-              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, voluntariado, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
-              centered
-            />
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {ITENS_CALCULO.map((item, index) => (
-                <div
-                  key={item}
-                  className={`rounded-2xl border p-4 ${
-                    index < 5
-                      ? "border-[#D8E6D7] bg-[#F1F7EF]"
-                      : "border-[#E9DDC9] bg-[#FDF9F1]"
-                  }`}
-                >
-                  <p className="text-sm font-bold leading-relaxed text-[#514A42]">
-                    <span className="mr-2 font-black text-[#47764C]">✓</span>
-                    {item}
-                  </p>
-                  <p className="mt-2 text-[10px] font-black uppercase tracking-wide text-[#83796C]">
-                    {index < 5 ? "Cálculo automático" : "Confirmação da equipe"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
-            <SectionHeader
-              label="Regulamento base"
-              title="Regras para o reconhecimento"
-              description="O Ranking do Bem existe para reconhecer boas ações e homenagear pessoas e empresas. Estas regras ajudam a manter a participação transparente e ligada às contribuições realizadas."
-              centered
-            />
-
-            <div className="grid gap-3 md:grid-cols-2">
-              {REGULAMENTO_RECONHECIMENTO.map((regra, index) => (
-                <article
-                  key={regra}
-                  className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4"
-                >
-                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7A4B16]">
-                    Regra {String(index + 1).padStart(2, "0")}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-[#514A42]">
-                    {regra}
-                  </p>
-                </article>
-              ))}
-            </div>
-
-            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-[#83796C]">
-              O regulamento final poderá ser ajustado e publicado antes do
-              evento, com critérios detalhados de pontuação, validação, presença
-              e reconhecimento.
-            </p>
-          </div>
-        </section>
-
-        <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-2">
-            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
-                Apoie o primeiro projeto da ONG
-              </p>
-              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
-                Ajude crianças a descobrir novos caminhos.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                As cotas mensais do Projeto Hot Dogueres Revela ajudam a manter
-                aulas gratuitas de judô, dança e pintura para crianças de
-                escolas públicas.
-              </p>
-              <Link
-                href="/projeto-revela#apoie"
-                className="mt-5 inline-flex rounded-full bg-[#D94A3C] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+              <button
+                type="submit"
+                disabled={enviando}
+                className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
               >
-                Conhecer as cotas mensais
-              </Link>
-            </article>
-
-            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-[#FFF8EC] p-6 md:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
-                Um apoio que fica na memória
-              </p>
-              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
-                Escolha um ingresso colecionável.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
-                Cada ingresso comemorativo do Projeto Revela apoia a iniciativa
-                e celebra uma modalidade: judô, dança ou pintura.
-              </p>
-              <Link
-                href="/projeto-revela#ingressos"
-                className="mt-5 inline-flex rounded-full bg-[#FCEBB6] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-[#514A42] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
-              >
-                Ver ingressos colecionáveis
-              </Link>
-            </article>
+                {enviando ? "Cadastrando..." : "Cadastrar no Ranking do Bem"}
+              </button>
+            </form>
           </div>
-        </section>
 
-        <section className="px-4 pb-16 sm:px-6 md:pb-20">
-          <div className="mx-auto max-w-6xl rounded-[2rem] bg-[#2D2A26] px-6 py-10 text-center text-white shadow-[0_18px_50px_rgba(45,42,38,0.16)] md:px-12 md:py-14">
-            <p className="inline-flex rounded-full bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#FCEBB6]">
-              Faça parte do movimento
+          <aside className="rounded-[2rem] bg-white p-8 shadow-xl">
+            <p className="text-sm font-black uppercase tracking-wide text-red-600">
+              Como funciona
             </p>
-            <h2 className="mx-auto mt-5 max-w-4xl font-display text-3xl font-black leading-tight md:text-5xl">
-              O bem cresce quando cada pessoa e cada empresa decide participar.
+
+            <h2 className="mt-2 text-3xl font-black text-gray-900">
+              Pontuação solidária
             </h2>
-            <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/75">
-              O Ranking do Bem celebra atitudes concretas e conecta apoiadores
-              às causas que precisam de oportunidade, cuidado e continuidade.
-            </p>
-            <p className="mx-auto mt-4 max-w-3xl text-sm font-bold leading-relaxed text-[#FCEBB6]">
-              Os pontos aparecem após aprovação. Compras pelo Mercado Pago
-              pontuam após pagamento aprovado; ações, doações, patrocínios,
-              presença e voluntariado podem ser confirmados pela equipe.
-            </p>
 
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link
-                href="/cadastro?tipo=ranking-do-bem&perfil=pessoa-fisica"
-                className="rounded-full bg-[#FCEBB6] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#2D2A26] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
-              >
-                Participar como pessoa física
-              </Link>
-              <Link
-                href="/cadastro?tipo=ranking-do-bem&perfil=empresa"
-                className="rounded-full border border-white/25 bg-white/10 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/20"
-              >
-                Participar como empresa
-              </Link>
-              <Link
-                href="/"
-                className="rounded-full border border-white/25 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/10"
-              >
-                Voltar ao início
-              </Link>
+            <div className="mt-8 space-y-4 rounded-3xl bg-gray-50 p-5">
+              <div className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-sm font-black text-gray-950">
+                  Compras aprovadas
+                </p>
+                <p className="mt-1 text-sm font-bold text-gray-600">
+                  Ingressos, camisas, livros e kits solidários geram pontos.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-sm font-black text-gray-950">
+                  Voluntariado
+                </p>
+                <p className="mt-1 text-sm font-bold text-gray-600">
+                  Participações confirmadas em ações sociais também pontuam.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-4 shadow-sm">
+                <p className="text-sm font-black text-gray-950">
+                  Empresas parceiras
+                </p>
+                <p className="mt-1 text-sm font-bold text-gray-600">
+                  Patrocínios e cotas de parceria entram no Ranking do Bem.
+                </p>
+              </div>
             </div>
-          </div>
+
+            <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
+              <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
+                Cadastro conectado
+              </p>
+
+              <p className="mt-2 text-sm text-gray-700">
+                Este cadastro envia os dados para a API do Ranking do Bem. Após
+                o envio, o participante retorna para a página do ranking com a
+                confirmação de sucesso.
+              </p>
+            </div>
+          </aside>
         </section>
       </main>
-    </>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#dff6ff] px-4 py-8">
+      <section className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_0.8fr]">
+        <div className="rounded-[2rem] bg-white p-8 shadow-xl">
+          <button
+            type="button"
+            onClick={
+              ehProjetoRevela ? voltarParaProjetoRevela : voltarParaInicio
+            }
+            className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
+          >
+            Voltar
+          </button>
+
+          <p className="mt-6 inline-flex rounded-full bg-red-100 px-4 py-2 text-sm font-black uppercase tracking-wide text-red-600">
+            Cadastro do comprador
+          </p>
+
+          {modoAdminTeste && (
+            <p className="mt-4 inline-flex rounded-full bg-yellow-100 px-4 py-2 text-sm font-black uppercase tracking-wide text-yellow-700">
+              Modo teste admin ativo
+            </p>
+          )}
+
+          <h1 className="mt-6 text-4xl font-black leading-tight text-gray-900 md:text-5xl">
+            Finalize seus dados
+          </h1>
+
+          <p className="mt-4 max-w-2xl text-lg text-gray-700">
+            Preencha as informações abaixo para continuar para o pagamento do{" "}
+            <strong>
+              {ehCotaProjetoRevela
+                ? planoUrl || "Cota do Projeto Revela"
+                : ehProjetoRevela
+                  ? "Ingresso Projeto Hot Dogueres Revela"
+                  : ehHotDogDay
+                    ? "Hot Dog Day"
+                    : `Ingresso Solidário Colecionável ${anoColecao}`}
+            </strong>
+            .
+          </p>
+
+          <form onSubmit={continuarParaPagamento} className="mt-8 space-y-5">
+            <div>
+              <label
+                htmlFor="compra-nome"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
+                Nome completo
+              </label>
+              <input
+                id="compra-nome"
+                type="text"
+                value={nome}
+                onChange={(event) => setNome(event.target.value)}
+                placeholder="Digite seu nome completo"
+                className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="compra-email"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
+                E-mail
+              </label>
+              <input
+                id="compra-email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="seuemail@exemplo.com"
+                className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="compra-telefone"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
+                Telefone / WhatsApp
+              </label>
+              <input
+                id="compra-telefone"
+                type="tel"
+                value={telefone}
+                onChange={(event) =>
+                  setTelefone(formatarTelefone(event.target.value))
+                }
+                placeholder="(79) 99999-9999"
+                className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="compra-cpf"
+                className="text-sm font-black uppercase tracking-wide text-gray-600"
+              >
+                CPF
+              </label>
+              <input
+                id="compra-cpf"
+                type="text"
+                value={cpf}
+                onChange={(event) => setCpf(formatarCpf(event.target.value))}
+                placeholder="000.000.000-00"
+                className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+              />
+              <p className="mt-2 text-sm text-gray-500">
+                O CPF será usado para validar a compra e evitar duplicidade.
+              </p>
+            </div>
+
+            {!ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso && (
+              <div>
+                <label
+                  htmlFor="compra-eternizado"
+                  className="text-sm font-black uppercase tracking-wide text-gray-600"
+                >
+                  Nome para o Ingresso Eternizado
+                </label>
+
+                <input
+                  id="compra-eternizado"
+                  type="text"
+                  value={nomeIngressoEternizado}
+                  onChange={(event) =>
+                    setNomeIngressoEternizado(event.target.value)
+                  }
+                  placeholder="Digite o nome que aparecerá no ingresso especial"
+                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                />
+
+                <p className="mt-2 text-sm text-gray-500">
+                  Se ficar em branco, usaremos o nome completo informado acima.
+                </p>
+              </div>
+            )}
+
+            {erro && (
+              <div className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-600">
+                {erro}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={enviando}
+              className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+            >
+              {enviando ? "Continuando..." : "Continuar para pagamento"}
+            </button>
+          </form>
+        </div>
+
+        <aside className="rounded-[2rem] bg-white p-8 shadow-xl">
+          <p className="text-sm font-black uppercase tracking-wide text-red-600">
+            Resumo da compra
+          </p>
+
+          <h2 className="mt-2 text-3xl font-black text-gray-900">
+            {ehCotaProjetoRevela
+              ? planoUrl || "Cota mensal"
+              : ehProjetoRevela
+                ? "Ingresso comemorativo"
+                : ehHotDogDay
+                  ? "Seu pedido"
+                  : `Seus ingressos ${anoColecao}`}
+          </h2>
+
+          <div className="mt-8 space-y-4 rounded-3xl bg-gray-50 p-5">
+            {ehProjetoRevela ? (
+              <>
+                <div className="flex justify-between text-gray-700">
+                  <span>Produto</span>
+                  <strong className="text-right">
+                    {ehCotaProjetoRevela
+                      ? `Cota ${planoUrl || "Projeto Revela"}`
+                      : "Ingresso Projeto Hot Dogueres Revela"}
+                  </strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Projeto</span>
+                  <strong className="text-right">
+                    {projetoUrl || "Hot Dogueres Revela"}
+                  </strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Quantidade</span>
+                  <strong>1</strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Valor</span>
+                  <strong>{formatarMoeda(valorUrl ?? 0)}</strong>
+                </div>
+              </>
+            ) : ehHotDogDay ? (
+              <>
+                <div className="flex justify-between text-gray-700">
+                  <span>Produto</span>
+                  <strong>Hot Dog Day</strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Quantidade</span>
+                  <strong>{quantidadeIngressosSegura}</strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Valor original</span>
+                  <strong>{formatarMoeda(totalOriginal)}</strong>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between text-gray-700">
+                  <span>Coleção</span>
+                  <strong>{anoColecao}</strong>
+                </div>
+
+                {ingressosSelecionadosResumo.length > 0 && (
+                  <div className="flex justify-between gap-4 text-gray-700">
+                    <span>Modelos escolhidos</span>
+                    <strong className="max-w-[220px] text-right">
+                      {ingressosSelecionadosResumo.join(", ")}
+                    </strong>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Ingressos comuns</span>
+                  <strong>{quantidadeIngressosSegura}</strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Valor unitário</span>
+                  <strong>{formatarMoeda(VALOR_INGRESSO_COLECIONAVEL)}</strong>
+                </div>
+
+                <div className="flex justify-between text-gray-700">
+                  <span>Subtotal</span>
+                  <strong>
+                    {formatarMoeda(
+                      quantidadeIngressosSegura *
+                        VALOR_INGRESSO_COLECIONAVEL,
+                    )}
+                  </strong>
+                </div>
+
+                <div className="border-t border-gray-200 pt-4">
+                  <div className="flex justify-between text-gray-700">
+                    <span>6º especial</span>
+                    <strong>{incluirSextoIngresso ? "Sim" : "Não"}</strong>
+                  </div>
+
+                  {incluirSextoIngresso && (
+                    <div className="mt-3 flex justify-between text-gray-700">
+                      <span>Valor do 6º especial</span>
+                      <strong>{formatarMoeda(VALOR_SEXTO_INGRESSO)}</strong>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            <div className="flex justify-between border-t border-gray-200 pt-4 text-gray-700">
+              <span>
+                {ehHotDogDay ? "Quantidade total" : "Total de itens"}
+              </span>
+              <strong>{quantidadeTotal}</strong>
+            </div>
+
+            {!ehHotDogDay && !ehProjetoRevela && (
+              <div className="flex justify-between text-gray-700">
+                <span>Doação abatida</span>
+                <strong>{kgAlimentos} kg</strong>
+              </div>
+            )}
+
+            {modoAdminTeste && (
+              <div className="flex justify-between rounded-2xl bg-yellow-100 p-3 text-yellow-800">
+                <span className="font-black">Teste admin</span>
+                <strong>{formatarMoeda(total)}</strong>
+              </div>
+            )}
+
+            <div className="flex justify-between border-t border-gray-200 pt-4 text-xl">
+              <span className="font-black text-gray-900">Total</span>
+              <span className="font-black text-red-600">
+                {formatarMoeda(total)}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
+            <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
+              Atenção
+            </p>
+
+            <p className="mt-2 text-sm text-gray-700">
+              {ehProjetoRevela
+                ? "O valor arrecadado será destinado ao Projeto Hot Dogueres Revela, separado das metas de alimentos e proteção animal."
+                : "Nesta etapa fazemos a validação básica do CPF. Depois, quando ligarmos o banco de dados, a regra completa vai verificar as compras anteriores desse CPF."}
+            </p>
+          </div>
+        </aside>
+      </section>
+    </main>
   );
 }
