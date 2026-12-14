@@ -1,146 +1,77 @@
-import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
 
 type PerfilRanking = "pessoa-fisica" | "empresa";
 
-type CadastroRankingPayload = {
-  perfil?: PerfilRanking | string;
-  tipo?: PerfilRanking | string;
+type CadastroRankingBody = {
   origem?: string;
+  perfil?: string;
+  tipo?: string;
+
   nome?: string;
+  nomeCompleto?: string;
+  nomePublico?: string;
+
+  cpf?: string;
+
   nomeEmpresa?: string;
+  empresa?: string;
+  cnpj?: string;
   responsavel?: string;
   responsavelEmpresa?: string;
+
   email?: string;
   telefone?: string;
-  cpf?: string;
-  cnpj?: string;
+  whatsapp?: string;
   cidade?: string;
+
+  autorizacaoRanking?: boolean;
+  autorizaRanking?: boolean;
+  autorizadoRanking?: boolean;
+
   autorizaUsoNomeImagem?: boolean;
   autorizacaoImagemNome?: boolean;
-  dataAutorizacao?: string;
+  autorizaExibicaoPublica?: boolean;
+
   textoAutorizacao?: string;
+  dataAutorizacao?: string;
+  dataAutorizacaoRanking?: string;
   origemAutorizacao?: string;
 };
 
 type ColunaBanco = {
   column_name: string;
-  is_nullable: "YES" | "NO";
-  data_type?: string;
+  is_nullable: string;
+  column_default: string | null;
+  data_type: string;
 };
-
-type EstruturaTabela = {
-  existe: boolean;
-  colunas: Set<string>;
-  nullable: Map<string, boolean>;
-};
-
-type UsuarioExistente = {
-  id: string;
-};
-
-type ValorBanco = string | number | boolean | Date | null;
-
-const TEXTO_AUTORIZACAO_PADRAO_PESSOA_FISICA =
-  "Autorizo a Hot Dogueres a utilizar meu nome, imagem, voz e registros de participação em divulgações oficiais, eventos, campanhas, Ranking do Bem, premiações, certificados, materiais institucionais, redes sociais e páginas do ecossistema, sem custo adicional e respeitando o contexto das ações.";
-
-const TEXTO_AUTORIZACAO_PADRAO_EMPRESA =
-  "Declaro representar a empresa informada e autorizo a Hot Dogueres a utilizar o nome empresarial, marca, imagem do responsável e registros de participação em divulgações oficiais, eventos, campanhas, Ranking do Bem, premiações, certificados, troféus, materiais institucionais, redes sociais e páginas do ecossistema, sem custo adicional e respeitando o contexto das ações.";
 
 function limparNumero(valor: unknown) {
   return String(valor || "").replace(/\D/g, "");
 }
 
-function texto(valor: unknown) {
+function limparTexto(valor: unknown) {
   return String(valor || "").trim();
 }
 
-function validarEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+function normalizarTexto(valor: unknown) {
+  return String(valor || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 }
 
-function validarTelefone(telefone: string) {
-  const numeros = limparNumero(telefone);
-  return numeros.length >= 10 && numeros.length <= 11;
-}
-
-function validarCpf(cpf: string) {
-  const numeros = limparNumero(cpf);
-
-  if (numeros.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(numeros)) return false;
-
-  let soma = 0;
-
-  for (let i = 0; i < 9; i++) {
-    soma += Number(numeros[i]) * (10 - i);
-  }
-
-  let primeiroDigito = 11 - (soma % 11);
-  if (primeiroDigito >= 10) primeiroDigito = 0;
-
-  if (primeiroDigito !== Number(numeros[9])) return false;
-
-  soma = 0;
-
-  for (let i = 0; i < 10; i++) {
-    soma += Number(numeros[i]) * (11 - i);
-  }
-
-  let segundoDigito = 11 - (soma % 11);
-  if (segundoDigito >= 10) segundoDigito = 0;
-
-  return segundoDigito === Number(numeros[10]);
-}
-
-function validarCnpj(cnpj: string) {
-  const numeros = limparNumero(cnpj);
-
-  if (numeros.length !== 14) return false;
-  if (/^(\d)\1{13}$/.test(numeros)) return false;
-
-  const calcularDigito = (base: string, pesos: number[]) => {
-    const soma = base
-      .split("")
-      .reduce(
-        (total, numero, index) => total + Number(numero) * pesos[index],
-        0,
-      );
-
-    const resto = soma % 11;
-
-    return resto < 2 ? 0 : 11 - resto;
-  };
-
-  const primeiroDigito = calcularDigito(numeros.slice(0, 12), [
-    5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
-
-  const segundoDigito = calcularDigito(numeros.slice(0, 13), [
-    6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
-
-  return (
-    primeiroDigito === Number(numeros[12]) &&
-    segundoDigito === Number(numeros[13])
-  );
-}
-
-function normalizarPerfil(perfil: unknown, tipo: unknown): PerfilRanking {
-  const valor = String(perfil || tipo || "")
-    .trim()
-    .toLowerCase();
+function normalizarPerfil(valor: unknown): PerfilRanking {
+  const perfil = normalizarTexto(valor).replace(/_/g, "-");
 
   if (
-    valor === "empresa" ||
-    valor === "pj" ||
-    valor === "pessoa-juridica" ||
-    valor === "pessoa jurídica" ||
-    valor.includes("empresa")
+    perfil === "empresa" ||
+    perfil === "pj" ||
+    perfil === "pessoa-juridica" ||
+    perfil.includes("empresa")
   ) {
     return "empresa";
   }
@@ -148,710 +79,406 @@ function normalizarPerfil(perfil: unknown, tipo: unknown): PerfilRanking {
   return "pessoa-fisica";
 }
 
-function respostaErro(mensagem: string, status = 400, detalhe?: unknown) {
-  const resposta: {
-    ok: false;
-    erro: string;
-    detalhe?: unknown;
-  } = {
-    ok: false,
-    erro: mensagem,
-  };
-
-  if (process.env.NODE_ENV !== "production" && detalhe) {
-    resposta.detalhe = detalhe;
-  }
-
-  return NextResponse.json(resposta, { status });
+function validarEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-function quoteIdent(campo: string) {
-  return `"${campo.replace(/"/g, '""')}"`;
+function json(status: number, body: Record<string, unknown>) {
+  return NextResponse.json(body, { status });
 }
 
-async function obterEstruturaTabela(nomeTabela: string): Promise<EstruturaTabela> {
-  const colunasBanco = (await prisma.$queryRaw`
-    SELECT column_name, is_nullable, data_type
+function valorBooleano(valor: unknown) {
+  return valor === true || valor === "true" || valor === "1" || valor === 1;
+}
+
+function identificadorSeguro(nome: string) {
+  return `"${nome.replace(/"/g, '""')}"`;
+}
+
+async function obterColunasUsuarios() {
+  const colunas = await prisma.$queryRaw<ColunaBanco[]>`
+    SELECT
+      column_name,
+      is_nullable,
+      column_default,
+      data_type
     FROM information_schema.columns
     WHERE table_schema = 'public'
-      AND table_name = ${nomeTabela}
-    ORDER BY ordinal_position
-  `) as ColunaBanco[];
+      AND table_name = 'usuarios'
+  `;
 
-  const colunas = new Set(colunasBanco.map((coluna) => coluna.column_name));
-  const nullable = new Map<string, boolean>();
+  return colunas;
+}
 
-  for (const coluna of colunasBanco) {
-    nullable.set(coluna.column_name, coluna.is_nullable === "YES");
-  }
+function montarDadosParaUsuarios({
+  body,
+  perfil,
+}: {
+  body: CadastroRankingBody;
+  perfil: PerfilRanking;
+}) {
+  const agora = new Date();
+
+  const email = limparTexto(body.email).toLowerCase();
+  const telefone = limparNumero(body.telefone || body.whatsapp);
+  const cidade = limparTexto(body.cidade);
+
+  const cpf = perfil === "pessoa-fisica" ? limparNumero(body.cpf) : "";
+  const cnpj = perfil === "empresa" ? limparNumero(body.cnpj) : "";
+
+  const nomePessoa =
+    limparTexto(body.nomeCompleto) ||
+    limparTexto(body.nome) ||
+    limparTexto(body.nomePublico);
+
+  const nomeEmpresa =
+    limparTexto(body.nomeEmpresa) ||
+    limparTexto(body.empresa) ||
+    limparTexto(body.nomePublico);
+
+  const responsavelEmpresa =
+    limparTexto(body.responsavelEmpresa) ||
+    limparTexto(body.responsavel) ||
+    limparTexto(body.nome);
+
+  const nomePublico = perfil === "empresa" ? nomeEmpresa : nomePessoa;
+
+  const responsavel =
+    perfil === "empresa" ? responsavelEmpresa || nomeEmpresa : nomePessoa;
+
+  const autorizacao =
+    valorBooleano(body.autorizacaoRanking) ||
+    valorBooleano(body.autorizaRanking) ||
+    valorBooleano(body.autorizadoRanking) ||
+    valorBooleano(body.autorizaUsoNomeImagem) ||
+    valorBooleano(body.autorizacaoImagemNome) ||
+    valorBooleano(body.autorizaExibicaoPublica);
+
+  const dataAutorizacao =
+    limparTexto(body.dataAutorizacaoRanking) ||
+    limparTexto(body.dataAutorizacao) ||
+    agora.toISOString();
 
   return {
-    existe: colunasBanco.length > 0,
-    colunas,
-    nullable,
+    id: crypto.randomUUID(),
+
+    nome: nomePublico,
+    nome_completo: responsavel,
+    nome_publico: nomePublico,
+
+    email,
+    telefone,
+    whatsapp: telefone,
+
+    cpf,
+    cnpj,
+
+    cidade,
+
+    tipo: perfil,
+    perfil,
+    categoria: perfil,
+    tipo_usuario: perfil,
+
+    nome_empresa: nomeEmpresa,
+    nomeEmpresa,
+    empresa: nomeEmpresa,
+
+    responsavel,
+    responsavel_empresa: responsavelEmpresa,
+    responsavelEmpresa,
+
+    origem: "ranking-do-bem",
+    status: "ativo",
+    ativo: true,
+
+    autorizacao_ranking: autorizacao,
+    autorizacaoRanking: autorizacao,
+    autoriza_ranking: autorizacao,
+    autorizaRanking: autorizacao,
+    autorizado_ranking: autorizacao,
+    autorizadoRanking: autorizacao,
+
+    autoriza_uso_nome_imagem: autorizacao,
+    autorizaUsoNomeImagem: autorizacao,
+    autorizacao_imagem_nome: autorizacao,
+    autorizacaoImagemNome: autorizacao,
+    autoriza_exibicao_publica: autorizacao,
+    autorizaExibicaoPublica: autorizacao,
+
+    texto_autorizacao:
+      limparTexto(body.textoAutorizacao) ||
+      "Autorização concedida para participação no Ranking do Bem e exibição pública de nome, empresa quando aplicável, cidade, imagem, identificação pública e posição no ranking.",
+    textoAutorizacao:
+      limparTexto(body.textoAutorizacao) ||
+      "Autorização concedida para participação no Ranking do Bem e exibição pública de nome, empresa quando aplicável, cidade, imagem, identificação pública e posição no ranking.",
+
+    data_autorizacao: dataAutorizacao,
+    dataAutorizacao,
+    data_autorizacao_ranking: dataAutorizacao,
+    dataAutorizacaoRanking: dataAutorizacao,
+
+    origem_autorizacao:
+      limparTexto(body.origemAutorizacao) || "cadastro-ranking-do-bem",
+    origemAutorizacao:
+      limparTexto(body.origemAutorizacao) || "cadastro-ranking-do-bem",
+
+    created_at: agora,
+    updated_at: agora,
+    criado_em: agora,
+    atualizado_em: agora,
   };
 }
 
-function filtrarCamposExistentes({
-  colunas,
-  dados,
-}: {
-  colunas: Set<string>;
-  dados: Record<string, ValorBanco>;
-}) {
-  const dadosPermitidos: Record<string, ValorBanco> = {};
+function filtrarDadosPorColunas(
+  dados: Record<string, unknown>,
+  colunas: ColunaBanco[],
+) {
+  const nomesColunas = new Set(colunas.map((coluna) => coluna.column_name));
 
-  for (const [campo, valor] of Object.entries(dados)) {
-    if (colunas.has(campo)) {
-      dadosPermitidos[campo] = valor;
-    }
-  }
+  return Object.fromEntries(
+    Object.entries(dados).filter(([chave, valor]) => {
+      if (!nomesColunas.has(chave)) {
+        return false;
+      }
 
-  return dadosPermitidos;
-}
+      if (valor === undefined) {
+        return false;
+      }
 
-function criarPlaceholder(campo: string, index: number) {
-  if (campo === "metadata") {
-    return `$${index + 1}::jsonb`;
-  }
-
-  return `$${index + 1}`;
-}
-
-async function inserirRegistro({
-  tabela,
-  dados,
-}: {
-  tabela: string;
-  dados: Record<string, ValorBanco>;
-}) {
-  const campos = Object.keys(dados);
-  const valores = Object.values(dados);
-
-  if (campos.length === 0) {
-    throw new Error(`Nenhum campo compatível encontrado para inserir em ${tabela}.`);
-  }
-
-  const camposSql = campos.map(quoteIdent).join(", ");
-  const placeholders = campos
-    .map((campo, index) => criarPlaceholder(campo, index))
-    .join(", ");
-
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO public.${quoteIdent(tabela)} (${camposSql}) VALUES (${placeholders})`,
-    ...valores,
-  );
-}
-
-async function atualizarRegistro({
-  tabela,
-  id,
-  dados,
-}: {
-  tabela: string;
-  id: string;
-  dados: Record<string, ValorBanco>;
-}) {
-  const dadosAtualizacao = { ...dados };
-
-  delete dadosAtualizacao.id;
-  delete dadosAtualizacao.created_at;
-
-  const campos = Object.keys(dadosAtualizacao);
-  const valores = Object.values(dadosAtualizacao);
-
-  if (campos.length === 0) return;
-
-  const setSql = campos
-    .map((campo, index) => `${quoteIdent(campo)} = ${criarPlaceholder(campo, index)}`)
-    .join(", ");
-
-  await prisma.$executeRawUnsafe(
-    `UPDATE public.${quoteIdent(tabela)} SET ${setSql} WHERE id = $${
-      campos.length + 1
-    }`,
-    ...valores,
-    id,
+      return true;
+    }),
   );
 }
 
 async function buscarUsuarioExistente({
   colunas,
-  perfil,
-  cpf,
-  cnpj,
-  email,
+  dados,
 }: {
-  colunas: Set<string>;
-  perfil: PerfilRanking;
-  cpf: string;
-  cnpj: string;
-  email: string;
+  colunas: ColunaBanco[];
+  dados: Record<string, unknown>;
 }) {
-  if (perfil === "pessoa-fisica" && colunas.has("cpf") && cpf) {
-    const encontrados = (await prisma.$queryRawUnsafe(
-      "SELECT id FROM public.usuarios WHERE cpf = $1 LIMIT 1",
-      cpf,
-    )) as UsuarioExistente[];
+  const nomesColunas = new Set(colunas.map((coluna) => coluna.column_name));
 
-    if (encontrados[0]?.id) return encontrados[0];
+  const filtros: string[] = [];
+  const valores: unknown[] = [];
+
+  function adicionarFiltro(coluna: string, valor: unknown) {
+    if (!nomesColunas.has(coluna)) {
+      return;
+    }
+
+    const valorTexto = limparTexto(valor);
+
+    if (!valorTexto) {
+      return;
+    }
+
+    valores.push(valorTexto);
+    filtros.push(`${identificadorSeguro(coluna)} = $${valores.length}`);
   }
 
-  if (perfil === "empresa" && colunas.has("cnpj") && cnpj) {
-    const encontrados = (await prisma.$queryRawUnsafe(
-      "SELECT id FROM public.usuarios WHERE cnpj = $1 LIMIT 1",
-      cnpj,
-    )) as UsuarioExistente[];
+  adicionarFiltro("cpf", dados.cpf);
+  adicionarFiltro("cnpj", dados.cnpj);
+  adicionarFiltro("email", dados.email);
 
-    if (encontrados[0]?.id) return encontrados[0];
+  if (filtros.length === 0) {
+    return null;
   }
 
-  if (perfil === "empresa" && colunas.has("cpf") && cnpj) {
-    const encontrados = (await prisma.$queryRawUnsafe(
-      "SELECT id FROM public.usuarios WHERE cpf = $1 LIMIT 1",
-      cnpj,
-    )) as UsuarioExistente[];
-
-    if (encontrados[0]?.id) return encontrados[0];
-  }
-
-  if (colunas.has("email") && email) {
-    const encontrados = (await prisma.$queryRawUnsafe(
-      "SELECT id FROM public.usuarios WHERE LOWER(email) = LOWER($1) LIMIT 1",
-      email,
-    )) as UsuarioExistente[];
-
-    if (encontrados[0]?.id) return encontrados[0];
-  }
-
-  return null;
-}
-
-async function cadastroRankingJaRegistrado({
-  estruturaPontuacoes,
-  documento,
-  email,
-}: {
-  estruturaPontuacoes: EstruturaTabela;
-  documento: string;
-  email: string;
-}) {
-  if (!estruturaPontuacoes.existe) return false;
-
-  const condicoes: string[] = [];
-  const valores: string[] = [];
-
-  if (estruturaPontuacoes.colunas.has("participante_documento") && documento) {
-    valores.push(documento);
-    condicoes.push(`participante_documento = $${valores.length}`);
-  }
-
-  if (estruturaPontuacoes.colunas.has("participante_email") && email) {
-    valores.push(email);
-    condicoes.push(`LOWER(participante_email) = LOWER($${valores.length})`);
-  }
-
-  if (condicoes.length === 0) return false;
-
-  const filtroTipoAcao = estruturaPontuacoes.colunas.has("tipo_acao")
-    ? "tipo_acao = 'cadastro-ranking' AND"
-    : "";
-
-  const encontrados = (await prisma.$queryRawUnsafe(
+  const resultado = await prisma.$queryRawUnsafe<{ id: string }[]>(
     `
       SELECT id
-      FROM public.ranking_pontuacoes
-      WHERE ${filtroTipoAcao}
-        (${condicoes.join(" OR ")})
+      FROM public.usuarios
+      WHERE ${filtros.join(" OR ")}
       LIMIT 1
     `,
     ...valores,
-  )) as { id: string }[];
+  );
 
-  return Boolean(encontrados[0]?.id);
+  return resultado[0] || null;
 }
 
-function obterDadosAutorizacao({
-  payload,
-  perfil,
+async function atualizarUsuario({
+  id,
+  dados,
 }: {
-  payload: CadastroRankingPayload;
-  perfil: PerfilRanking;
+  id: string;
+  dados: Record<string, unknown>;
 }) {
-  const autoriza =
-    payload.autorizaUsoNomeImagem === true ||
-    payload.autorizacaoImagemNome === true;
+  const entradas = Object.entries(dados).filter(([coluna]) => coluna !== "id");
 
-  const dataInformada = texto(payload.dataAutorizacao);
-  const dataAutorizacao = dataInformada ? new Date(dataInformada) : new Date();
-
-  const dataValida = Number.isNaN(dataAutorizacao.getTime())
-    ? new Date()
-    : dataAutorizacao;
-
-  const textoAutorizacao =
-    texto(payload.textoAutorizacao) ||
-    (perfil === "empresa"
-      ? TEXTO_AUTORIZACAO_PADRAO_EMPRESA
-      : TEXTO_AUTORIZACAO_PADRAO_PESSOA_FISICA);
-
-  return {
-    autoriza,
-    textoAutorizacao,
-    dataAutorizacao: dataValida,
-    origemAutorizacao:
-      texto(payload.origemAutorizacao) || "formulario-ranking-do-bem",
-  };
-}
-
-function montarDadosUsuario({
-  colunas,
-  nullable,
-  payload,
-  perfil,
-  cpf,
-  cnpj,
-  email,
-  telefone,
-}: {
-  colunas: Set<string>;
-  nullable: Map<string, boolean>;
-  payload: CadastroRankingPayload;
-  perfil: PerfilRanking;
-  cpf: string;
-  cnpj: string;
-  email: string;
-  telefone: string;
-}) {
-  const nomePessoa = texto(payload.nome);
-  const nomeEmpresa =
-    texto(payload.nomeEmpresa) || (perfil === "empresa" ? texto(payload.nome) : "");
-
-  const responsavel =
-    texto(payload.responsavelEmpresa) ||
-    texto(payload.responsavel) ||
-    (perfil === "empresa" ? texto(payload.nome) : "");
-
-  const nomeFinal = perfil === "empresa" ? nomeEmpresa : nomePessoa;
-  const tipoFinal = perfil === "empresa" ? "empresa" : "pessoa-fisica";
-  const documento = perfil === "empresa" ? cnpj : cpf;
-
-  const cpfObrigatorio = colunas.has("cpf") && nullable.get("cpf") === false;
-  const temColunaCnpj = colunas.has("cnpj");
-
-  const cpfParaBanco =
-    perfil === "pessoa-fisica"
-      ? cpf
-      : cpfObrigatorio || !temColunaCnpj
-        ? cnpj
-        : null;
-
-  const agora = new Date();
-  const autorizacao = obterDadosAutorizacao({ payload, perfil });
-
-  const dadosBase: Record<string, ValorBanco> = {
-    id: randomUUID(),
-    nome: nomeFinal,
-    email,
-    telefone,
-    whatsapp: telefone,
-    cpf: cpfParaBanco,
-    cnpj: perfil === "empresa" ? cnpj : null,
-    documento,
-    cidade: texto(payload.cidade),
-    tipo: tipoFinal,
-    perfil,
-    origem: texto(payload.origem) || "ranking-do-bem",
-    destaque:
-      perfil === "empresa"
-        ? "Empresa cadastrada no Ranking do Bem"
-        : "Cadastro realizado no Ranking do Bem",
-    pontos: 0,
-    responsavel,
-    nome_empresa: nomeEmpresa,
-    autoriza_uso_nome_imagem: autorizacao.autoriza,
-    autorizacao_imagem_nome: autorizacao.autoriza,
-    texto_autorizacao: autorizacao.textoAutorizacao,
-    data_autorizacao: autorizacao.dataAutorizacao,
-    origem_autorizacao: autorizacao.origemAutorizacao,
-    created_at: agora,
-    atualizado_em: agora,
-    updated_at: agora,
-  };
-
-  return {
-    dadosPermitidos: filtrarCamposExistentes({
-      colunas,
-      dados: dadosBase,
-    }),
-    nomeFinal,
-    tipoFinal,
-    documento,
-    responsavel,
-    autorizacao,
-  };
-}
-
-function montarDadosAtualizacaoUsuario({
-  colunas,
-  payload,
-  perfil,
-  nomeFinal,
-  tipoFinal,
-  email,
-  telefone,
-  cidade,
-}: {
-  colunas: Set<string>;
-  payload: CadastroRankingPayload;
-  perfil: PerfilRanking;
-  nomeFinal: string;
-  tipoFinal: string;
-  email: string;
-  telefone: string;
-  cidade: string;
-}) {
-  const agora = new Date();
-  const autorizacao = obterDadosAutorizacao({ payload, perfil });
-
-  const dadosBase: Record<string, ValorBanco> = {
-    nome: nomeFinal,
-    email,
-    telefone,
-    whatsapp: telefone,
-    cidade,
-    tipo: tipoFinal,
-    autoriza_uso_nome_imagem: autorizacao.autoriza,
-    autorizacao_imagem_nome: autorizacao.autoriza,
-    texto_autorizacao: autorizacao.textoAutorizacao,
-    data_autorizacao: autorizacao.dataAutorizacao,
-    origem_autorizacao: autorizacao.origemAutorizacao,
-    updated_at: agora,
-    atualizado_em: agora,
-  };
-
-  return filtrarCamposExistentes({
-    colunas,
-    dados: dadosBase,
-  });
-}
-
-function montarDadosPontuacao({
-  colunas,
-  usuarioId,
-  nomeFinal,
-  documento,
-  email,
-  telefone,
-  perfil,
-  payload,
-  responsavel,
-}: {
-  colunas: Set<string>;
-  usuarioId: string | null;
-  nomeFinal: string;
-  documento: string;
-  email: string;
-  telefone: string;
-  perfil: PerfilRanking;
-  payload: CadastroRankingPayload;
-  responsavel: string;
-}) {
-  const agora = new Date();
-  const autorizacao = obterDadosAutorizacao({ payload, perfil });
-
-  const dadosBase: Record<string, ValorBanco> = {
-    id: randomUUID(),
-    usuario_id: usuarioId,
-    participante_nome: nomeFinal,
-    participante_documento: documento,
-    participante_email: email,
-    participante_telefone: telefone,
-    categoria: perfil,
-    origem: "manual",
-    tipo_acao: "cadastro-ranking",
-    descricao:
-      perfil === "empresa"
-        ? "Cadastro inicial de empresa no Ranking do Bem"
-        : "Cadastro inicial no Ranking do Bem",
-    pontos: 0,
-    quantidade: 1,
-    multiplicador: 1,
-    referencia_tabela: "usuarios",
-    referencia_id: usuarioId,
-    external_reference: `cadastro-ranking-${perfil}-${documento || email}`,
-    payment_id: null,
-    status: "aprovado",
-    aprovado: true,
-    validado_por: null,
-    validado_em: null,
-    observacao: "Cadastro realizado pelo formulário público do Ranking do Bem.",
-    metadata: JSON.stringify({
-      origem: "formulario-publico-ranking-do-bem",
-      tipo_cadastro: perfil,
-      cidade: texto(payload.cidade),
-      responsavel: perfil === "empresa" ? responsavel : null,
-      autorizacao: {
-        autoriza_uso_nome_imagem: autorizacao.autoriza,
-        texto_autorizacao: autorizacao.textoAutorizacao,
-        data_autorizacao: autorizacao.dataAutorizacao.toISOString(),
-        origem_autorizacao: autorizacao.origemAutorizacao,
-      },
-    }),
-    created_at: agora,
-    updated_at: agora,
-  };
-
-  return filtrarCamposExistentes({
-    colunas,
-    dados: dadosBase,
-  });
-}
-
-async function tentarRegistrarPontuacaoCadastro({
-  usuarioId,
-  nomeFinal,
-  documento,
-  email,
-  telefone,
-  perfil,
-  payload,
-  responsavel,
-}: {
-  usuarioId: string | null;
-  nomeFinal: string;
-  documento: string;
-  email: string;
-  telefone: string;
-  perfil: PerfilRanking;
-  payload: CadastroRankingPayload;
-  responsavel: string;
-}) {
-  try {
-    const estruturaPontuacoes = await obterEstruturaTabela("ranking_pontuacoes");
-
-    if (!estruturaPontuacoes.existe) {
-      return {
-        ok: false,
-        aviso: "Tabela ranking_pontuacoes não encontrada. Cadastro salvo sem pontuação inicial.",
-      };
-    }
-
-    const jaRegistrado = await cadastroRankingJaRegistrado({
-      estruturaPontuacoes,
-      documento,
-      email,
-    });
-
-    if (jaRegistrado) {
-      return {
-        ok: true,
-        aviso: "Pontuação inicial já existia para este participante.",
-      };
-    }
-
-    const dadosPontuacao = montarDadosPontuacao({
-      colunas: estruturaPontuacoes.colunas,
-      usuarioId,
-      nomeFinal,
-      documento,
-      email,
-      telefone,
-      perfil,
-      payload,
-      responsavel,
-    });
-
-    await inserirRegistro({
-      tabela: "ranking_pontuacoes",
-      dados: dadosPontuacao,
-    });
-
-    return {
-      ok: true,
-      aviso: null,
-    };
-  } catch (erro) {
-    console.error("Cadastro salvo, mas houve erro ao registrar pontuação inicial:", erro);
-
-    return {
-      ok: false,
-      aviso:
-        "Cadastro salvo, mas a pontuação inicial não foi registrada automaticamente.",
-    };
+  if (entradas.length === 0) {
+    return;
   }
+
+  const sets = entradas.map(
+    ([coluna], index) => `${identificadorSeguro(coluna)} = $${index + 1}`,
+  );
+
+  const valores = entradas.map(([, valor]) => valor);
+
+  await prisma.$executeRawUnsafe(
+    `
+      UPDATE public.usuarios
+      SET ${sets.join(", ")}
+      WHERE id = $${valores.length + 1}
+    `,
+    ...valores,
+    id,
+  );
+}
+
+async function inserirUsuario(dados: Record<string, unknown>) {
+  const entradas = Object.entries(dados);
+
+  const colunas = entradas.map(([coluna]) => identificadorSeguro(coluna));
+  const valores = entradas.map(([, valor]) => valor);
+  const placeholders = entradas.map((_, index) => `$${index + 1}`);
+
+  await prisma.$executeRawUnsafe(
+    `
+      INSERT INTO public.usuarios (${colunas.join(", ")})
+      VALUES (${placeholders.join(", ")})
+    `,
+    ...valores,
+  );
 }
 
 export async function GET() {
-  return NextResponse.json({
+  return json(200, {
     ok: true,
     rota: "/api/ranking/cadastro",
-    metodo: "POST",
-    mensagem: "Rota de cadastro do Ranking do Bem ativa.",
+    metodo: "GET",
+    mensagem: "API de cadastro do Ranking do Bem ativa.",
   });
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const payload = (await request.json()) as CadastroRankingPayload;
+    const body = (await request.json()) as CadastroRankingBody;
 
-    const perfil = normalizarPerfil(payload.perfil, payload.tipo);
-    const email = texto(payload.email).toLowerCase();
-    const telefone = limparNumero(payload.telefone);
-    const cidade = texto(payload.cidade);
-    const cpf = limparNumero(payload.cpf);
-    const cnpj = limparNumero(payload.cnpj);
-    const autorizacao = obterDadosAutorizacao({ payload, perfil });
+    const perfil = normalizarPerfil(body.perfil || body.tipo);
 
-    if (!email || !validarEmail(email)) {
-      return respostaErro("Informe um e-mail válido.");
+    const dadosBase = montarDadosParaUsuarios({ body, perfil });
+
+    const nome = limparTexto(dadosBase.nome);
+    const email = limparTexto(dadosBase.email);
+    const telefone = limparNumero(dadosBase.telefone);
+
+    if (!nome || nome.length < 2) {
+      return json(400, {
+        ok: false,
+        erro: "Informe o nome para o cadastro no Ranking do Bem.",
+      });
     }
 
-    if (!telefone || !validarTelefone(telefone)) {
-      return respostaErro("Informe um telefone válido com DDD.");
+    if (!validarEmail(email)) {
+      return json(400, {
+        ok: false,
+        erro: "Informe um e-mail válido.",
+      });
     }
 
-    if (!cidade) {
-      return respostaErro("Informe a cidade.");
-    }
-
-    if (!autorizacao.autoriza) {
-      return respostaErro(
-        "Para participar do Ranking do Bem, é necessário autorizar o uso de nome, imagem e registros de participação nas divulgações oficiais do Ecossistema Hot Dogueres.",
-      );
+    if (telefone.length < 10) {
+      return json(400, {
+        ok: false,
+        erro: "Informe um telefone/WhatsApp válido com DDD.",
+      });
     }
 
     if (perfil === "pessoa-fisica") {
-      if (!texto(payload.nome)) {
-        return respostaErro("Informe o nome completo.");
-      }
+      const cpf = limparNumero(dadosBase.cpf);
 
-      if (!validarCpf(cpf)) {
-        return respostaErro("Informe um CPF válido.");
+      if (cpf.length !== 11) {
+        return json(400, {
+          ok: false,
+          erro: "Informe um CPF válido.",
+        });
       }
     }
 
     if (perfil === "empresa") {
-      const nomeEmpresa = texto(payload.nomeEmpresa) || texto(payload.nome);
-      const responsavel = texto(payload.responsavelEmpresa || payload.responsavel);
+      const cnpj = limparNumero(dadosBase.cnpj);
 
-      if (!nomeEmpresa) {
-        return respostaErro("Informe o nome da empresa.");
-      }
-
-      if (!validarCnpj(cnpj)) {
-        return respostaErro("Informe um CNPJ válido.");
-      }
-
-      if (!responsavel) {
-        return respostaErro("Informe o nome do responsável.");
+      if (cnpj.length !== 14) {
+        return json(400, {
+          ok: false,
+          erro: "Informe um CNPJ válido.",
+        });
       }
     }
 
-    const estruturaUsuarios = await obterEstruturaTabela("usuarios");
+    const autorizado =
+      valorBooleano(dadosBase.autorizacao_ranking) ||
+      valorBooleano(dadosBase.autoriza_uso_nome_imagem);
 
-    if (!estruturaUsuarios.existe) {
-      return respostaErro(
-        "A tabela usuarios não foi encontrada no banco de dados.",
-        500,
-      );
+    if (!autorizado) {
+      return json(400, {
+        ok: false,
+        erro: "É necessário autorizar a participação no Ranking do Bem.",
+      });
     }
 
-    const {
-      dadosPermitidos,
-      nomeFinal,
-      tipoFinal,
-      documento,
-      responsavel,
-    } = montarDadosUsuario({
-      colunas: estruturaUsuarios.colunas,
-      nullable: estruturaUsuarios.nullable,
-      payload,
-      perfil,
-      cpf,
-      cnpj,
-      email,
-      telefone,
-    });
+    const colunas = await obterColunasUsuarios();
+
+    if (colunas.length === 0) {
+      return json(500, {
+        ok: false,
+        erro:
+          "A tabela public.usuarios não foi encontrada no banco. Verifique o schema do Supabase/Prisma.",
+      });
+    }
+
+    const dados = filtrarDadosPorColunas(dadosBase, colunas);
+
+    if (Object.keys(dados).length === 0) {
+      return json(500, {
+        ok: false,
+        erro:
+          "Nenhuma coluna compatível foi encontrada para salvar o cadastro na tabela usuarios.",
+      });
+    }
 
     const usuarioExistente = await buscarUsuarioExistente({
-      colunas: estruturaUsuarios.colunas,
-      perfil,
-      cpf,
-      cnpj,
-      email,
+      colunas,
+      dados,
     });
 
-    let usuarioId: string | null = null;
-    let cadastroAtualizado = false;
-
     if (usuarioExistente?.id) {
-      usuarioId = usuarioExistente.id;
-      cadastroAtualizado = true;
-
-      const dadosAtualizacao = montarDadosAtualizacaoUsuario({
-        colunas: estruturaUsuarios.colunas,
-        payload,
-        perfil,
-        nomeFinal,
-        tipoFinal,
-        email,
-        telefone,
-        cidade,
-      });
-
-      await atualizarRegistro({
-        tabela: "usuarios",
+      await atualizarUsuario({
         id: usuarioExistente.id,
-        dados: dadosAtualizacao,
+        dados,
       });
-    } else {
-      usuarioId = String(dadosPermitidos.id || "");
 
-      await inserirRegistro({
-        tabela: "usuarios",
-        dados: dadosPermitidos,
+      return json(200, {
+        ok: true,
+        atualizado: true,
+        id: usuarioExistente.id,
+        mensagem: "Cadastro atualizado com sucesso no Ranking do Bem.",
       });
     }
 
-    const resultadoPontuacao = await tentarRegistrarPontuacaoCadastro({
-      usuarioId,
-      nomeFinal,
-      documento,
-      email,
-      telefone,
-      perfil,
-      payload,
-      responsavel,
-    });
+    await inserirUsuario(dados);
 
-    return NextResponse.json({
+    return json(201, {
       ok: true,
-      mensagem: "Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.",
-      aviso: resultadoPontuacao.aviso,
-      cadastroAtualizado,
-      pontuacaoInicialRegistrada: resultadoPontuacao.ok,
-      autorizacaoRegistrada: autorizacao.autoriza,
-      participante: {
-        id: usuarioId,
-        nome: nomeFinal,
-        tipo: perfil === "empresa" ? "Empresa" : "Pessoa física",
-        perfil,
-        cidade,
-        pontos: 0,
-        destaque:
-          perfil === "empresa"
-            ? "Empresa cadastrada no Ranking do Bem"
-            : "Cadastro realizado no Ranking do Bem",
-      },
+      criado: true,
+      id: dados.id,
+      mensagem: "Cadastro realizado com sucesso no Ranking do Bem.",
     });
-  } catch (erro) {
-    console.error("Erro ao cadastrar participante no Ranking do Bem:", erro);
+  } catch (error) {
+    console.error("Erro na API /api/ranking/cadastro:", error);
 
-    return respostaErro(
-      "Não foi possível finalizar o cadastro no Ranking do Bem.",
-      500,
-      erro instanceof Error ? erro.message : String(erro),
-    );
+    const mensagem =
+      error instanceof Error
+        ? error.message
+        : "Erro desconhecido ao cadastrar no Ranking do Bem.";
+
+    return json(500, {
+      ok: false,
+      erro: "Não foi possível finalizar o cadastro no Ranking do Bem.",
+      detalhe: mensagem,
+    });
   }
 }
