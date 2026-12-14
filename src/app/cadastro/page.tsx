@@ -1,206 +1,114 @@
 ﻿"use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const VALOR_INGRESSO_COLECIONAVEL = 20;
 const VALOR_SEXTO_INGRESSO = 80;
 const VALOR_HOT_DOG_DAY = 20;
-const MIN_INGRESSOS = 1;
-const QUANTIDADE_PARA_LIBERAR_SEXTO = 5;
-const ANO_COLECAO_PADRAO = 2027;
-const ANOS_COLECAO_SUPORTADOS = [2027, 2028] as const;
-
-const STORAGE_KEYS = {
-  cadastro: "hotdogueres_cadastro",
-  colecao: (cpf: string) => `hotdogueres_colecao_${limparNumero(cpf)}`,
-};
-
-type TipoCompra =
-  | "ingresso-solidario-colecionavel"
-  | "hot-dog-day"
-  | "ingresso-projeto-revela"
-  | "cota-projeto-revela";
 
 type PerfilRanking = "pessoa-fisica" | "empresa";
-type ModoCadastro = "compra" | "ranking";
-
-type IngressoColecaoModelo = {
-  numero?: number;
-  id: string;
-  titulo: string;
-  descricao: string;
-  imagem: string;
-  tag: string;
-  especial?: boolean;
-  colecaoAno?: number;
-};
-
-type IngressoColecaoLocal = IngressoColecaoModelo & {
-  quantidade: number;
-  status: "pendente";
-  nomeEternizado?: string;
-  nome_eternizado?: string;
-};
 
 function limparNumero(valor: string) {
-  return String(valor || "").replace(/\D/g, "");
+  return valor.replace(/\D/g, "");
 }
 
-function normalizarAnoColecao(valor?: string | null) {
-  const ano = Number(valor);
-
-  if (ANOS_COLECAO_SUPORTADOS.includes(ano as 2027 | 2028)) {
-    return ano;
-  }
-
-  return ANO_COLECAO_PADRAO;
-}
-
-function criarMapaIngressosColecao(anoColecao: number): IngressoColecaoModelo[] {
-  return [
-    {
-      numero: 1,
-      id: `fundador-${anoColecao}`,
-      titulo: "Fundador",
-      descricao:
-        "Ingresso especial para quem entra na história desde o começo do Hot Dogueres Solidário.",
-      imagem: `/ingressos/${anoColecao}/ingresso-01-${anoColecao}.png`,
-      tag: `Ingresso #1 • Coleção ${anoColecao}`,
-      colecaoAno: anoColecao,
-    },
-    {
-      numero: 2,
-      id: `gigante-solidario-${anoColecao}`,
-      titulo: "Gigante Solidário",
-      descricao:
-        "Um ingresso criado para representar a força da solidariedade em torno do hot dog gigante.",
-      imagem: `/ingressos/${anoColecao}/ingresso-02-${anoColecao}.png`,
-      tag: `Ingresso #2 • Coleção ${anoColecao}`,
-      colecaoAno: anoColecao,
-    },
-    {
-      numero: 3,
-      id: `raizes-do-futuro-${anoColecao}`,
-      titulo: "Raízes do Futuro",
-      descricao:
-        "Ingresso ligado ao futuro, ao meio ambiente e às ações que plantam esperança para as próximas gerações.",
-      imagem: `/ingressos/${anoColecao}/ingresso-03-${anoColecao}.png`,
-      tag: `Ingresso #3 • Coleção ${anoColecao}`,
-      colecaoAno: anoColecao,
-    },
-    {
-      numero: 4,
-      id: `amigos-de-pata-${anoColecao}`,
-      titulo: "Amigos de Pata",
-      descricao:
-        "Ingresso dedicado ao cuidado, proteção e apoio aos animais que precisam de ajuda.",
-      imagem: `/ingressos/${anoColecao}/ingresso-04-${anoColecao}.png`,
-      tag: `Ingresso #4 • Coleção ${anoColecao}`,
-      colecaoAno: anoColecao,
-    },
-    {
-      numero: 5,
-      id: `sua-fome-ajuda-a-quem-precisa-${anoColecao}`,
-      titulo: "Sua Fome Ajuda a Quem Precisa",
-      descricao:
-        "Cada participação fortalece uma corrente de alimento, dignidade e apoio a quem mais precisa.",
-      imagem: `/ingressos/${anoColecao}/ingresso-05-${anoColecao}.png`,
-      tag: `Ingresso #5 • Coleção ${anoColecao}`,
-      colecaoAno: anoColecao,
-    },
-  ];
-}
-
-function criarIngressoEternizado(anoColecao: number): IngressoColecaoModelo {
-  return {
-    numero: 6,
-    id: `eternizados-${anoColecao}`,
-    titulo: `Eternizados ${anoColecao}`,
-    descricao:
-      "Ingresso especial para quem desbloqueia a peça mais exclusiva da coleção.",
-    imagem: `/ingressos/${anoColecao}/ingresso-eternizados-${anoColecao}.png`,
-    tag: `Ingresso especial • Coleção ${anoColecao}`,
-    especial: true,
-    colecaoAno: anoColecao,
-  };
+function formatarMoeda(valor: number) {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(valor);
 }
 
 function formatarCpf(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 11);
+  const limpo = limparNumero(valor).slice(0, 11);
 
-  return numeros
+  return limpo
     .replace(/^(\d{3})(\d)/, "$1.$2")
     .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3-$4");
 }
 
 function formatarCnpj(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 14);
+  const limpo = limparNumero(valor).slice(0, 14);
 
-  return numeros
+  return limpo
     .replace(/^(\d{2})(\d)/, "$1.$2")
     .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1/$2")
-    .replace(/(\d{4})(\d)/, "$1-$2");
+    .replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3/$4")
+    .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/, "$1.$2.$3/$4-$5");
 }
 
 function formatarTelefone(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 11);
+  const limpo = limparNumero(valor).slice(0, 11);
 
-  if (numeros.length <= 10) {
-    return numeros
+  if (limpo.length <= 10) {
+    return limpo
       .replace(/^(\d{2})(\d)/, "($1) $2")
       .replace(/(\d{4})(\d)/, "$1-$2");
   }
 
-  return numeros
+  return limpo
     .replace(/^(\d{2})(\d)/, "($1) $2")
     .replace(/(\d{5})(\d)/, "$1-$2");
 }
 
-function formatarMoeda(valor: number) {
-  const valorSeguro = Number.isFinite(valor) ? valor : 0;
-
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valorSeguro);
+function validarEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function validarCpf(cpf: string) {
-  const numeros = limparNumero(cpf);
+function validarCPF(cpf: string) {
+  const limpo = limparNumero(cpf);
 
-  if (numeros.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(numeros)) return false;
+  if (limpo.length !== 11) {
+    return false;
+  }
+
+  if (/^(\d)\1{10}$/.test(limpo)) {
+    return false;
+  }
 
   let soma = 0;
 
   for (let i = 0; i < 9; i++) {
-    soma += Number(numeros[i]) * (10 - i);
+    soma += Number(limpo[i]) * (10 - i);
   }
 
-  let primeiroDigito = 11 - (soma % 11);
-  if (primeiroDigito >= 10) primeiroDigito = 0;
+  let resto = (soma * 10) % 11;
 
-  if (primeiroDigito !== Number(numeros[9])) return false;
+  if (resto === 10 || resto === 11) {
+    resto = 0;
+  }
+
+  if (resto !== Number(limpo[9])) {
+    return false;
+  }
 
   soma = 0;
 
   for (let i = 0; i < 10; i++) {
-    soma += Number(numeros[i]) * (11 - i);
+    soma += Number(limpo[i]) * (11 - i);
   }
 
-  let segundoDigito = 11 - (soma % 11);
-  if (segundoDigito >= 10) segundoDigito = 0;
+  resto = (soma * 10) % 11;
 
-  return segundoDigito === Number(numeros[10]);
+  if (resto === 10 || resto === 11) {
+    resto = 0;
+  }
+
+  return resto === Number(limpo[10]);
 }
 
-function validarCnpj(cnpj: string) {
-  const numeros = limparNumero(cnpj);
+function validarCNPJ(cnpj: string) {
+  const limpo = limparNumero(cnpj);
 
-  if (numeros.length !== 14) return false;
-  if (/^(\d)\1{13}$/.test(numeros)) return false;
+  if (limpo.length !== 14) {
+    return false;
+  }
+
+  if (/^(\d)\1{13}$/.test(limpo)) {
+    return false;
+  }
 
   const calcularDigito = (base: string, pesos: number[]) => {
     const soma = base
@@ -212,223 +120,87 @@ function validarCnpj(cnpj: string) {
     return resto < 2 ? 0 : 11 - resto;
   };
 
-  const primeiroDigito = calcularDigito(numeros.slice(0, 12), [
-    5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
+  const primeiroDigito = calcularDigito(
+    limpo.slice(0, 12),
+    [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  );
 
-  const segundoDigito = calcularDigito(numeros.slice(0, 13), [
-    6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
+  const segundoDigito = calcularDigito(
+    limpo.slice(0, 13),
+    [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
+  );
+
+  return primeiroDigito === Number(limpo[12]) && segundoDigito === Number(limpo[13]);
+}
+
+function booleanoParametro(valor: string | null) {
+  if (!valor) {
+    return false;
+  }
+
+  const normalizado = valor.toLowerCase().trim();
 
   return (
-    primeiroDigito === Number(numeros[12]) &&
-    segundoDigito === Number(numeros[13])
+    normalizado === "true" ||
+    normalizado === "1" ||
+    normalizado === "sim" ||
+    normalizado === "yes"
   );
 }
 
-function validarEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
-
-function validarTelefone(telefone: string) {
-  const numeros = limparNumero(telefone);
-
-  return numeros.length >= 10 && numeros.length <= 11;
-}
-
-async function lerRespostaJsonSegura(resposta: Response) {
-  try {
-    return await resposta.json();
-  } catch {
-    return null;
-  }
-}
-
-function normalizarQuantidadeIngressos(valor: string | number | null) {
+function numeroParametro(valor: string | null, padrao: number) {
   const numero = Number(valor);
 
   if (!Number.isFinite(numero)) {
-    return MIN_INGRESSOS;
+    return padrao;
   }
 
-  const inteiro = Math.floor(numero);
-
-  return Math.max(inteiro, MIN_INGRESSOS);
+  return numero;
 }
 
-function parametroAtivo(params: URLSearchParams, nomes: string[]) {
-  return nomes.some((nome) => {
-    const valor = params.get(nome)?.toLowerCase();
+function inteiroParametro(valor: string | null, padrao: number) {
+  const numero = Math.floor(numeroParametro(valor, padrao));
 
-    return (
-      valor === "sim" ||
-      valor === "true" ||
-      valor === "1" ||
-      valor === "yes"
-    );
-  });
-}
-
-function calcularKgAlimentos(
-  ehHotDogDay: boolean,
-  ingressosNormais: number,
-  incluirSextoIngresso: boolean,
-) {
-  if (ehHotDogDay) {
-    return 0;
+  if (!Number.isFinite(numero) || numero < 1) {
+    return padrao;
   }
 
-  return ingressosNormais + (incluirSextoIngresso ? 3 : 0);
+  return numero;
 }
 
-function chaveColecaoPorCpf(cpf: string) {
-  return STORAGE_KEYS.colecao(cpf);
-}
-
-function montarColecaoPorParametro(
-  ingressosSelecionados: string | null,
-  mapaIngressosColecao: IngressoColecaoModelo[],
-  ingressoEternizado: IngressoColecaoModelo,
-): IngressoColecaoLocal[] {
-  if (!ingressosSelecionados) {
-    return [];
-  }
-
-  const colecao: IngressoColecaoLocal[] = [];
-
-  for (const item of ingressosSelecionados.split(",")) {
-    const [numeroTexto, quantidadeTexto] = item.split(":");
-    const numero = Number(numeroTexto);
-    const quantidade = Number(quantidadeTexto);
-
-    const ingresso =
-      numero === ingressoEternizado.numero
-        ? ingressoEternizado
-        : mapaIngressosColecao.find((modelo) => modelo.numero === numero);
-
-    if (!ingresso || !Number.isFinite(quantidade) || quantidade <= 0) {
-      continue;
-    }
-
-    colecao.push({
-      ...ingresso,
-      quantidade: Math.floor(quantidade),
-      status: "pendente",
-    });
-  }
-
-  return colecao;
-}
-
-function montarColecaoPadrao(
-  quantidadeIngressos: number,
-  mapaIngressosColecao: IngressoColecaoModelo[],
-) {
-  const quantidadeSegura = normalizarQuantidadeIngressos(quantidadeIngressos);
-  const colecao: IngressoColecaoLocal[] = [];
-  let quantidadeRestante = quantidadeSegura;
-
-  for (const ingresso of mapaIngressosColecao) {
-    if (quantidadeRestante <= 0) {
-      break;
-    }
-
-    colecao.push({
-      ...ingresso,
-      quantidade: 1,
-      status: "pendente",
-    });
-
-    quantidadeRestante -= 1;
-  }
-
-  if (quantidadeRestante > 0 && colecao[0]) {
-    colecao[0].quantidade += quantidadeRestante;
-  }
-
-  return colecao;
-}
-
-function salvarPastaColecionadorLocal({
-  cpf,
-  incluirSextoIngresso,
-  quantidadeIngressos,
-  nomeIngressoEternizado,
-  mapaIngressosColecao,
-  ingressoEternizado,
-}: {
+function salvarPastaColecionadorLocal(dados: {
   cpf: string;
   incluirSextoIngresso: boolean;
   quantidadeIngressos: number;
   nomeIngressoEternizado: string;
-  mapaIngressosColecao: IngressoColecaoModelo[];
-  ingressoEternizado: IngressoColecaoModelo;
+  ingressosSelecionados: string;
+  ingressoEternizado: boolean;
 }) {
-  const chave = chaveColecaoPorCpf(cpf);
-
-  const params = new URLSearchParams(window.location.search);
-  const ingressosSelecionados = params.get("ingressosSelecionados");
-
-  let colecao = montarColecaoPorParametro(
-    ingressosSelecionados,
-    mapaIngressosColecao,
-    ingressoEternizado,
-  );
-
-  if (colecao.length === 0) {
-    colecao = montarColecaoPadrao(quantidadeIngressos, mapaIngressosColecao);
+  if (typeof window === "undefined") {
+    return;
   }
 
-  if (incluirSextoIngresso) {
-    const jaTemSexto = colecao.some(
-      (ingresso) => ingresso.numero === ingressoEternizado.numero,
+  try {
+    const chave = `hotdogueres-colecionador-${dados.cpf}`;
+
+    window.localStorage.setItem(
+      chave,
+      JSON.stringify({
+        ...dados,
+        atualizadoEm: new Date().toISOString(),
+      }),
     );
-
-    if (!jaTemSexto) {
-      colecao.push({
-        ...ingressoEternizado,
-        quantidade: 1,
-        status: "pendente",
-        nomeEternizado: nomeIngressoEternizado,
-        nome_eternizado: nomeIngressoEternizado,
-      });
-    }
+  } catch {
+    // Falha silenciosa: o checkout não depende do armazenamento local.
   }
-
-  localStorage.setItem(chave, JSON.stringify(colecao));
 }
 
-function obterResumoIngressosSelecionados(
-  ingressosSelecionados: string | null,
-  mapaIngressosColecao: IngressoColecaoModelo[],
-  ingressoEternizado: IngressoColecaoModelo,
-) {
-  const colecao = montarColecaoPorParametro(
-    ingressosSelecionados,
-    mapaIngressosColecao,
-    ingressoEternizado,
-  );
+function CadastroPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  return colecao.map((ingresso) => `${ingresso.titulo} (${ingresso.quantidade}x)`);
-}
-
-export default function CadastroPage() {
   const [carregouParametros, setCarregouParametros] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-
-  const [modoCadastro, setModoCadastro] = useState<ModoCadastro>("compra");
-  const [perfilRanking, setPerfilRanking] =
-    useState<PerfilRanking>("pessoa-fisica");
-
-  const [anoColecao, setAnoColecao] = useState(ANO_COLECAO_PADRAO);
-  const [quantidadeIngressos, setQuantidadeIngressos] = useState(1);
-  const [incluirSextoIngresso, setIncluirSextoIngresso] = useState(false);
-  const [ingressosSelecionadosParametro, setIngressosSelecionadosParametro] =
-    useState<string | null>(null);
-
-  const [tipoCompra, setTipoCompra] = useState<TipoCompra>(
-    "ingresso-solidario-colecionavel",
-  );
+  const [perfilRanking, setPerfilRanking] = useState<PerfilRanking>("pessoa-fisica");
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -438,509 +210,354 @@ export default function CadastroPage() {
   const [nomeEmpresa, setNomeEmpresa] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [responsavelEmpresa, setResponsavelEmpresa] = useState("");
-  const [cidade, setCidade] = useState("Aracaju/SE");
+  const [cidade, setCidade] = useState("");
 
-  const [erro, setErro] = useState("");
+  const [autorizacaoRanking, setAutorizacaoRanking] = useState(false);
   const [nomeIngressoEternizado, setNomeIngressoEternizado] = useState("");
 
-  const [modoAdminTeste, setModoAdminTeste] = useState(false);
-  const [valorAdminTeste, setValorAdminTeste] = useState<number | null>(null);
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  const [valorUrl, setValorUrl] = useState<number | null>(null);
-  const [projetoUrl, setProjetoUrl] = useState<string | null>(null);
-  const [planoUrl, setPlanoUrl] = useState<string | null>(null);
+  const modoCadastro = searchParams.get("modo") || searchParams.get("origem") || "";
+  const tipoUrl = searchParams.get("tipo") || "ingresso-solidario-colecionavel";
+  const tituloParametro = searchParams.get("titulo") || "";
+  const produtoParametro = searchParams.get("produto") || "";
+  const projetoUrl = searchParams.get("projeto") || "";
+  const planoUrl = searchParams.get("plano") || "";
+  const eventoId = searchParams.get("eventoId") || searchParams.get("evento_id") || "";
+  const eventoNome = searchParams.get("evento") || "";
+  const municipio = searchParams.get("municipio") || "";
+  const anoColecao = inteiroParametro(
+    searchParams.get("anoColecao") || searchParams.get("colecaoAno"),
+    2026,
+  );
+  const ingressosSelecionadosOriginal = searchParams.get("ingressosSelecionados") || "";
 
-  const mapaIngressosColecao = useMemo(() => {
-    return criarMapaIngressosColecao(anoColecao);
-  }, [anoColecao]);
+  const quantidadeIngressosSegura = inteiroParametro(searchParams.get("quantidade"), 1);
+  const incluirSextoIngresso =
+    booleanoParametro(searchParams.get("sextoIngresso")) ||
+    booleanoParametro(searchParams.get("ingressoEternizado"));
+  const colecionarIngresso = booleanoParametro(searchParams.get("colecionarIngresso"));
+  const modoAdmin =
+    booleanoParametro(searchParams.get("admin")) || booleanoParametro(searchParams.get("teste"));
+  const modoAdminTeste = modoAdmin;
 
-  const ingressoEternizado = useMemo(() => {
-    return criarIngressoEternizado(anoColecao);
-  }, [anoColecao]);
+  const tipoNormalizado = tipoUrl.toLowerCase().replace(/_/g, "-");
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    const anoColecaoParametro = normalizarAnoColecao(
-      params.get("anoColecao") || params.get("colecaoAno") || params.get("ano"),
-    );
-
-    setAnoColecao(anoColecaoParametro);
-
-    const tipoParam = params.get("tipo");
-    const perfilParam = params.get("perfil");
-
-    const ehCadastroRanking =
-      tipoParam === "ranking-do-bem" ||
-      params.get("modo") === "ranking" ||
-      params.get("origem") === "ranking-do-bem" ||
-      params.get("ranking") === "true";
-
-    if (ehCadastroRanking) {
-      setModoCadastro("ranking");
-      setPerfilRanking(perfilParam === "empresa" ? "empresa" : "pessoa-fisica");
-      setCarregouParametros(true);
-      return;
-    }
-
-    const adminAtivo =
-      params.get("admin") === "true" || params.get("teste") === "true";
-
-    const valorParam = Number(params.get("valor"));
-
-    setModoAdminTeste(adminAtivo);
-
-    if (adminAtivo && Number.isFinite(valorParam) && valorParam > 0) {
-      setValorAdminTeste(valorParam);
-    }
-
-    if (Number.isFinite(valorParam) && valorParam > 0) {
-      setValorUrl(valorParam);
-    }
-
-    setProjetoUrl(params.get("projeto"));
-    setPlanoUrl(params.get("plano"));
-
-    const ehCotaProjetoRevela = tipoParam === "cota-projeto-revela";
-    const ehIngressoProjetoRevela = tipoParam === "ingresso-projeto-revela";
-
-    if (ehCotaProjetoRevela || ehIngressoProjetoRevela) {
-      setTipoCompra(
-        ehCotaProjetoRevela
-          ? "cota-projeto-revela"
-          : "ingresso-projeto-revela",
-      );
-      setQuantidadeIngressos(1);
-      setIncluirSextoIngresso(false);
-      setIngressosSelecionadosParametro(null);
-      setCarregouParametros(true);
-      return;
-    }
-
-    const ehHotDogDayParametro =
-      params.get("produto") === "hot-dog-day" ||
-      tipoParam === "hot-dog-day" ||
-      params.get("titulo")?.toLowerCase().includes("hot dog day");
-
-    if (ehHotDogDayParametro) {
-      const quantidadeParam =
-        params.get("quantidade") || params.get("ingressos") || "1";
-
-      const quantidadeCorrigida = normalizarQuantidadeIngressos(
-        quantidadeParam,
-      );
-
-      setTipoCompra("hot-dog-day");
-      setQuantidadeIngressos(quantidadeCorrigida);
-      setIncluirSextoIngresso(false);
-      setIngressosSelecionadosParametro(null);
-      setCarregouParametros(true);
-      return;
-    }
-
-    const quantidadeParam =
-      params.get("ingressos") ||
-      params.get("quantidade") ||
-      params.get("quantidadeIngressos") ||
-      params.get("qtd") ||
-      params.get("quantidadeTotal");
-
-    const quantidadeCorrigida = normalizarQuantidadeIngressos(quantidadeParam);
-
-    const sextoIngressoParam =
-      parametroAtivo(params, [
-        "sextoIngresso",
-        "sexto",
-        "especial",
-        "eternizados",
-        "incluirSextoIngresso",
-      ]) || quantidadeCorrigida > QUANTIDADE_PARA_LIBERAR_SEXTO;
-
-    const nomeEternizadoParam =
-      params.get("nomeIngressoEternizado") ||
-      params.get("nome_ingresso_eternizado") ||
-      "";
-
-    setModoCadastro("compra");
-    setTipoCompra("ingresso-solidario-colecionavel");
-    setQuantidadeIngressos(quantidadeCorrigida);
-    setIncluirSextoIngresso(
-      sextoIngressoParam &&
-        quantidadeCorrigida >= QUANTIDADE_PARA_LIBERAR_SEXTO,
-    );
-    setNomeIngressoEternizado(nomeEternizadoParam);
-    setIngressosSelecionadosParametro(params.get("ingressosSelecionados"));
-    setCarregouParametros(true);
-  }, []);
-
-  const ehHotDogDay = tipoCompra === "hot-dog-day";
+  const ehRanking = modoCadastro === "ranking" || tipoNormalizado === "ranking";
+  const ehHotDogDay = tipoNormalizado === "hot-dog-day";
+  const ehCotaProjetoRevela = tipoNormalizado === "cota-projeto-revela";
   const ehProjetoRevela =
-    tipoCompra === "cota-projeto-revela" ||
-    tipoCompra === "ingresso-projeto-revela";
-  const ehCotaProjetoRevela = tipoCompra === "cota-projeto-revela";
+    ehCotaProjetoRevela || tipoNormalizado === "ingresso-projeto-revela";
 
-  const quantidadeIngressosSegura =
-    normalizarQuantidadeIngressos(quantidadeIngressos);
+  const valorUrl = numeroParametro(searchParams.get("valor"), 0);
 
-  const quantidadeTotal = ehProjetoRevela
-    ? 1
-    : ehHotDogDay
-      ? quantidadeIngressosSegura
-      : quantidadeIngressosSegura + (incluirSextoIngresso ? 1 : 0);
+  const valorParaCheckout = useMemo(() => {
+    if (valorUrl > 0) {
+      return valorUrl;
+    }
 
-  const kgAlimentos = ehProjetoRevela
-    ? 0
-    : calcularKgAlimentos(
-        ehHotDogDay,
-        quantidadeIngressosSegura,
-        incluirSextoIngresso,
-      );
+    if (ehHotDogDay) {
+      return VALOR_HOT_DOG_DAY;
+    }
 
-  const ingressosSelecionadosResumo = useMemo(() => {
-    return obterResumoIngressosSelecionados(
-      ingressosSelecionadosParametro,
-      mapaIngressosColecao,
-      ingressoEternizado,
-    );
-  }, [
-    ingressosSelecionadosParametro,
-    mapaIngressosColecao,
-    ingressoEternizado,
-  ]);
+    if (ehProjetoRevela) {
+      return 20;
+    }
+
+    return VALOR_INGRESSO_COLECIONAVEL;
+  }, [ehHotDogDay, ehProjetoRevela, valorUrl]);
+
+  const subtotalIngressos = quantidadeIngressosSegura * VALOR_INGRESSO_COLECIONAVEL;
+  const valorSexto = incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0;
 
   const totalOriginal = useMemo(() => {
-    if (ehProjetoRevela) {
-      return valorUrl ?? 0;
-    }
-
     if (ehHotDogDay) {
       return quantidadeIngressosSegura * VALOR_HOT_DOG_DAY;
     }
 
-    return (
-      quantidadeIngressosSegura * VALOR_INGRESSO_COLECIONAVEL +
-      (incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0)
-    );
+    if (ehProjetoRevela) {
+      return valorParaCheckout;
+    }
+
+    return subtotalIngressos + valorSexto;
   }, [
-    ehProjetoRevela,
     ehHotDogDay,
+    ehProjetoRevela,
     quantidadeIngressosSegura,
-    incluirSextoIngresso,
-    valorUrl,
+    subtotalIngressos,
+    valorParaCheckout,
+    valorSexto,
   ]);
 
-  const total =
-    modoAdminTeste && valorAdminTeste !== null
-      ? valorAdminTeste
-      : totalOriginal;
+  const total = modoAdminTeste ? 1 : totalOriginal;
+  const quantidadeTotal = incluirSextoIngresso
+    ? quantidadeIngressosSegura + 1
+    : quantidadeIngressosSegura;
+
+  const kgAlimentos = quantidadeIngressosSegura;
+
+  const ingressosSelecionadosResumo = useMemo(() => {
+    if (!ingressosSelecionadosOriginal) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(ingressosSelecionadosOriginal);
+
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item)).filter(Boolean);
+      }
+
+      if (typeof parsed === "object" && parsed !== null) {
+        return Object.values(parsed).map((item) => String(item)).filter(Boolean);
+      }
+    } catch {
+      return ingressosSelecionadosOriginal
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    return [];
+  }, [ingressosSelecionadosOriginal]);
+
+  useEffect(() => {
+    setCarregouParametros(true);
+  }, []);
 
   function voltarParaInicio() {
-    window.location.href = "/";
-  }
-
-  function voltarParaRanking() {
-    window.location.href = "/ranking-do-bem?cadastro=sucesso";
+    router.push("/");
   }
 
   function voltarParaProjetoRevela() {
-    window.location.href = "/projeto-revela";
+    router.push("/projeto-revela");
   }
 
-  async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
+  function voltarParaRanking() {
+    router.push("/ranking-do-bem");
+  }
+
+  async function salvarCadastroRanking(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (enviando) {
+      return;
+    }
+
     setErro("");
 
+    const emailLimpo = email.trim().toLowerCase();
+    const telefoneLimpo = limparNumero(telefone);
+
     if (perfilRanking === "pessoa-fisica") {
-      if (!nome.trim()) {
+      if (nome.trim().length < 3) {
         setErro("Informe seu nome completo.");
         return;
       }
 
-      if (!validarEmail(email)) {
-        setErro("Informe um e-mail válido.");
-        return;
-      }
-
-      if (!validarTelefone(telefone)) {
-        setErro("Informe um telefone válido com DDD.");
-        return;
-      }
-
-      if (!validarCpf(cpf)) {
+      if (!validarCPF(cpf)) {
         setErro("Informe um CPF válido.");
         return;
       }
+    }
 
-      if (!cidade.trim()) {
-        setErro("Informe sua cidade.");
+    if (perfilRanking === "empresa") {
+      if (nomeEmpresa.trim().length < 2) {
+        setErro("Informe o nome da empresa.");
         return;
       }
 
-      try {
-        setEnviando(true);
-
-        const resposta = await fetch("/api/ranking/cadastro", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            nome: nome.trim(),
-            email: email.trim().toLowerCase(),
-            telefone: limparNumero(telefone),
-            cpf: limparNumero(cpf),
-            cidade: cidade.trim(),
-            perfil: "pessoa-fisica",
-            tipo: "pessoa-fisica",
-            origem: "ranking-do-bem",
-          }),
-        });
-
-        const resultado = await lerRespostaJsonSegura(resposta);
-
-        if (!resposta.ok || !resultado?.ok) {
-          setErro(
-            resultado?.erro ||
-              resultado?.message ||
-              "Não foi possível concluir o cadastro. Tente novamente.",
-          );
-          setEnviando(false);
-          return;
-        }
-
-        window.location.href = "/ranking-do-bem?cadastro=sucesso";
+      if (!validarCNPJ(cnpj)) {
+        setErro("Informe um CNPJ válido.");
         return;
-      } catch (error) {
-        console.error("Erro ao cadastrar pessoa física no Ranking do Bem:", error);
-        setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
-        setEnviando(false);
+      }
+
+      if (responsavelEmpresa.trim().length < 3) {
+        setErro("Informe o nome do responsável.");
         return;
       }
     }
 
-    if (!nomeEmpresa.trim()) {
-      setErro("Informe o nome da empresa.");
-      return;
-    }
-
-    if (!validarCnpj(cnpj)) {
-      setErro("Informe um CNPJ válido.");
-      return;
-    }
-
-    if (!responsavelEmpresa.trim()) {
-      setErro("Informe o nome do responsável.");
-      return;
-    }
-
-    if (!validarEmail(email)) {
+    if (!validarEmail(emailLimpo)) {
       setErro("Informe um e-mail válido.");
       return;
     }
 
-    if (!validarTelefone(telefone)) {
-      setErro("Informe um telefone válido com DDD.");
+    if (telefoneLimpo.length < 10) {
+      setErro("Informe um telefone/WhatsApp válido.");
       return;
     }
 
-    if (!cidade.trim()) {
-      setErro("Informe a cidade da empresa.");
+    if (cidade.trim().length < 2) {
+      setErro("Informe sua cidade/estado.");
       return;
     }
+
+    if (!autorizacaoRanking) {
+      setErro("Você precisa autorizar a participação no Ranking do Bem.");
+      return;
+    }
+
+    setEnviando(true);
 
     try {
-      setEnviando(true);
+      const payload = {
+        perfil: perfilRanking,
+        tipo: perfilRanking,
+        nome: perfilRanking === "pessoa-fisica" ? nome.trim() : responsavelEmpresa.trim(),
+        nomeCompleto: nome.trim(),
+        cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
+        nomeEmpresa: nomeEmpresa.trim(),
+        empresa: nomeEmpresa.trim(),
+        cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
+        responsavelEmpresa: responsavelEmpresa.trim(),
+        email: emailLimpo,
+        telefone: telefoneLimpo,
+        whatsapp: telefoneLimpo,
+        cidade: cidade.trim(),
+        autorizacaoRanking: true,
+        autorizaRanking: true,
+        autorizadoRanking: true,
+        dataAutorizacaoRanking: new Date().toISOString(),
+      };
 
       const resposta = await fetch("/api/ranking/cadastro", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          nome: nomeEmpresa.trim(),
-          nomeEmpresa: nomeEmpresa.trim(),
-          responsavel: responsavelEmpresa.trim(),
-          responsavelEmpresa: responsavelEmpresa.trim(),
-          email: email.trim().toLowerCase(),
-          telefone: limparNumero(telefone),
-          cnpj: limparNumero(cnpj),
-          cidade: cidade.trim(),
-          perfil: "empresa",
-          tipo: "empresa",
-          origem: "ranking-do-bem",
-        }),
+        body: JSON.stringify(payload),
       });
 
-      const resultado = await lerRespostaJsonSegura(resposta);
+      const resultado = await resposta.json().catch(() => null);
 
-      if (!resposta.ok || !resultado?.ok) {
-        setErro(
+      if (!resposta.ok) {
+        throw new Error(
           resultado?.erro ||
+            resultado?.error ||
             resultado?.message ||
-            "Não foi possível concluir o cadastro da empresa. Tente novamente.",
+            "Não foi possível concluir o cadastro no Ranking do Bem.",
         );
-        setEnviando(false);
-        return;
       }
 
-      window.location.href = "/ranking-do-bem?cadastro=sucesso";
+      router.push("/ranking-do-bem?cadastro=sucesso");
     } catch (error) {
-      console.error("Erro ao cadastrar empresa no Ranking do Bem:", error);
-      setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível concluir o cadastro no Ranking do Bem.",
+      );
+    } finally {
       setEnviando(false);
     }
   }
 
-  function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
+  function continuarParaPagamento(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (enviando) {
+      return;
+    }
+
     setErro("");
 
-    if (!nome.trim()) {
+    const nomeLimpo = nome.trim();
+    const emailLimpo = email.trim().toLowerCase();
+    const telefoneLimpo = limparNumero(telefone);
+    const cpfLimpo = limparNumero(cpf);
+
+    if (nomeLimpo.length < 3) {
       setErro("Informe seu nome completo.");
       return;
     }
 
-    if (!validarEmail(email)) {
+    if (!validarEmail(emailLimpo)) {
       setErro("Informe um e-mail válido.");
       return;
     }
 
-    if (!validarTelefone(telefone)) {
-      setErro("Informe um telefone válido com DDD.");
+    if (telefoneLimpo.length < 10) {
+      setErro("Informe um telefone/WhatsApp válido.");
       return;
     }
 
-    if (!validarCpf(cpf)) {
+    if (!validarCPF(cpfLimpo)) {
       setErro("Informe um CPF válido.");
       return;
     }
 
-    if (
-      !ehHotDogDay &&
-      !ehProjetoRevela &&
-      incluirSextoIngresso &&
-      quantidadeIngressosSegura < QUANTIDADE_PARA_LIBERAR_SEXTO
-    ) {
-      setErro(
-        "O 6º ingresso especial só pode ser liberado com 5 ingressos comuns.",
-      );
-      return;
-    }
-
-    setEnviando(true);
-
     const nomeParaIngressoEternizado =
-      !ehHotDogDay && !ehProjetoRevela && incluirSextoIngresso
-        ? nomeIngressoEternizado.trim() || nome.trim()
-        : "";
+      nomeIngressoEternizado.trim() || nomeLimpo;
 
-    const valorParaCheckout =
-      modoAdminTeste && valorAdminTeste !== null
-        ? valorAdminTeste
-        : valorUrl ?? totalOriginal;
+    const params = new URLSearchParams();
 
-    const paramsOriginais = new URLSearchParams(window.location.search);
-
-    const produtoParametro =
-      paramsOriginais.get("produto") ||
-      (ehHotDogDay
-        ? "hot-dog-day"
-        : ehCotaProjetoRevela
-          ? paramsOriginais.get("plano") || "cota-projeto-revela"
-          : "ingresso-solidario-colecionavel");
-
-    const tituloParametro =
-      paramsOriginais.get("titulo") ||
-      (ehHotDogDay
-        ? "Ingresso Hot Dog Day"
-        : ehCotaProjetoRevela
-          ? `Cota mensal — ${paramsOriginais.get("plano") || "Projeto Revela"}`
-          : paramsOriginais.get("titulo") ||
-            `Ingresso Solidário Colecionável ${anoColecao}`);
-
-    const dadosCadastro = {
-      nome: nome.trim(),
-      email: email.trim().toLowerCase(),
-      telefone: limparNumero(telefone),
-      cpf: limparNumero(cpf),
-      ingressos: ehProjetoRevela ? 1 : quantidadeIngressosSegura,
-      ingressosSelecionados: ehHotDogDay ? null : ingressosSelecionadosParametro,
-      sextoIngresso: ehHotDogDay || ehProjetoRevela ? false : incluirSextoIngresso,
-      quantidadeTotal,
-      kgAlimentos,
-      total: valorParaCheckout,
-      tipo: tipoCompra,
-      colecaoAno: ehHotDogDay || ehProjetoRevela ? null : anoColecao,
-      anoColecao: ehHotDogDay || ehProjetoRevela ? null : anoColecao,
-      nomeProduto: tituloParametro,
-      produtoId: produtoParametro,
-      projeto: projetoUrl,
-      plano: planoUrl,
-      nomeIngressoEternizado: nomeParaIngressoEternizado,
-    };
-
-    sessionStorage.setItem(
-      STORAGE_KEYS.cadastro,
-      JSON.stringify(dadosCadastro),
-    );
-
-    const params = new URLSearchParams({
-      tipo: tipoCompra,
-      ingressos: String(ehProjetoRevela ? 1 : quantidadeIngressosSegura),
-      sextoIngresso: "nao",
-      quantidadeTotal: String(quantidadeTotal),
-      kgAlimentos: String(kgAlimentos),
-    });
-
-    const modoAdmin =
-      paramsOriginais.get("admin") === "true" ||
-      paramsOriginais.get("teste") === "true";
-
-    const ingressosSelecionadosOriginal =
-      paramsOriginais.get("ingressosSelecionados") ||
-      ingressosSelecionadosParametro;
-
-    params.set("produto", produtoParametro);
-    params.set("titulo", tituloParametro);
+    params.set("tipo", tipoNormalizado);
+    params.set("nomeComprador", nomeLimpo);
+    params.set("emailComprador", emailLimpo);
+    params.set("whatsappComprador", telefoneLimpo);
+    params.set("cpfComprador", cpfLimpo);
+    params.set("quantidade", String(quantidadeIngressosSegura));
     params.set("valor", String(valorParaCheckout));
+    params.set("total", String(total));
 
-    const projetoOriginal = paramsOriginais.get("projeto");
-    if (projetoOriginal) {
-      params.set("projeto", projetoOriginal);
+    if (tituloParametro) {
+      params.set("titulo", tituloParametro);
     }
 
-    const planoOriginal = paramsOriginais.get("plano");
-    if (planoOriginal) {
-      params.set("plano", planoOriginal);
+    if (produtoParametro) {
+      params.set("produto", produtoParametro);
+    }
+
+    if (eventoId) {
+      params.set("eventoId", eventoId);
+      params.set("evento_id", eventoId);
+    }
+
+    if (eventoNome) {
+      params.set("evento", eventoNome);
+    }
+
+    if (municipio) {
+      params.set("municipio", municipio);
+    }
+
+    if (projetoUrl) {
+      params.set("projeto", projetoUrl);
+    }
+
+    if (planoUrl) {
+      params.set("plano", planoUrl);
     }
 
     if (!ehHotDogDay && !ehProjetoRevela) {
       params.set("anoColecao", String(anoColecao));
       params.set("colecaoAno", String(anoColecao));
-    }
+      params.set("colecionarIngresso", String(colecionarIngresso));
 
-    if (!ehHotDogDay && !ehProjetoRevela && ingressosSelecionadosOriginal) {
-      params.set("ingressosSelecionados", ingressosSelecionadosOriginal);
-    }
+      if (ingressosSelecionadosOriginal) {
+        params.set("ingressosSelecionados", ingressosSelecionadosOriginal);
+      }
 
-    if (nomeParaIngressoEternizado) {
-      params.set("nomeIngressoEternizado", nomeParaIngressoEternizado);
-    }
+      if (incluirSextoIngresso) {
+        params.set("sextoIngresso", "true");
+        params.set("ingressoEternizado", "true");
+        params.set("nomeIngressoEternizado", nomeParaIngressoEternizado);
+      }
 
-    if (modoAdmin) {
-      params.set("admin", "true");
-      params.set("teste", "true");
-    }
-
-    if (!ehHotDogDay && !ehProjetoRevela) {
       salvarPastaColecionadorLocal({
-        cpf: limparNumero(cpf),
+        cpf: cpfLimpo,
         incluirSextoIngresso,
         quantidadeIngressos: quantidadeIngressosSegura,
         nomeIngressoEternizado: nomeParaIngressoEternizado,
-        mapaIngressosColecao,
-        ingressoEternizado,
+        ingressosSelecionados: ingressosSelecionadosOriginal,
+        ingressoEternizado: incluirSextoIngresso,
       });
+    }
+
+    if (modoAdminTeste) {
+      params.set("admin", "true");
+      params.set("teste", "true");
     }
 
     window.location.href = `/checkout/ingressos?${params.toString()}`;
@@ -958,7 +575,7 @@ export default function CadastroPage() {
     );
   }
 
-  if (modoCadastro === "ranking") {
+  if (ehRanking) {
     return (
       <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
         <section className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_0.8fr]">
@@ -986,6 +603,19 @@ export default function CadastroPage() {
               </strong>
               .
             </p>
+
+            <div className="mt-6 rounded-3xl border border-yellow-200 bg-yellow-50 p-5">
+              <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
+                Autorização importante
+              </p>
+
+              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
+                Ao participar do Ranking do Bem, você autoriza a Hot Dogueres a
+                exibir seu nome, nome da empresa, cidade e pontuação solidária
+                nas páginas públicas do ranking, conforme sua participação nas
+                ações, compras e campanhas confirmadas.
+              </p>
+            </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button
@@ -1044,9 +674,7 @@ export default function CadastroPage() {
                       id="ranking-cpf"
                       type="text"
                       value={cpf}
-                      onChange={(event) =>
-                        setCpf(formatarCpf(event.target.value))
-                      }
+                      onChange={(event) => setCpf(formatarCpf(event.target.value))}
                       placeholder="000.000.000-00"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -1082,9 +710,7 @@ export default function CadastroPage() {
                       id="ranking-cnpj"
                       type="text"
                       value={cnpj}
-                      onChange={(event) =>
-                        setCnpj(formatarCnpj(event.target.value))
-                      }
+                      onChange={(event) => setCnpj(formatarCnpj(event.target.value))}
                       placeholder="00.000.000/0000-00"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -1101,9 +727,7 @@ export default function CadastroPage() {
                       id="ranking-responsavel"
                       type="text"
                       value={responsavelEmpresa}
-                      onChange={(event) =>
-                        setResponsavelEmpresa(event.target.value)
-                      }
+                      onChange={(event) => setResponsavelEmpresa(event.target.value)}
                       placeholder="Nome do responsável"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -1139,9 +763,7 @@ export default function CadastroPage() {
                   id="ranking-telefone"
                   type="tel"
                   value={telefone}
-                  onChange={(event) =>
-                    setTelefone(formatarTelefone(event.target.value))
-                  }
+                  onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
                   placeholder="(79) 99999-9999"
                   className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                 />
@@ -1163,6 +785,21 @@ export default function CadastroPage() {
                   className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                 />
               </div>
+
+              <label className="flex cursor-pointer gap-3 rounded-3xl border border-yellow-200 bg-yellow-50 p-4">
+                <input
+                  type="checkbox"
+                  checked={autorizacaoRanking}
+                  onChange={(event) => setAutorizacaoRanking(event.target.checked)}
+                  className="mt-1 h-5 w-5 accent-red-600"
+                />
+
+                <span className="text-sm font-bold leading-relaxed text-gray-700">
+                  Autorizo minha participação no Ranking do Bem e a exibição dos
+                  dados públicos do ranking, como nome, empresa, cidade e
+                  pontuação solidária.
+                </span>
+              </label>
 
               {erro && (
                 <div className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-600">
@@ -1241,9 +878,7 @@ export default function CadastroPage() {
         <div className="rounded-[2rem] bg-white p-8 shadow-xl">
           <button
             type="button"
-            onClick={
-              ehProjetoRevela ? voltarParaProjetoRevela : voltarParaInicio
-            }
+            onClick={ehProjetoRevela ? voltarParaProjetoRevela : voltarParaInicio}
             className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
           >
             Voltar
@@ -1323,9 +958,7 @@ export default function CadastroPage() {
                 id="compra-telefone"
                 type="tel"
                 value={telefone}
-                onChange={(event) =>
-                  setTelefone(formatarTelefone(event.target.value))
-                }
+                onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
                 placeholder="(79) 99999-9999"
                 className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
               />
@@ -1364,9 +997,7 @@ export default function CadastroPage() {
                   id="compra-eternizado"
                   type="text"
                   value={nomeIngressoEternizado}
-                  onChange={(event) =>
-                    setNomeIngressoEternizado(event.target.value)
-                  }
+                  onChange={(event) => setNomeIngressoEternizado(event.target.value)}
                   placeholder="Digite o nome que aparecerá no ingresso especial"
                   className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                 />
@@ -1434,7 +1065,7 @@ export default function CadastroPage() {
 
                 <div className="flex justify-between text-gray-700">
                   <span>Valor</span>
-                  <strong>{formatarMoeda(valorUrl ?? 0)}</strong>
+                  <strong>{formatarMoeda(valorParaCheckout)}</strong>
                 </div>
               </>
             ) : ehHotDogDay ? (
@@ -1482,12 +1113,7 @@ export default function CadastroPage() {
 
                 <div className="flex justify-between text-gray-700">
                   <span>Subtotal</span>
-                  <strong>
-                    {formatarMoeda(
-                      quantidadeIngressosSegura *
-                        VALOR_INGRESSO_COLECIONAVEL,
-                    )}
-                  </strong>
+                  <strong>{formatarMoeda(subtotalIngressos)}</strong>
                 </div>
 
                 <div className="border-t border-gray-200 pt-4">
@@ -1507,9 +1133,7 @@ export default function CadastroPage() {
             )}
 
             <div className="flex justify-between border-t border-gray-200 pt-4 text-gray-700">
-              <span>
-                {ehHotDogDay ? "Quantidade total" : "Total de itens"}
-              </span>
+              <span>{ehHotDogDay ? "Quantidade total" : "Total de itens"}</span>
               <strong>{quantidadeTotal}</strong>
             </div>
 
@@ -1549,5 +1173,23 @@ export default function CadastroPage() {
         </aside>
       </section>
     </main>
+  );
+}
+
+export default function CadastroPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#dff6ff] px-4">
+          <div className="rounded-3xl bg-white p-8 text-center shadow-xl">
+            <p className="text-lg font-black text-gray-900">
+              Carregando cadastro...
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <CadastroPageContent />
+    </Suspense>
   );
 }
