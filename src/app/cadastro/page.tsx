@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, type FormEvent, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const VALOR_INGRESSO_COLECIONAVEL = 20;
@@ -195,12 +195,31 @@ function salvarPastaColecionadorLocal(dados: {
   }
 }
 
+function obterPerfilInicial(tipoNormalizado: string, perfilParametro: string | null): PerfilRanking {
+  const perfil = (perfilParametro || tipoNormalizado || "").toLowerCase().trim();
+
+  if (
+    perfil === "empresa" ||
+    perfil === "pj" ||
+    perfil === "pessoa-juridica" ||
+    perfil === "pessoa_juridica"
+  ) {
+    return "empresa";
+  }
+
+  return "pessoa-fisica";
+}
+
 function CadastroPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [carregouParametros, setCarregouParametros] = useState(false);
-  const [perfilRanking, setPerfilRanking] = useState<PerfilRanking>("pessoa-fisica");
+  const modoCadastro = searchParams.get("modo") || searchParams.get("origem") || "";
+  const tipoUrl = searchParams.get("tipo") || "ingresso-solidario-colecionavel";
+  const tipoNormalizado = tipoUrl.toLowerCase().replace(/_/g, "-");
+  const perfilInicial = obterPerfilInicial(tipoNormalizado, searchParams.get("perfil"));
+
+  const [perfilRanking, setPerfilRanking] = useState<PerfilRanking>(perfilInicial);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -218,8 +237,6 @@ function CadastroPageContent() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  const modoCadastro = searchParams.get("modo") || searchParams.get("origem") || "";
-  const tipoUrl = searchParams.get("tipo") || "ingresso-solidario-colecionavel";
   const tituloParametro = searchParams.get("titulo") || "";
   const produtoParametro = searchParams.get("produto") || "";
   const projetoUrl = searchParams.get("projeto") || "";
@@ -238,13 +255,16 @@ function CadastroPageContent() {
     booleanoParametro(searchParams.get("sextoIngresso")) ||
     booleanoParametro(searchParams.get("ingressoEternizado"));
   const colecionarIngresso = booleanoParametro(searchParams.get("colecionarIngresso"));
-  const modoAdmin =
+  const modoAdminTeste =
     booleanoParametro(searchParams.get("admin")) || booleanoParametro(searchParams.get("teste"));
-  const modoAdminTeste = modoAdmin;
 
-  const tipoNormalizado = tipoUrl.toLowerCase().replace(/_/g, "-");
+  const ehRanking =
+    modoCadastro === "ranking" ||
+    tipoNormalizado === "ranking" ||
+    tipoNormalizado === "pessoa-fisica" ||
+    tipoNormalizado === "pessoa-juridica" ||
+    tipoNormalizado === "empresa";
 
-  const ehRanking = modoCadastro === "ranking" || tipoNormalizado === "ranking";
   const ehHotDogDay = tipoNormalizado === "hot-dog-day";
   const ehCotaProjetoRevela = tipoNormalizado === "cota-projeto-revela";
   const ehProjetoRevela =
@@ -322,10 +342,6 @@ function CadastroPageContent() {
     return [];
   }, [ingressosSelecionadosOriginal]);
 
-  useEffect(() => {
-    setCarregouParametros(true);
-  }, []);
-
   function voltarParaInicio() {
     router.push("/");
   }
@@ -338,7 +354,7 @@ function CadastroPageContent() {
     router.push("/ranking-do-bem");
   }
 
-  async function salvarCadastroRanking(event: React.FormEvent<HTMLFormElement>) {
+  async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (enviando) {
@@ -349,9 +365,14 @@ function CadastroPageContent() {
 
     const emailLimpo = email.trim().toLowerCase();
     const telefoneLimpo = limparNumero(telefone);
+    const cidadeLimpa = cidade.trim();
+
+    const nomePessoaFisica = nome.trim();
+    const nomeEmpresaLimpo = nomeEmpresa.trim();
+    const responsavelEmpresaLimpo = responsavelEmpresa.trim();
 
     if (perfilRanking === "pessoa-fisica") {
-      if (nome.trim().length < 3) {
+      if (nomePessoaFisica.length < 3) {
         setErro("Informe seu nome completo.");
         return;
       }
@@ -363,7 +384,7 @@ function CadastroPageContent() {
     }
 
     if (perfilRanking === "empresa") {
-      if (nomeEmpresa.trim().length < 2) {
+      if (nomeEmpresaLimpo.length < 2) {
         setErro("Informe o nome da empresa.");
         return;
       }
@@ -373,7 +394,7 @@ function CadastroPageContent() {
         return;
       }
 
-      if (responsavelEmpresa.trim().length < 3) {
+      if (responsavelEmpresaLimpo.length < 3) {
         setErro("Informe o nome do responsável.");
         return;
       }
@@ -389,7 +410,7 @@ function CadastroPageContent() {
       return;
     }
 
-    if (cidade.trim().length < 2) {
+    if (cidadeLimpa.length < 2) {
       setErro("Informe sua cidade/estado.");
       return;
     }
@@ -402,23 +423,41 @@ function CadastroPageContent() {
     setEnviando(true);
 
     try {
+      const nomePublico =
+        perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
+
+      const nomeResponsavel =
+        perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
+
       const payload = {
+        origem: "ranking-do-bem",
         perfil: perfilRanking,
         tipo: perfilRanking,
-        nome: perfilRanking === "pessoa-fisica" ? nome.trim() : responsavelEmpresa.trim(),
-        nomeCompleto: nome.trim(),
+
+        nome: nomeResponsavel,
+        nomeCompleto: nomeResponsavel,
+        nomePublico,
+
         cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
-        nomeEmpresa: nomeEmpresa.trim(),
-        empresa: nomeEmpresa.trim(),
+
+        nomeEmpresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
+        empresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
         cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
-        responsavelEmpresa: responsavelEmpresa.trim(),
+        responsavelEmpresa: perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
+
         email: emailLimpo,
         telefone: telefoneLimpo,
         whatsapp: telefoneLimpo,
-        cidade: cidade.trim(),
+        cidade: cidadeLimpa,
+
         autorizacaoRanking: true,
         autorizaRanking: true,
         autorizadoRanking: true,
+
+        autorizaUsoNomeImagem: true,
+        autorizacaoImagemNome: true,
+        autorizaExibicaoPublica: true,
+
         dataAutorizacaoRanking: new Date().toISOString(),
       };
 
@@ -453,7 +492,7 @@ function CadastroPageContent() {
     }
   }
 
-  function continuarParaPagamento(event: React.FormEvent<HTMLFormElement>) {
+  function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (enviando) {
@@ -493,10 +532,18 @@ function CadastroPageContent() {
     const params = new URLSearchParams();
 
     params.set("tipo", tipoNormalizado);
+
     params.set("nomeComprador", nomeLimpo);
     params.set("emailComprador", emailLimpo);
     params.set("whatsappComprador", telefoneLimpo);
     params.set("cpfComprador", cpfLimpo);
+
+    params.set("nome", nomeLimpo);
+    params.set("email", emailLimpo);
+    params.set("telefone", telefoneLimpo);
+    params.set("whatsapp", telefoneLimpo);
+    params.set("cpf", cpfLimpo);
+
     params.set("quantidade", String(quantidadeIngressosSegura));
     params.set("valor", String(valorParaCheckout));
     params.set("total", String(total));
@@ -561,18 +608,6 @@ function CadastroPageContent() {
     }
 
     window.location.href = `/checkout/ingressos?${params.toString()}`;
-  }
-
-  if (!carregouParametros) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#dff6ff] px-4">
-        <div className="rounded-3xl bg-white p-8 text-center shadow-xl">
-          <p className="text-lg font-black text-gray-900">
-            Carregando cadastro...
-          </p>
-        </div>
-      </main>
-    );
   }
 
   if (ehRanking) {
@@ -850,20 +885,20 @@ function CadastroPageContent() {
                   Empresas parceiras
                 </p>
                 <p className="mt-1 text-sm font-bold text-gray-600">
-                  Patrocínios e cotas de parceria entram no Ranking do Bem.
+                  Patrocínios, cotas e permutas entram no Ranking do Bem.
                 </p>
               </div>
             </div>
 
             <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
               <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
-                Cadastro conectado
+                Cadastro separado da página oficial
               </p>
 
               <p className="mt-2 text-sm text-gray-700">
-                Este cadastro envia os dados para a API do Ranking do Bem. Após
-                o envio, o participante retorna para a página do ranking com a
-                confirmação de sucesso.
+                Esta página serve apenas para cadastrar participantes. A página
+                completa com apresentação, listas, pontos e colocações continua
+                sendo a página oficial do Ranking do Bem.
               </p>
             </div>
           </aside>
@@ -1167,7 +1202,7 @@ function CadastroPageContent() {
             <p className="mt-2 text-sm text-gray-700">
               {ehProjetoRevela
                 ? "O valor arrecadado será destinado ao Projeto Hot Dogueres Revela, separado das metas de alimentos e proteção animal."
-                : "Nesta etapa fazemos a validação básica do CPF. Depois, quando ligarmos o banco de dados, a regra completa vai verificar as compras anteriores desse CPF."}
+                : "Nesta etapa fazemos a validação básica do CPF. Depois, o checkout conclui a compra com os dados informados."}
             </p>
           </div>
         </aside>
