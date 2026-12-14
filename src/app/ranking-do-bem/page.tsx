@@ -56,6 +56,11 @@ type PedidoLivroRankingDb = {
   } | null;
 };
 
+type PedidoCotaRevelaRankingDb = {
+  quantidade: number;
+  valor_unitario: unknown;
+};
+
 type MembroClubeRankingDb = {
   id: string;
 };
@@ -68,6 +73,7 @@ type UsuarioRankingDb = {
   pedidos_camisa: PedidoCamisaRankingDb[];
   pedidos_kit_alimentacao: PedidoKitRankingDb[];
   pedidos_livro: PedidoLivroRankingDb[];
+  pedidos_cota_revela: PedidoCotaRevelaRankingDb[];
   membros_clube: MembroClubeRankingDb[];
 };
 
@@ -379,6 +385,22 @@ function obterPontosKit(valorUnitario: number) {
   return 50;
 }
 
+function normalizarReais(valor: number) {
+  if (Number.isInteger(valor) && valor > 1000) {
+    return valor / 100;
+  }
+  return valor;
+}
+
+function obterPontosCotaRevela(valorUnitario: number) {
+  const valor = normalizarReais(Math.round(valorUnitario * 100) / 100);
+
+  if (valor <= 100) return 100;
+  if (valor <= 200) return 220;
+  if (valor <= 325) return 380;
+  return 800;
+}
+
 function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
   const pontosIngressos = usuario.compras_ingressos.reduce(
     (total, compra) =>
@@ -421,6 +443,14 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     return total + pedido.quantidade * pontosPorLivro;
   }, 0);
 
+  const pontosCotasRevela = usuario.pedidos_cota_revela.reduce(
+    (total, pedido) =>
+      total +
+      pedido.quantidade *
+        obterPontosCotaRevela(paraNumero(pedido.valor_unitario)),
+    0,
+  );
+
   const pontosClube = usuario.membros_clube.length * 50;
 
   const total =
@@ -429,6 +459,7 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     pontosCamisas +
     pontosKits +
     pontosLivros +
+    pontosCotasRevela +
     pontosClube;
 
   const destaques = [
@@ -440,6 +471,7 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     { texto: "Compra de camisa oficial", pontos: pontosCamisas },
     { texto: "Compra de kit solidário", pontos: pontosKits },
     { texto: "Compra de livro da coleção", pontos: pontosLivros },
+    { texto: "Cota Projeto Revela", pontos: pontosCotasRevela },
     { texto: "Membro ativo do clube", pontos: pontosClube },
   ];
 
@@ -536,6 +568,13 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
                 inclui_box: true,
               },
             },
+          },
+        },
+        pedidos_cota_revela: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: {
+            quantidade: true,
+            valor_unitario: true,
           },
         },
         membros_clube: {

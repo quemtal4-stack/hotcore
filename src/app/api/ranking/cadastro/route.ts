@@ -5,10 +5,15 @@ export const dynamic = "force-dynamic";
 
 type PerfilRanking = "pessoa-fisica" | "empresa";
 
+type SegmentoEmpresa = "geral" | "alimentacao" | "racao" | "permuta" | "aluguel";
+
+type TipoRanking = "pessoa-fisica" | `empresa-${SegmentoEmpresa}`;
+
 type CadastroRankingBody = {
   origem?: string;
   perfil?: string;
   tipo?: string;
+  segmento?: string;
 
   nome?: string;
   nomeCompleto?: string;
@@ -61,22 +66,56 @@ function normalizarTexto(valor: unknown) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/_/g, "-")
     .trim();
 }
 
 function normalizarPerfil(valor: unknown): PerfilRanking {
-  const perfil = normalizarTexto(valor).replace(/_/g, "-");
+  const perfil = normalizarTexto(valor);
 
   if (
     perfil === "empresa" ||
     perfil === "pj" ||
     perfil === "pessoa-juridica" ||
-    perfil.includes("empresa")
+    perfil.startsWith("empresa")
   ) {
     return "empresa";
   }
 
   return "pessoa-fisica";
+}
+
+function normalizarSegmento(valor: unknown): SegmentoEmpresa {
+  const segmento = normalizarTexto(valor);
+
+  if (segmento.includes("aliment")) {
+    return "alimentacao";
+  }
+
+  if (segmento.includes("racao") || segmento.includes("pet")) {
+    return "racao";
+  }
+
+  if (segmento.includes("permut")) {
+    return "permuta";
+  }
+
+  if (segmento.includes("aluguel") || segmento.includes("alugueis")) {
+    return "aluguel";
+  }
+
+  return "geral";
+}
+
+function montarTipoRanking(
+  perfil: PerfilRanking,
+  segmento: SegmentoEmpresa,
+): TipoRanking {
+  if (perfil === "pessoa-fisica") {
+    return "pessoa-fisica";
+  }
+
+  return `empresa-${segmento}`;
 }
 
 function validarEmail(email: string) {
@@ -113,9 +152,13 @@ async function obterColunasUsuarios() {
 function montarDadosParaUsuarios({
   body,
   perfil,
+  tipoRanking,
+  segmento,
 }: {
   body: CadastroRankingBody;
   perfil: PerfilRanking;
+  tipoRanking: TipoRanking;
+  segmento: SegmentoEmpresa | null;
 }) {
   const agora = new Date();
 
@@ -159,7 +202,7 @@ function montarDadosParaUsuarios({
     limparTexto(body.dataAutorizacao) ||
     agora.toISOString();
 
-  return {
+  const dados: Record<string, unknown> = {
     id: crypto.randomUUID(),
 
     nome: nomePublico,
@@ -175,10 +218,10 @@ function montarDadosParaUsuarios({
 
     cidade,
 
-    tipo: perfil,
+    tipo: tipoRanking,
     perfil,
-    categoria: perfil,
-    tipo_usuario: perfil,
+    categoria: tipoRanking,
+    tipo_usuario: tipoRanking,
 
     nome_empresa: nomeEmpresa,
     nomeEmpresa,
@@ -228,6 +271,12 @@ function montarDadosParaUsuarios({
     criado_em: agora,
     atualizado_em: agora,
   };
+
+  if (segmento) {
+    dados.segmento = segmento;
+  }
+
+  return dados;
 }
 
 function filtrarDadosPorColunas(
@@ -360,7 +409,22 @@ export async function POST(request: NextRequest) {
 
     const perfil = normalizarPerfil(body.perfil || body.tipo);
 
-    const dadosBase = montarDadosParaUsuarios({ body, perfil });
+    const segmentoRaw =
+      perfil === "empresa" ? body.segmento || body.tipo : null;
+
+    const segmento = segmentoRaw ? normalizarSegmento(segmentoRaw) : null;
+
+    const tipoRanking = montarTipoRanking(
+      perfil,
+      segmento || "geral",
+    );
+
+    const dadosBase = montarDadosParaUsuarios({
+      body,
+      perfil,
+      tipoRanking,
+      segmento,
+    });
 
     const nome = limparTexto(dadosBase.nome);
     const email = limparTexto(dadosBase.email);
@@ -455,6 +519,7 @@ export async function POST(request: NextRequest) {
         ok: true,
         atualizado: true,
         id: usuarioExistente.id,
+        tipo: tipoRanking,
         mensagem: "Cadastro atualizado com sucesso no Ranking do Bem.",
       });
     }
@@ -465,6 +530,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       criado: true,
       id: dados.id,
+      tipo: tipoRanking,
       mensagem: "Cadastro realizado com sucesso no Ranking do Bem.",
     });
   } catch (error) {

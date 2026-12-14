@@ -8,6 +8,7 @@ const VALOR_SEXTO_INGRESSO = 80;
 const VALOR_HOT_DOG_DAY = 20;
 
 type PerfilRanking = "pessoa-fisica" | "empresa";
+type SegmentoEmpresarial = "alimentacao" | "racao" | "geral";
 
 function limparNumero(valor: string) {
   return valor.replace(/\D/g, "");
@@ -210,6 +211,39 @@ function obterPerfilInicial(tipoNormalizado: string, perfilParametro: string | n
   return "pessoa-fisica";
 }
 
+function obterTipoRanking(
+  perfil: PerfilRanking,
+  segmento: SegmentoEmpresarial,
+): string {
+  if (perfil === "pessoa-fisica") {
+    return "pessoa-fisica";
+  }
+
+  if (segmento === "alimentacao") {
+    return "empresa-alimentacao";
+  }
+
+  if (segmento === "racao") {
+    return "empresa-racao";
+  }
+
+  return "empresa";
+}
+
+function obterSegmentoPorTipo(tipoNormalizado: string): SegmentoEmpresarial {
+  const tipo = tipoNormalizado.toLowerCase();
+
+  if (tipo.includes("aliment") || tipo.includes("comida")) {
+    return "alimentacao";
+  }
+
+  if (tipo.includes("racao") || tipo.includes("pet") || tipo.includes("animal")) {
+    return "racao";
+  }
+
+  return "geral";
+}
+
 function CadastroPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -218,8 +252,10 @@ function CadastroPageContent() {
   const tipoUrl = searchParams.get("tipo") || "ingresso-solidario-colecionavel";
   const tipoNormalizado = tipoUrl.toLowerCase().replace(/_/g, "-");
   const perfilInicial = obterPerfilInicial(tipoNormalizado, searchParams.get("perfil"));
+  const segmentoInicial = obterSegmentoPorTipo(tipoNormalizado);
 
   const [perfilRanking, setPerfilRanking] = useState<PerfilRanking>(perfilInicial);
+  const [segmentoEmpresarial, setSegmentoEmpresarial] = useState<SegmentoEmpresarial>(segmentoInicial);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -258,14 +294,14 @@ function CadastroPageContent() {
   const modoAdminTeste =
     booleanoParametro(searchParams.get("admin")) || booleanoParametro(searchParams.get("teste"));
 
- const ehRanking =
-  modoCadastro.toLowerCase() === "ranking" ||
-  modoCadastro.toLowerCase() === "ranking-do-bem" ||
-  tipoNormalizado === "ranking" ||
-  tipoNormalizado === "ranking-do-bem" ||
-  tipoNormalizado === "pessoa-fisica" ||
-  tipoNormalizado === "pessoa-juridica" ||
-  tipoNormalizado === "empresa";
+  const ehRanking =
+    modoCadastro.toLowerCase() === "ranking" ||
+    modoCadastro.toLowerCase() === "ranking-do-bem" ||
+    tipoNormalizado === "ranking" ||
+    tipoNormalizado === "ranking-do-bem" ||
+    tipoNormalizado === "pessoa-fisica" ||
+    tipoNormalizado === "pessoa-juridica" ||
+    tipoNormalizado === "empresa";
 
   const ehHotDogDay = tipoNormalizado === "hot-dog-day";
   const ehCotaProjetoRevela = tipoNormalizado === "cota-projeto-revela";
@@ -357,166 +393,171 @@ function CadastroPageContent() {
   }
 
   async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
+    event.preventDefault();
 
-  if (enviando) {
-    return;
-  }
-
-  setErro("");
-
-  const emailLimpo = email.trim().toLowerCase();
-  const telefoneLimpo = limparNumero(telefone);
-  const cidadeLimpa = cidade.trim();
-
-  const nomePessoaFisica = nome.trim();
-  const nomeEmpresaLimpo = nomeEmpresa.trim();
-  const responsavelEmpresaLimpo = responsavelEmpresa.trim();
-
-  if (perfilRanking === "pessoa-fisica") {
-    if (nomePessoaFisica.length < 3) {
-      setErro("Informe seu nome completo.");
+    if (enviando) {
       return;
     }
 
-    if (!validarCPF(cpf)) {
-      setErro("Informe um CPF válido.");
+    setErro("");
+
+    const emailLimpo = email.trim().toLowerCase();
+    const telefoneLimpo = limparNumero(telefone);
+    const cidadeLimpa = cidade.trim();
+
+    const nomePessoaFisica = nome.trim();
+    const nomeEmpresaLimpo = nomeEmpresa.trim();
+    const responsavelEmpresaLimpo = responsavelEmpresa.trim();
+
+    if (perfilRanking === "pessoa-fisica") {
+      if (nomePessoaFisica.length < 3) {
+        setErro("Informe seu nome completo.");
+        return;
+      }
+
+      if (!validarCPF(cpf)) {
+        setErro("Informe um CPF válido.");
+        return;
+      }
+    }
+
+    if (perfilRanking === "empresa") {
+      if (nomeEmpresaLimpo.length < 2) {
+        setErro("Informe o nome da empresa.");
+        return;
+      }
+
+      if (!validarCNPJ(cnpj)) {
+        setErro("Informe um CNPJ válido.");
+        return;
+      }
+
+      if (responsavelEmpresaLimpo.length < 3) {
+        setErro("Informe o nome do responsável.");
+        return;
+      }
+    }
+
+    if (!validarEmail(emailLimpo)) {
+      setErro("Informe um e-mail válido.");
       return;
     }
-  }
 
-  if (perfilRanking === "empresa") {
-    if (nomeEmpresaLimpo.length < 2) {
-      setErro("Informe o nome da empresa.");
+    if (telefoneLimpo.length < 10) {
+      setErro("Informe um telefone/WhatsApp válido.");
       return;
     }
 
-    if (!validarCNPJ(cnpj)) {
-      setErro("Informe um CNPJ válido.");
+    if (cidadeLimpa.length < 2) {
+      setErro("Informe sua cidade/estado.");
       return;
     }
 
-    if (responsavelEmpresaLimpo.length < 3) {
-      setErro("Informe o nome do responsável.");
+    if (!autorizacaoRanking) {
+      setErro("Você precisa autorizar a participação no Ranking do Bem.");
       return;
     }
-  }
 
-  if (!validarEmail(emailLimpo)) {
-    setErro("Informe um e-mail válido.");
-    return;
-  }
-
-  if (telefoneLimpo.length < 10) {
-    setErro("Informe um telefone/WhatsApp válido.");
-    return;
-  }
-
-  if (cidadeLimpa.length < 2) {
-    setErro("Informe sua cidade/estado.");
-    return;
-  }
-
-  if (!autorizacaoRanking) {
-    setErro("Você precisa autorizar a participação no Ranking do Bem.");
-    return;
-  }
-
-  setEnviando(true);
-
-  try {
-    const nomePublico =
-      perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
-
-    const nomeResponsavel =
-      perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
-
-    const dataAutorizacaoRanking = new Date().toISOString();
-
-    const payload = {
-      origem: "ranking-do-bem",
-      perfil: perfilRanking,
-      tipo: perfilRanking,
-
-      nome: nomeResponsavel,
-      nomeCompleto: nomeResponsavel,
-      nomePublico,
-
-      cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
-
-      nomeEmpresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
-      empresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
-      cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
-      responsavelEmpresa:
-        perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
-
-      email: emailLimpo,
-      telefone: telefoneLimpo,
-      whatsapp: telefoneLimpo,
-      cidade: cidadeLimpa,
-
-      autorizacaoRanking: true,
-      autorizaRanking: true,
-      autorizadoRanking: true,
-      autorizaUsoNomeImagem: true,
-      autorizacaoImagemNome: true,
-      autorizaExibicaoPublica: true,
-
-      dataAutorizacaoRanking,
-      origemAutorizacao: "cadastro-ranking-do-bem",
-    };
-
-    const resposta = await fetch("/api/ranking/cadastro", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    let resultado: {
-      ok?: boolean;
-      erro?: string;
-      error?: string;
-      message?: string;
-      mensagem?: string;
-    } | null = null;
-
-    let respostaTexto = "";
+    setEnviando(true);
 
     try {
-      resultado = await resposta.clone().json();
-    } catch {
-      respostaTexto = await resposta.text().catch(() => "");
-    }
+      const nomePublico =
+        perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
 
-    const mensagemApi =
-      resultado?.erro ||
-      resultado?.error ||
-      resultado?.message ||
-      resultado?.mensagem ||
-      respostaTexto.trim();
+      const nomeResponsavel =
+        perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
 
-    if (!resposta.ok || resultado?.ok === false) {
-      throw new Error(
-        mensagemApi ||
-          `A API não concluiu o cadastro (HTTP ${resposta.status}).`,
+      const dataAutorizacaoRanking = new Date().toISOString();
+      const tipoRanking = obterTipoRanking(perfilRanking, segmentoEmpresarial);
+
+      const payload = {
+        origem: "ranking-do-bem",
+        perfil: perfilRanking,
+        tipo: tipoRanking,
+
+        nome: nomeResponsavel,
+        nomeCompleto: nomeResponsavel,
+        nomePublico,
+
+        cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
+
+        nomeEmpresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
+        empresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
+        cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
+        responsavelEmpresa:
+          perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
+
+        segmento:
+          perfilRanking === "empresa" ? segmentoEmpresarial : "",
+
+        email: emailLimpo,
+        telefone: telefoneLimpo,
+        whatsapp: telefoneLimpo,
+        cidade: cidadeLimpa,
+
+        autorizacaoRanking: true,
+        autorizaRanking: true,
+        autorizadoRanking: true,
+        autorizaUsoNomeImagem: true,
+        autorizacaoImagemNome: true,
+        autorizaExibicaoPublica: true,
+
+        dataAutorizacaoRanking,
+        origemAutorizacao: "cadastro-ranking-do-bem",
+      };
+
+      const resposta = await fetch("/api/ranking/cadastro", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      let resultado: {
+        ok?: boolean;
+        erro?: string;
+        error?: string;
+        message?: string;
+        mensagem?: string;
+      } | null = null;
+
+      let respostaTexto = "";
+
+      try {
+        resultado = await resposta.clone().json();
+      } catch {
+        respostaTexto = await resposta.text().catch(() => "");
+      }
+
+      const mensagemApi =
+        resultado?.erro ||
+        resultado?.error ||
+        resultado?.message ||
+        resultado?.mensagem ||
+        respostaTexto.trim();
+
+      if (!resposta.ok || resultado?.ok === false) {
+        throw new Error(
+          mensagemApi ||
+            `A API não concluiu o cadastro (HTTP ${resposta.status}).`,
+        );
+      }
+
+      router.push("/ranking-do-bem?cadastro=sucesso");
+    } catch (error) {
+      console.error("Erro no cadastro do Ranking do Bem:", error);
+
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível concluir o cadastro no Ranking do Bem.",
       );
+    } finally {
+      setEnviando(false);
     }
-
-    router.push("/ranking-do-bem?cadastro=sucesso");
-  } catch (error) {
-    console.error("Erro no cadastro do Ranking do Bem:", error);
-
-    setErro(
-      error instanceof Error
-        ? error.message
-        : "Não foi possível concluir o cadastro no Ranking do Bem.",
-    );
-  } finally {
-    setEnviando(false);
   }
-}
+
   function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -791,6 +832,32 @@ function CadastroPageContent() {
                       placeholder="Nome do responsável"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="ranking-segmento"
+                      className="text-sm font-black uppercase tracking-wide text-gray-600"
+                    >
+                      Segmento da empresa
+                    </label>
+
+                    <select
+                      id="ranking-segmento"
+                      value={segmentoEmpresarial}
+                      onChange={(event) =>
+                        setSegmentoEmpresarial(event.target.value as SegmentoEmpresarial)
+                      }
+                      className="mt-2 w-full rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 outline-none focus:border-red-500"
+                    >
+                      <option value="geral">Geral / Outros</option>
+                      <option value="alimentacao">Alimentação</option>
+                      <option value="racao">Ração / Pet</option>
+                    </select>
+
+                    <p className="mt-2 text-sm font-bold text-gray-500">
+                      Esse segmento define em qual categoria a empresa aparece no Ranking do Bem.
+                    </p>
                   </div>
                 </>
               )}
