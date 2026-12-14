@@ -38,6 +38,8 @@ type UsuarioExistente = {
   id: string;
 };
 
+type ValorBanco = string | number | boolean | Date | null;
+
 function limparNumero(valor: unknown) {
   return String(valor || "").replace(/\D/g, "");
 }
@@ -93,7 +95,10 @@ function validarCnpj(cnpj: string) {
   const calcularDigito = (base: string, pesos: number[]) => {
     const soma = base
       .split("")
-      .reduce((total, numero, index) => total + Number(numero) * pesos[index], 0);
+      .reduce(
+        (total, numero, index) => total + Number(numero) * pesos[index],
+        0,
+      );
 
     const resto = soma % 11;
 
@@ -132,14 +137,21 @@ function normalizarPerfil(perfil: unknown, tipo: unknown): PerfilRanking {
   return "pessoa-fisica";
 }
 
-function respostaErro(mensagem: string, status = 400) {
-  return NextResponse.json(
-    {
-      ok: false,
-      erro: mensagem,
-    },
-    { status },
-  );
+function respostaErro(mensagem: string, status = 400, detalhe?: unknown) {
+  const resposta: {
+    ok: false;
+    erro: string;
+    detalhe?: unknown;
+  } = {
+    ok: false,
+    erro: mensagem,
+  };
+
+  if (process.env.NODE_ENV !== "production" && detalhe) {
+    resposta.detalhe = detalhe;
+  }
+
+  return NextResponse.json(resposta, { status });
 }
 
 function quoteIdent(campo: string) {
@@ -174,10 +186,9 @@ function filtrarCamposExistentes({
   dados,
 }: {
   colunas: Set<string>;
-  dados: Record<string, string | number | boolean | Date | null>;
+  dados: Record<string, ValorBanco>;
 }) {
-  const dadosPermitidos: Record<string, string | number | boolean | Date | null> =
-    {};
+  const dadosPermitidos: Record<string, ValorBanco> = {};
 
   for (const [campo, valor] of Object.entries(dados)) {
     if (colunas.has(campo)) {
@@ -201,7 +212,7 @@ async function inserirRegistro({
   dados,
 }: {
   tabela: string;
-  dados: Record<string, string | number | boolean | Date | null>;
+  dados: Record<string, ValorBanco>;
 }) {
   const campos = Object.keys(dados);
   const valores = Object.values(dados);
@@ -228,7 +239,7 @@ async function atualizarRegistro({
 }: {
   tabela: string;
   id: string;
-  dados: Record<string, string | number | boolean | Date | null>;
+  dados: Record<string, ValorBanco>;
 }) {
   const dadosAtualizacao = { ...dados };
 
@@ -306,25 +317,44 @@ async function buscarUsuarioExistente({
 }
 
 async function cadastroRankingJaRegistrado({
+  estruturaPontuacoes,
   documento,
   email,
 }: {
+  estruturaPontuacoes: EstruturaTabela;
   documento: string;
   email: string;
 }) {
+  if (!estruturaPontuacoes.existe) return false;
+
+  const condicoes: string[] = [];
+  const valores: string[] = [];
+
+  if (estruturaPontuacoes.colunas.has("participante_documento") && documento) {
+    valores.push(documento);
+    condicoes.push(`participante_documento = $${valores.length}`);
+  }
+
+  if (estruturaPontuacoes.colunas.has("participante_email") && email) {
+    valores.push(email);
+    condicoes.push(`LOWER(participante_email) = LOWER($${valores.length})`);
+  }
+
+  if (condicoes.length === 0) return false;
+
+  const filtroTipoAcao = estruturaPontuacoes.colunas.has("tipo_acao")
+    ? "tipo_acao = 'cadastro-ranking' AND"
+    : "";
+
   const encontrados = (await prisma.$queryRawUnsafe(
     `
       SELECT id
       FROM public.ranking_pontuacoes
-      WHERE tipo_acao = 'cadastro-ranking'
-        AND (
-          participante_documento = $1
-          OR LOWER(participante_email) = LOWER($2)
-        )
+      WHERE ${filtroTipoAcao}
+        (${condicoes.join(" OR ")})
       LIMIT 1
     `,
-    documento,
-    email,
+    ...valores,
   )) as { id: string }[];
 
   return Boolean(encontrados[0]?.id);
@@ -372,7 +402,9 @@ function montarDadosUsuario({
         ? cnpj
         : null;
 
-  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+  const agora = new Date();
+
+  const dadosBase: Record<string, ValorBanco> = {
     id: randomUUID(),
     nome: nomeFinal,
     email,
@@ -392,9 +424,9 @@ function montarDadosUsuario({
     pontos: 0,
     responsavel,
     nome_empresa: nomeEmpresa,
-    created_at: new Date(),
-    atualizado_em: new Date(),
-    updated_at: new Date(),
+    created_at: agora,
+    atualizado_em: agora,
+    updated_at: agora,
   };
 
   return {
@@ -415,21 +447,26 @@ function montarDadosAtualizacaoUsuario({
   tipoFinal,
   email,
   telefone,
+  cidade,
 }: {
   colunas: Set<string>;
   nomeFinal: string;
   tipoFinal: string;
   email: string;
   telefone: string;
+  cidade: string;
 }) {
-  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+  const agora = new Date();
+
+  const dadosBase: Record<string, ValorBanco> = {
     nome: nomeFinal,
     email,
     telefone,
     whatsapp: telefone,
+    cidade,
     tipo: tipoFinal,
-    updated_at: new Date(),
-    atualizado_em: new Date(),
+    updated_at: agora,
+    atualizado_em: agora,
   };
 
   return filtrarCamposExistentes({
@@ -461,7 +498,7 @@ function montarDadosPontuacao({
 }) {
   const agora = new Date();
 
-  const dadosBase: Record<string, string | number | boolean | Date | null> = {
+  const dadosBase: Record<string, ValorBanco> = {
     id: randomUUID(),
     usuario_id: usuarioId,
     participante_nome: nomeFinal,
@@ -503,6 +540,80 @@ function montarDadosPontuacao({
   });
 }
 
+async function tentarRegistrarPontuacaoCadastro({
+  usuarioId,
+  nomeFinal,
+  documento,
+  email,
+  telefone,
+  perfil,
+  payload,
+  responsavel,
+}: {
+  usuarioId: string | null;
+  nomeFinal: string;
+  documento: string;
+  email: string;
+  telefone: string;
+  perfil: PerfilRanking;
+  payload: CadastroRankingPayload;
+  responsavel: string;
+}) {
+  try {
+    const estruturaPontuacoes = await obterEstruturaTabela("ranking_pontuacoes");
+
+    if (!estruturaPontuacoes.existe) {
+      return {
+        ok: false,
+        aviso: "Tabela ranking_pontuacoes não encontrada. Cadastro salvo sem pontuação inicial.",
+      };
+    }
+
+    const jaRegistrado = await cadastroRankingJaRegistrado({
+      estruturaPontuacoes,
+      documento,
+      email,
+    });
+
+    if (jaRegistrado) {
+      return {
+        ok: true,
+        aviso: "Pontuação inicial já existia para este participante.",
+      };
+    }
+
+    const dadosPontuacao = montarDadosPontuacao({
+      colunas: estruturaPontuacoes.colunas,
+      usuarioId,
+      nomeFinal,
+      documento,
+      email,
+      telefone,
+      perfil,
+      payload,
+      responsavel,
+    });
+
+    await inserirRegistro({
+      tabela: "ranking_pontuacoes",
+      dados: dadosPontuacao,
+    });
+
+    return {
+      ok: true,
+      aviso: null,
+    };
+  } catch (erro) {
+    console.error("Cadastro salvo, mas houve erro ao registrar pontuação inicial:", erro);
+
+    return {
+      ok: false,
+      aviso:
+        "Cadastro salvo, mas a pontuação inicial não foi registrada automaticamente.",
+    };
+  }
+}
+
 export async function GET() {
   return NextResponse.json({
     ok: true,
@@ -518,7 +629,7 @@ export async function POST(request: NextRequest) {
 
     const perfil = normalizarPerfil(payload.perfil, payload.tipo);
     const email = texto(payload.email).toLowerCase();
-    const telefone = texto(payload.telefone);
+    const telefone = limparNumero(payload.telefone);
     const cidade = texto(payload.cidade);
     const cpf = limparNumero(payload.cpf);
     const cnpj = limparNumero(payload.cnpj);
@@ -597,9 +708,11 @@ export async function POST(request: NextRequest) {
     });
 
     let usuarioId: string | null = null;
+    let cadastroAtualizado = false;
 
     if (usuarioExistente?.id) {
       usuarioId = usuarioExistente.id;
+      cadastroAtualizado = true;
 
       const dadosAtualizacao = montarDadosAtualizacaoUsuario({
         colunas: estruturaUsuarios.colunas,
@@ -607,6 +720,7 @@ export async function POST(request: NextRequest) {
         tipoFinal,
         email,
         telefone,
+        cidade,
       });
 
       await atualizarRegistro({
@@ -623,37 +737,23 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const estruturaPontuacoes = await obterEstruturaTabela("ranking_pontuacoes");
-
-    if (estruturaPontuacoes.existe) {
-      const jaRegistrado = await cadastroRankingJaRegistrado({
-        documento,
-        email,
-      });
-
-      if (!jaRegistrado) {
-        const dadosPontuacao = montarDadosPontuacao({
-          colunas: estruturaPontuacoes.colunas,
-          usuarioId,
-          nomeFinal,
-          documento,
-          email,
-          telefone,
-          perfil,
-          payload,
-          responsavel,
-        });
-
-        await inserirRegistro({
-          tabela: "ranking_pontuacoes",
-          dados: dadosPontuacao,
-        });
-      }
-    }
+    const resultadoPontuacao = await tentarRegistrarPontuacaoCadastro({
+      usuarioId,
+      nomeFinal,
+      documento,
+      email,
+      telefone,
+      perfil,
+      payload,
+      responsavel,
+    });
 
     return NextResponse.json({
       ok: true,
       mensagem: "Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.",
+      aviso: resultadoPontuacao.aviso,
+      cadastroAtualizado,
+      pontuacaoInicialRegistrada: resultadoPontuacao.ok,
       participante: {
         id: usuarioId,
         nome: nomeFinal,
@@ -673,6 +773,7 @@ export async function POST(request: NextRequest) {
     return respostaErro(
       "Não foi possível finalizar o cadastro no Ranking do Bem.",
       500,
+      erro instanceof Error ? erro.message : String(erro),
     );
   }
 }
