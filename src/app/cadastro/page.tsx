@@ -43,7 +43,7 @@ type IngressoColecaoLocal = IngressoColecaoModelo & {
 };
 
 function limparNumero(valor: string) {
-  return valor.replace(/\D/g, "");
+  return String(valor || "").replace(/\D/g, "");
 }
 
 function normalizarAnoColecao(valor?: string | null) {
@@ -227,13 +227,21 @@ function validarCnpj(cnpj: string) {
 }
 
 function validarEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
 function validarTelefone(telefone: string) {
   const numeros = limparNumero(telefone);
 
   return numeros.length >= 10 && numeros.length <= 11;
+}
+
+async function lerRespostaJsonSegura(resposta: Response) {
+  try {
+    return await resposta.json();
+  } catch {
+    return null;
+  }
 }
 
 function normalizarQuantidadeIngressos(valor: string | number | null) {
@@ -462,7 +470,13 @@ export default function CadastroPage() {
     const tipoParam = params.get("tipo");
     const perfilParam = params.get("perfil");
 
-    if (tipoParam === "ranking-do-bem") {
+    const ehCadastroRanking =
+      tipoParam === "ranking-do-bem" ||
+      params.get("modo") === "ranking" ||
+      params.get("origem") === "ranking-do-bem" ||
+      params.get("ranking") === "true";
+
+    if (ehCadastroRanking) {
       setModoCadastro("ranking");
       setPerfilRanking(perfilParam === "empresa" ? "empresa" : "pessoa-fisica");
       setCarregouParametros(true);
@@ -670,22 +684,21 @@ export default function CadastroPage() {
           headers: {
             "Content-Type": "application/json",
           },
-         body: JSON.stringify({
-  nome: nome.trim(),
-  email: email.trim(),
-  telefone,
-  cpf,
-  cidade: cidade.trim(),
-  perfil: "pessoa-fisica",
-  tipo: "pessoa-fisica",
-  origem: "ranking-do-bem",
-}),
-
+          body: JSON.stringify({
+            nome: nome.trim(),
+            email: email.trim().toLowerCase(),
+            telefone: limparNumero(telefone),
+            cpf: limparNumero(cpf),
+            cidade: cidade.trim(),
+            perfil: "pessoa-fisica",
+            tipo: "pessoa-fisica",
+            origem: "ranking-do-bem",
+          }),
         });
 
-        const resultado = await resposta.json();
+        const resultado = await lerRespostaJsonSegura(resposta);
 
-        if (!resposta.ok) {
+        if (!resposta.ok || !resultado?.ok) {
           setErro(
             resultado?.erro ||
               resultado?.message ||
@@ -743,25 +756,24 @@ export default function CadastroPage() {
         headers: {
           "Content-Type": "application/json",
         },
-       body: JSON.stringify({
-  nome: nomeEmpresa.trim(),
-  nomeEmpresa: nomeEmpresa.trim(),
-  responsavel: responsavelEmpresa.trim(),
-  responsavelEmpresa: responsavelEmpresa.trim(),
-  email: email.trim(),
-  telefone,
-  cnpj,
-  cidade: cidade.trim(),
-  perfil: "empresa",
-  tipo: "empresa",
-  origem: "ranking-do-bem",
-}),
-
+        body: JSON.stringify({
+          nome: nomeEmpresa.trim(),
+          nomeEmpresa: nomeEmpresa.trim(),
+          responsavel: responsavelEmpresa.trim(),
+          responsavelEmpresa: responsavelEmpresa.trim(),
+          email: email.trim().toLowerCase(),
+          telefone: limparNumero(telefone),
+          cnpj: limparNumero(cnpj),
+          cidade: cidade.trim(),
+          perfil: "empresa",
+          tipo: "empresa",
+          origem: "ranking-do-bem",
+        }),
       });
 
-      const resultado = await resposta.json();
+      const resultado = await lerRespostaJsonSegura(resposta);
 
-      if (!resposta.ok) {
+      if (!resposta.ok || !resultado?.ok) {
         setErro(
           resultado?.erro ||
             resultado?.message ||
@@ -848,9 +860,9 @@ export default function CadastroPage() {
 
     const dadosCadastro = {
       nome: nome.trim(),
-      email: email.trim(),
-      telefone,
-      cpf,
+      email: email.trim().toLowerCase(),
+      telefone: limparNumero(telefone),
+      cpf: limparNumero(cpf),
       ingressos: ehProjetoRevela ? 1 : quantidadeIngressosSegura,
       ingressosSelecionados: ehHotDogDay ? null : ingressosSelecionadosParametro,
       sextoIngresso: ehHotDogDay || ehProjetoRevela ? false : incluirSextoIngresso,
@@ -922,7 +934,7 @@ export default function CadastroPage() {
 
     if (!ehHotDogDay && !ehProjetoRevela) {
       salvarPastaColecionadorLocal({
-        cpf,
+        cpf: limparNumero(cpf),
         incluirSextoIngresso,
         quantidadeIngressos: quantidadeIngressosSegura,
         nomeIngressoEternizado: nomeParaIngressoEternizado,
@@ -1212,9 +1224,9 @@ export default function CadastroPage() {
               </p>
 
               <p className="mt-2 text-sm text-gray-700">
-                Este cadastro agora envia os dados para a API do Ranking do Bem.
-                Após o envio, o participante retorna para a página do ranking com
-                a confirmação de sucesso.
+                Este cadastro envia os dados para a API do Ranking do Bem. Após
+                o envio, o participante retorna para a página do ranking com a
+                confirmação de sucesso.
               </p>
             </div>
           </aside>
