@@ -20,6 +20,11 @@ type CadastroRankingPayload = {
   cpf?: string;
   cnpj?: string;
   cidade?: string;
+  autorizaUsoNomeImagem?: boolean;
+  autorizacaoImagemNome?: boolean;
+  dataAutorizacao?: string;
+  textoAutorizacao?: string;
+  origemAutorizacao?: string;
 };
 
 type ColunaBanco = {
@@ -39,6 +44,12 @@ type UsuarioExistente = {
 };
 
 type ValorBanco = string | number | boolean | Date | null;
+
+const TEXTO_AUTORIZACAO_PADRAO_PESSOA_FISICA =
+  "Autorizo a Hot Dogueres a utilizar meu nome, imagem, voz e registros de participação em divulgações oficiais, eventos, campanhas, Ranking do Bem, premiações, certificados, materiais institucionais, redes sociais e páginas do ecossistema, sem custo adicional e respeitando o contexto das ações.";
+
+const TEXTO_AUTORIZACAO_PADRAO_EMPRESA =
+  "Declaro representar a empresa informada e autorizo a Hot Dogueres a utilizar o nome empresarial, marca, imagem do responsável e registros de participação em divulgações oficiais, eventos, campanhas, Ranking do Bem, premiações, certificados, troféus, materiais institucionais, redes sociais e páginas do ecossistema, sem custo adicional e respeitando o contexto das ações.";
 
 function limparNumero(valor: unknown) {
   return String(valor || "").replace(/\D/g, "");
@@ -360,6 +371,39 @@ async function cadastroRankingJaRegistrado({
   return Boolean(encontrados[0]?.id);
 }
 
+function obterDadosAutorizacao({
+  payload,
+  perfil,
+}: {
+  payload: CadastroRankingPayload;
+  perfil: PerfilRanking;
+}) {
+  const autoriza =
+    payload.autorizaUsoNomeImagem === true ||
+    payload.autorizacaoImagemNome === true;
+
+  const dataInformada = texto(payload.dataAutorizacao);
+  const dataAutorizacao = dataInformada ? new Date(dataInformada) : new Date();
+
+  const dataValida = Number.isNaN(dataAutorizacao.getTime())
+    ? new Date()
+    : dataAutorizacao;
+
+  const textoAutorizacao =
+    texto(payload.textoAutorizacao) ||
+    (perfil === "empresa"
+      ? TEXTO_AUTORIZACAO_PADRAO_EMPRESA
+      : TEXTO_AUTORIZACAO_PADRAO_PESSOA_FISICA);
+
+  return {
+    autoriza,
+    textoAutorizacao,
+    dataAutorizacao: dataValida,
+    origemAutorizacao:
+      texto(payload.origemAutorizacao) || "formulario-ranking-do-bem",
+  };
+}
+
 function montarDadosUsuario({
   colunas,
   nullable,
@@ -403,6 +447,7 @@ function montarDadosUsuario({
         : null;
 
   const agora = new Date();
+  const autorizacao = obterDadosAutorizacao({ payload, perfil });
 
   const dadosBase: Record<string, ValorBanco> = {
     id: randomUUID(),
@@ -424,6 +469,11 @@ function montarDadosUsuario({
     pontos: 0,
     responsavel,
     nome_empresa: nomeEmpresa,
+    autoriza_uso_nome_imagem: autorizacao.autoriza,
+    autorizacao_imagem_nome: autorizacao.autoriza,
+    texto_autorizacao: autorizacao.textoAutorizacao,
+    data_autorizacao: autorizacao.dataAutorizacao,
+    origem_autorizacao: autorizacao.origemAutorizacao,
     created_at: agora,
     atualizado_em: agora,
     updated_at: agora,
@@ -438,11 +488,14 @@ function montarDadosUsuario({
     tipoFinal,
     documento,
     responsavel,
+    autorizacao,
   };
 }
 
 function montarDadosAtualizacaoUsuario({
   colunas,
+  payload,
+  perfil,
   nomeFinal,
   tipoFinal,
   email,
@@ -450,6 +503,8 @@ function montarDadosAtualizacaoUsuario({
   cidade,
 }: {
   colunas: Set<string>;
+  payload: CadastroRankingPayload;
+  perfil: PerfilRanking;
   nomeFinal: string;
   tipoFinal: string;
   email: string;
@@ -457,6 +512,7 @@ function montarDadosAtualizacaoUsuario({
   cidade: string;
 }) {
   const agora = new Date();
+  const autorizacao = obterDadosAutorizacao({ payload, perfil });
 
   const dadosBase: Record<string, ValorBanco> = {
     nome: nomeFinal,
@@ -465,6 +521,11 @@ function montarDadosAtualizacaoUsuario({
     whatsapp: telefone,
     cidade,
     tipo: tipoFinal,
+    autoriza_uso_nome_imagem: autorizacao.autoriza,
+    autorizacao_imagem_nome: autorizacao.autoriza,
+    texto_autorizacao: autorizacao.textoAutorizacao,
+    data_autorizacao: autorizacao.dataAutorizacao,
+    origem_autorizacao: autorizacao.origemAutorizacao,
     updated_at: agora,
     atualizado_em: agora,
   };
@@ -497,6 +558,7 @@ function montarDadosPontuacao({
   responsavel: string;
 }) {
   const agora = new Date();
+  const autorizacao = obterDadosAutorizacao({ payload, perfil });
 
   const dadosBase: Record<string, ValorBanco> = {
     id: randomUUID(),
@@ -529,6 +591,12 @@ function montarDadosPontuacao({
       tipo_cadastro: perfil,
       cidade: texto(payload.cidade),
       responsavel: perfil === "empresa" ? responsavel : null,
+      autorizacao: {
+        autoriza_uso_nome_imagem: autorizacao.autoriza,
+        texto_autorizacao: autorizacao.textoAutorizacao,
+        data_autorizacao: autorizacao.dataAutorizacao.toISOString(),
+        origem_autorizacao: autorizacao.origemAutorizacao,
+      },
     }),
     created_at: agora,
     updated_at: agora,
@@ -633,6 +701,7 @@ export async function POST(request: NextRequest) {
     const cidade = texto(payload.cidade);
     const cpf = limparNumero(payload.cpf);
     const cnpj = limparNumero(payload.cnpj);
+    const autorizacao = obterDadosAutorizacao({ payload, perfil });
 
     if (!email || !validarEmail(email)) {
       return respostaErro("Informe um e-mail válido.");
@@ -644,6 +713,12 @@ export async function POST(request: NextRequest) {
 
     if (!cidade) {
       return respostaErro("Informe a cidade.");
+    }
+
+    if (!autorizacao.autoriza) {
+      return respostaErro(
+        "Para participar do Ranking do Bem, é necessário autorizar o uso de nome, imagem e registros de participação nas divulgações oficiais do Ecossistema Hot Dogueres.",
+      );
     }
 
     if (perfil === "pessoa-fisica") {
@@ -716,6 +791,8 @@ export async function POST(request: NextRequest) {
 
       const dadosAtualizacao = montarDadosAtualizacaoUsuario({
         colunas: estruturaUsuarios.colunas,
+        payload,
+        perfil,
         nomeFinal,
         tipoFinal,
         email,
@@ -754,6 +831,7 @@ export async function POST(request: NextRequest) {
       aviso: resultadoPontuacao.aviso,
       cadastroAtualizado,
       pontuacaoInicialRegistrada: resultadoPontuacao.ok,
+      autorizacaoRegistrada: autorizacao.autoriza,
       participante: {
         id: usuarioId,
         nome: nomeFinal,
