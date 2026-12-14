@@ -258,12 +258,14 @@ function CadastroPageContent() {
   const modoAdminTeste =
     booleanoParametro(searchParams.get("admin")) || booleanoParametro(searchParams.get("teste"));
 
-  const ehRanking =
-    modoCadastro === "ranking" ||
-    tipoNormalizado === "ranking" ||
-    tipoNormalizado === "pessoa-fisica" ||
-    tipoNormalizado === "pessoa-juridica" ||
-    tipoNormalizado === "empresa";
+ const ehRanking =
+  modoCadastro.toLowerCase() === "ranking" ||
+  modoCadastro.toLowerCase() === "ranking-do-bem" ||
+  tipoNormalizado === "ranking" ||
+  tipoNormalizado === "ranking-do-bem" ||
+  tipoNormalizado === "pessoa-fisica" ||
+  tipoNormalizado === "pessoa-juridica" ||
+  tipoNormalizado === "empresa";
 
   const ehHotDogDay = tipoNormalizado === "hot-dog-day";
   const ehCotaProjetoRevela = tipoNormalizado === "cota-projeto-revela";
@@ -355,143 +357,166 @@ function CadastroPageContent() {
   }
 
   async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (enviando) {
+  if (enviando) {
+    return;
+  }
+
+  setErro("");
+
+  const emailLimpo = email.trim().toLowerCase();
+  const telefoneLimpo = limparNumero(telefone);
+  const cidadeLimpa = cidade.trim();
+
+  const nomePessoaFisica = nome.trim();
+  const nomeEmpresaLimpo = nomeEmpresa.trim();
+  const responsavelEmpresaLimpo = responsavelEmpresa.trim();
+
+  if (perfilRanking === "pessoa-fisica") {
+    if (nomePessoaFisica.length < 3) {
+      setErro("Informe seu nome completo.");
       return;
     }
 
-    setErro("");
-
-    const emailLimpo = email.trim().toLowerCase();
-    const telefoneLimpo = limparNumero(telefone);
-    const cidadeLimpa = cidade.trim();
-
-    const nomePessoaFisica = nome.trim();
-    const nomeEmpresaLimpo = nomeEmpresa.trim();
-    const responsavelEmpresaLimpo = responsavelEmpresa.trim();
-
-    if (perfilRanking === "pessoa-fisica") {
-      if (nomePessoaFisica.length < 3) {
-        setErro("Informe seu nome completo.");
-        return;
-      }
-
-      if (!validarCPF(cpf)) {
-        setErro("Informe um CPF válido.");
-        return;
-      }
-    }
-
-    if (perfilRanking === "empresa") {
-      if (nomeEmpresaLimpo.length < 2) {
-        setErro("Informe o nome da empresa.");
-        return;
-      }
-
-      if (!validarCNPJ(cnpj)) {
-        setErro("Informe um CNPJ válido.");
-        return;
-      }
-
-      if (responsavelEmpresaLimpo.length < 3) {
-        setErro("Informe o nome do responsável.");
-        return;
-      }
-    }
-
-    if (!validarEmail(emailLimpo)) {
-      setErro("Informe um e-mail válido.");
+    if (!validarCPF(cpf)) {
+      setErro("Informe um CPF válido.");
       return;
-    }
-
-    if (telefoneLimpo.length < 10) {
-      setErro("Informe um telefone/WhatsApp válido.");
-      return;
-    }
-
-    if (cidadeLimpa.length < 2) {
-      setErro("Informe sua cidade/estado.");
-      return;
-    }
-
-    if (!autorizacaoRanking) {
-      setErro("Você precisa autorizar a participação no Ranking do Bem.");
-      return;
-    }
-
-    setEnviando(true);
-
-    try {
-      const nomePublico =
-        perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
-
-      const nomeResponsavel =
-        perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
-
-      const payload = {
-        origem: "ranking-do-bem",
-        perfil: perfilRanking,
-        tipo: perfilRanking,
-
-        nome: nomeResponsavel,
-        nomeCompleto: nomeResponsavel,
-        nomePublico,
-
-        cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
-
-        nomeEmpresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
-        empresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
-        cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
-        responsavelEmpresa: perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
-
-        email: emailLimpo,
-        telefone: telefoneLimpo,
-        whatsapp: telefoneLimpo,
-        cidade: cidadeLimpa,
-
-        autorizacaoRanking: true,
-        autorizaRanking: true,
-        autorizadoRanking: true,
-
-        autorizaUsoNomeImagem: true,
-        autorizacaoImagemNome: true,
-        autorizaExibicaoPublica: true,
-
-        dataAutorizacaoRanking: new Date().toISOString(),
-      };
-
-      const resposta = await fetch("/api/ranking/cadastro", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const resultado = await resposta.json().catch(() => null);
-
-      if (!resposta.ok) {
-        throw new Error(
-          resultado?.erro ||
-            resultado?.error ||
-            resultado?.message ||
-            "Não foi possível concluir o cadastro no Ranking do Bem.",
-        );
-      }
-
-      router.push("/ranking-do-bem?cadastro=sucesso");
-    } catch (error) {
-      setErro(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível concluir o cadastro no Ranking do Bem.",
-      );
-    } finally {
-      setEnviando(false);
     }
   }
 
+  if (perfilRanking === "empresa") {
+    if (nomeEmpresaLimpo.length < 2) {
+      setErro("Informe o nome da empresa.");
+      return;
+    }
+
+    if (!validarCNPJ(cnpj)) {
+      setErro("Informe um CNPJ válido.");
+      return;
+    }
+
+    if (responsavelEmpresaLimpo.length < 3) {
+      setErro("Informe o nome do responsável.");
+      return;
+    }
+  }
+
+  if (!validarEmail(emailLimpo)) {
+    setErro("Informe um e-mail válido.");
+    return;
+  }
+
+  if (telefoneLimpo.length < 10) {
+    setErro("Informe um telefone/WhatsApp válido.");
+    return;
+  }
+
+  if (cidadeLimpa.length < 2) {
+    setErro("Informe sua cidade/estado.");
+    return;
+  }
+
+  if (!autorizacaoRanking) {
+    setErro("Você precisa autorizar a participação no Ranking do Bem.");
+    return;
+  }
+
+  setEnviando(true);
+
+  try {
+    const nomePublico =
+      perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
+
+    const nomeResponsavel =
+      perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
+
+    const dataAutorizacaoRanking = new Date().toISOString();
+
+    const payload = {
+      origem: "ranking-do-bem",
+      perfil: perfilRanking,
+      tipo: perfilRanking,
+
+      nome: nomeResponsavel,
+      nomeCompleto: nomeResponsavel,
+      nomePublico,
+
+      cpf: perfilRanking === "pessoa-fisica" ? limparNumero(cpf) : "",
+
+      nomeEmpresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
+      empresa: perfilRanking === "empresa" ? nomeEmpresaLimpo : "",
+      cnpj: perfilRanking === "empresa" ? limparNumero(cnpj) : "",
+      responsavelEmpresa:
+        perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
+
+      email: emailLimpo,
+      telefone: telefoneLimpo,
+      whatsapp: telefoneLimpo,
+      cidade: cidadeLimpa,
+
+      autorizacaoRanking: true,
+      autorizaRanking: true,
+      autorizadoRanking: true,
+      autorizaUsoNomeImagem: true,
+      autorizacaoImagemNome: true,
+      autorizaExibicaoPublica: true,
+
+      dataAutorizacaoRanking,
+      origemAutorizacao: "cadastro-ranking-do-bem",
+    };
+
+    const resposta = await fetch("/api/ranking/cadastro", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    let resultado: {
+      ok?: boolean;
+      erro?: string;
+      error?: string;
+      message?: string;
+      mensagem?: string;
+    } | null = null;
+
+    let respostaTexto = "";
+
+    try {
+      resultado = await resposta.clone().json();
+    } catch {
+      respostaTexto = await resposta.text().catch(() => "");
+    }
+
+    const mensagemApi =
+      resultado?.erro ||
+      resultado?.error ||
+      resultado?.message ||
+      resultado?.mensagem ||
+      respostaTexto.trim();
+
+    if (!resposta.ok || resultado?.ok === false) {
+      throw new Error(
+        mensagemApi ||
+          `A API não concluiu o cadastro (HTTP ${resposta.status}).`,
+      );
+    }
+
+    router.push("/ranking-do-bem?cadastro=sucesso");
+  } catch (error) {
+    console.error("Erro no cadastro do Ranking do Bem:", error);
+
+    setErro(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível concluir o cadastro no Ranking do Bem.",
+    );
+  } finally {
+    setEnviando(false);
+  }
+}
   function continuarParaPagamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
