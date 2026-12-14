@@ -25,7 +25,7 @@ type TipoCompra =
   | "cota-projeto-revela";
 
 type PerfilRanking = "pessoa-fisica" | "empresa";
-type ModoCadastro = "compra" | "ranking";
+type ModoCadastro = "home" | "compra" | "ranking";
 
 type IngressoColecaoModelo = {
   numero?: number;
@@ -427,7 +427,7 @@ export default function CadastroPage() {
   const [carregouParametros, setCarregouParametros] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
-  const [modoCadastro, setModoCadastro] = useState<ModoCadastro>("compra");
+ const [modoCadastro, setModoCadastro] = useState<ModoCadastro>("home");
   const [perfilRanking, setPerfilRanking] =
     useState<PerfilRanking>("pessoa-fisica");
 
@@ -495,7 +495,27 @@ export default function CadastroPage() {
       setCarregouParametros(true);
       return;
     }
+const temParametrosDeCompra = Boolean(
+      tipoParam ||
+        params.get("produto") ||
+        params.get("valor") ||
+        params.get("ingressos") ||
+        params.get("quantidade") ||
+        params.get("quantidadeIngressos") ||
+        params.get("qtd") ||
+        params.get("quantidadeTotal") ||
+        params.get("projeto") ||
+        params.get("plano") ||
+        params.get("evento") ||
+        params.get("eventoId") ||
+        params.get("ingressosSelecionados"),
+    );
 
+    if (!temParametrosDeCompra) {
+      setModoCadastro("home");
+      setCarregouParametros(true);
+      return;
+    }
     const adminAtivo =
       params.get("admin") === "true" || params.get("teste") === "true";
 
@@ -657,6 +677,9 @@ export default function CadastroPage() {
 
   function voltarParaProjetoRevela() {
     window.location.href = "/projeto-revela";
+  }
+function irParaCadastroRanking(perfil: PerfilRanking) {
+    window.location.href = `/ranking-do-bem?tipo=ranking-do-bem&perfil=${perfil}`;
   }
 
   async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
@@ -1002,7 +1025,173 @@ export default function CadastroPage() {
       </main>
     );
   }
+ if (modoCadastro === "home") {
+    const cadastroSucesso =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("cadastro") === "sucesso";
 
+    return (
+      <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
+        <section className="mx-auto max-w-6xl">
+          <div className="rounded-[2rem] bg-white p-6 shadow-xl md:p-10">
+            <button
+              type="button"
+              onClick={voltarParaInicio}
+              className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
+            >
+              Voltar para o início
+            </button>
+
+            {cadastroSucesso && (
+              <div className="mt-6 rounded-3xl border border-green-200 bg-green-50 p-5 text-green-800">
+                <p className="text-sm font-black uppercase tracking-wide">
+                  Cadastro concluído
+                </p>
+
+                <p className="mt-2 text-sm font-bold leading-relaxed">
+                  Parabéns! Seu cadastro no Ranking do Bem foi realizado com
+                  sucesso. Agora sua participação poderá ser considerada nas
+                  ações, pontuações e reconhecimentos oficiais.
+                </p>
+              </div>
+            )}
+
+            <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+              <div>
+                <p className="inline-flex rounded-full bg-yellow-400 px-4 py-2 text-sm font-black uppercase tracking-wide text-gray-950">
+                  Ranking do Bem Hot Dogueres
+                </p>
+
+                <h1 className="mt-6 text-4xl font-black leading-tight text-gray-900 md:text-6xl">
+                  Quem ajuda também entra para a história.
+                </h1>
+
+                <p className="mt-5 max-w-2xl text-lg font-bold leading-relaxed text-gray-700 md:text-xl">
+                  O Ranking do Bem reconhece pessoas, empresas e parceiros que
+                  fortalecem as ações sociais do Ecossistema Hot Dogueres.
+                  Compras aprovadas, campanhas, voluntariado, cotas, permutas e
+                  parcerias podem gerar pontuação conforme validação oficial.
+                </p>
+
+                <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => irParaCadastroRanking("pessoa-fisica")}
+                    className="rounded-full bg-red-600 px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
+                  >
+                    Cadastrar pessoa física
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => irParaCadastroRanking("empresa")}
+                    className="rounded-full bg-gray-950 px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-gray-800"
+                  >
+                    Cadastrar empresa
+                  </button>
+                </div>
+
+                <p className="mt-4 text-sm font-bold leading-relaxed text-gray-500">
+                  O cadastro oficial é necessário para aparecer no ranking,
+                  participar das divulgações, reconhecimentos públicos e
+                  possíveis premiações.
+                </p>
+              </div>
+
+              <aside className="rounded-[2rem] border border-yellow-200 bg-yellow-50 p-6 shadow-inner md:p-8">
+                <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
+                  Como funciona
+                </p>
+
+                <div className="mt-6 space-y-4">
+                  <div className="rounded-2xl bg-white p-4 shadow-sm">
+                    <p className="font-black text-gray-950">
+                      1. Faça o cadastro oficial
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-gray-600">
+                      Escolha pessoa física ou empresa e autorize a participação
+                      pública no Ranking do Bem.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 shadow-sm">
+                    <p className="font-black text-gray-950">
+                      2. Participe das ações
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-gray-600">
+                      Compras aprovadas, eventos, campanhas, parcerias e ações
+                      sociais podem gerar pontos.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 shadow-sm">
+                    <p className="font-black text-gray-950">
+                      3. Pontuação validada
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-gray-600">
+                      A pontuação passa por validação para garantir justiça,
+                      transparência e segurança.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 shadow-sm">
+                    <p className="font-black text-gray-950">
+                      4. Reconhecimento público
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-gray-600">
+                      Os destaques poderão aparecer em divulgações oficiais,
+                      certificados, eventos e cerimônias de reconhecimento.
+                    </p>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            <div className="rounded-[2rem] bg-white p-6 shadow-lg">
+              <p className="text-sm font-black uppercase tracking-wide text-red-600">
+                Pessoas físicas
+              </p>
+              <h2 className="mt-3 text-2xl font-black text-gray-950">
+                Participação individual
+              </h2>
+              <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
+                Ideal para clientes, voluntários, apoiadores e participantes das
+                campanhas solidárias.
+              </p>
+            </div>
+
+            <div className="rounded-[2rem] bg-white p-6 shadow-lg">
+              <p className="text-sm font-black uppercase tracking-wide text-red-600">
+                Empresas
+              </p>
+              <h2 className="mt-3 text-2xl font-black text-gray-950">
+                Reconhecimento empresarial
+              </h2>
+              <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
+                Empresas parceiras podem ser reconhecidas por cotas, permutas,
+                patrocínios e ações validadas.
+              </p>
+            </div>
+
+            <div className="rounded-[2rem] bg-white p-6 shadow-lg">
+              <p className="text-sm font-black uppercase tracking-wide text-red-600">
+                Impacto social
+              </p>
+              <h2 className="mt-3 text-2xl font-black text-gray-950">
+                Pontos com propósito
+              </h2>
+              <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
+                O objetivo é valorizar quem ajuda a transformar alimento,
+                presença e parceria em impacto real.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
   if (modoCadastro === "ranking") {
     return (
       <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
