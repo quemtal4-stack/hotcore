@@ -1,1258 +1,1407 @@
-"use client";
+import Image from "next/image";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
+import SetasNavegacao from "@/components/SetasNavegacao";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+export const dynamic = "force-dynamic";
 
-const TEXTO_AUTORIZACAO_RANKING =
-  "Autorizo o Ecossistema Hot Dogueres a utilizar meu nome, imagem, identificação pública, empresa, posição no ranking, registros de participação, fotos e vídeos relacionados ao Ranking do Bem, eventos, ações sociais, divulgações institucionais, materiais digitais, impressos, redes sociais, site oficial e cerimônias de reconhecimento. Estou ciente de que os primeiros colocados poderão ser divulgados publicamente e chamados ao palco em eventos oficiais de premiação ou reconhecimento.";
-
-type PerfilRanking = "pessoa-fisica" | "empresa";
-type TelaRanking = "home" | "cadastro";
-
-type ResultadoApi = {
-  ok?: boolean;
-  erro?: string;
-  error?: string;
-  message?: string;
-  mensagem?: string;
+export const metadata: Metadata = {
+  title: "Ranking do Bem | Hot Dogueres",
+  description:
+    "Conheça o Ranking do Bem: reconhecimento de pessoas físicas, empresas, parceiros e patrocinadores que fortalecem causas sociais, culturais, ambientais e de proteção animal.",
 };
 
-type RankingItem = {
+type CategoriaRanking = "pessoa-fisica" | "empresa";
+type SegmentoEmpresaRanking = "alimentacao" | "racao" | "geral";
+
+type RegraPontuacao = {
+  titulo: string;
+  pontos: number | string;
+  descricao: string;
+};
+
+type ParticipanteRanking = {
   id: string;
   nome: string;
-  cidade?: string;
+  categoria: CategoriaRanking;
+  tipo: "Pessoa física" | "Empresa";
   pontos: number;
-  posicao?: number;
-  perfil: PerfilRanking;
+  segmentoEmpresa?: SegmentoEmpresaRanking;
+  cidade?: string;
+  destaque?: string;
+  ultimaPontuacao?: string;
 };
 
-type RankingRespostaNormalizada = {
-  pessoasFisicas: RankingItem[];
-  empresas: RankingItem[];
+type CompraIngressoRankingDb = {
+  quantidade: number | null;
+  modelo_id: string | null;
+  modelo_numero: number | null;
 };
 
-function limparNumero(valor: string) {
-  return String(valor || "").replace(/\D/g, "");
-}
+type PedidoCamisaRankingDb = {
+  quantidade: number;
+};
 
-function formatarCpf(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 11);
+type PedidoKitRankingDb = {
+  quantidade: number;
+  valor_unitario: unknown;
+};
 
-  return numeros
-    .replace(/^(\d{3})(\d)/, "$1.$2")
-    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1-$2");
-}
+type PedidoLivroRankingDb = {
+  quantidade: number;
+  livros: {
+    numero_edicao: number;
+    inclui_box: boolean | null;
+  } | null;
+};
 
-function formatarCnpj(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 14);
+type MembroClubeRankingDb = {
+  id: string;
+};
 
-  return numeros
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1/$2")
-    .replace(/(\d{4})(\d)/, "$1-$2");
-}
+type UsuarioRankingDb = {
+  id: string;
+  nome: string;
+  tipo: string | null;
+  compras_ingressos: CompraIngressoRankingDb[];
+  pedidos_camisa: PedidoCamisaRankingDb[];
+  pedidos_kit_alimentacao: PedidoKitRankingDb[];
+  pedidos_livro: PedidoLivroRankingDb[];
+  membros_clube: MembroClubeRankingDb[];
+};
 
-function formatarTelefone(valor: string) {
-  const numeros = limparNumero(valor).slice(0, 11);
+const STATUS_APROVADOS = [
+  "aprovado",
+  "approved",
+  "paid",
+  "pago",
+  "confirmado",
+  "concluido",
+  "concluído",
+];
 
-  if (numeros.length <= 10) {
-    return numeros
-      .replace(/^(\d{2})(\d)/, "($1) $2")
-      .replace(/(\d{4})(\d)/, "$1-$2");
+const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
+
+const PONTOS_INGRESSO_APROVADO = 100;
+
+const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
+  {
+    titulo: "Cota 01 — Semente de Talento",
+    pontos: 100,
+    descricao:
+      "Apoio de R$ 100,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
+  },
+  {
+    titulo: "Cota 02 — Incentivador",
+    pontos: 220,
+    descricao:
+      "Apoio de R$ 200,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
+  },
+  {
+    titulo: "Cota 03 — Desenvolvedor",
+    pontos: 380,
+    descricao:
+      "Apoio de R$ 325,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
+  },
+  {
+    titulo: "Cota 04 — Adotante Integral",
+    pontos: 800,
+    descricao:
+      "Apoio de R$ 650,00 ao Projeto Revela. Pontuação para pessoa física ou empresa após confirmação do pagamento e validação.",
+  },
+];
+
+const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
+  {
+    titulo: "Compra de ingresso",
+    pontos: PONTOS_INGRESSO_APROVADO,
+    descricao:
+      "Cada ingresso comprado e aprovado gera 100 pontos no Ranking do Bem.",
+  },
+  ...COTAS_PROJETO_REVELA,
+  {
+    titulo: "Presença confirmada no evento",
+    pontos: 50,
+    descricao:
+      "Participante presente em evento oficial da Hot Dogueres, com confirmação da equipe.",
+  },
+  {
+    titulo: "Clube de membros ativo",
+    pontos: 50,
+    descricao:
+      "Pontuação para membros ativos do Clube Hot Dogueres com participação regular.",
+  },
+  {
+    titulo: "Ingresso colecionável ou eternizado",
+    pontos: 30,
+    descricao:
+      "Compra de ingresso colecionável, histórico ou eternizado aprovado no sistema.",
+  },
+  {
+    titulo: "Compra de camisa oficial",
+    pontos: 25,
+    descricao: "Cada camisa oficial comprada e aprovada gera pontos.",
+  },
+  {
+    titulo: "Kit solidário 01",
+    pontos: 10,
+    descricao: "Compra de kit de entrada de alimento ou ração.",
+  },
+  {
+    titulo: "Kit solidário 02",
+    pontos: 20,
+    descricao: "Compra de kit intermediário de alimento ou ração.",
+  },
+  {
+    titulo: "Kit solidário 03",
+    pontos: 30,
+    descricao: "Compra de kit avançado de alimento ou ração.",
+  },
+  {
+    titulo: "Kit solidário 04",
+    pontos: 50,
+    descricao: "Compra do maior kit de alimento ou ração.",
+  },
+  {
+    titulo: "Livro 1 / Box especial",
+    pontos: 100,
+    descricao: "Compra do primeiro livro ou kit box especial da coleção.",
+  },
+  {
+    titulo: "Demais livros",
+    pontos: 80,
+    descricao: "Compra dos demais livros da coleção Hot Dogueres.",
+  },
+  {
+    titulo: "Voluntário em evento",
+    pontos: 100,
+    descricao:
+      "Participação confirmada como voluntário em evento, ação social ou ação de apoio.",
+  },
+  {
+    titulo: "Doação validada pela equipe",
+    pontos: "20 a 300",
+    descricao:
+      "Doações extras de alimentos, ração, materiais ou apoio logístico podem pontuar após validação manual.",
+  },
+  {
+    titulo: "Participação em campanha especial",
+    pontos: "50 a 200",
+    descricao:
+      "Participação em campanhas oficiais da Hot Dogueres pode gerar pontos conforme regulamento divulgado.",
+  },
+];
+
+const REGRAS_EMPRESAS: RegraPontuacao[] = [
+  ...COTAS_PROJETO_REVELA,
+  {
+    titulo: "Patrocínio confirmado",
+    pontos: 150,
+    descricao:
+      "Pontuação inicial para empresas que confirmam patrocínio, cota de evento ou apoio institucional no prazo.",
+  },
+  {
+    titulo: "Presença no evento",
+    pontos: 100,
+    descricao:
+      "Empresa com representante presente em evento, ação social ou projeto oficial.",
+  },
+  {
+    titulo: "Ativação da marca",
+    pontos: 150,
+    descricao:
+      "Montagem de stand, ação promocional, experiência de marca ou participação ativa no evento.",
+  },
+  {
+    titulo: "Doação de produto",
+    pontos: "100 a 300",
+    descricao:
+      "Doação de produtos, brindes, alimentos, água, ração ou materiais para ações do ecossistema.",
+  },
+  {
+    titulo: "Ação social, animal ou ambiental",
+    pontos: 150,
+    descricao:
+      "Participação em ações com crianças, comunidades, animais, reciclagem ou meio ambiente.",
+  },
+  {
+    titulo: "Parceiro anual ativo",
+    pontos: 100,
+    descricao:
+      "Pontuação mensal para empresas parceiras anuais com compromisso ativo e pagamento em dia.",
+  },
+  {
+    titulo: "Divulgação oficial",
+    pontos: 40,
+    descricao:
+      "Publicação autorizada da parceria nas redes sociais ou canais oficiais da empresa.",
+  },
+  {
+    titulo: "Permuta aprovada",
+    pontos: "100 a 1.000+",
+    descricao:
+      "Pontuação para permutas validadas manualmente conforme tamanho, recorrência e importância da entrega.",
+  },
+  {
+    titulo: "Apoio estrutural ao evento",
+    pontos: "200 a 1.000+",
+    descricao:
+      "Empresas que ajudarem com estrutura, transporte, som, palco, segurança, mídia ou operação podem receber pontuação extra validada.",
+  },
+];
+
+const ITENS_CALCULO = [
+  "Compras aprovadas de ingressos",
+  "Compras aprovadas de camisas oficiais",
+  "Compras aprovadas de kits solidários",
+  "Compras aprovadas de livros da coleção",
+  "Membro ativo do Clube Hot Dogueres",
+  "Cotas do Projeto Revela após confirmação e validação",
+  "Presença confirmada em evento",
+  "Participação como voluntário",
+  "Doações, patrocínios, permutas e apoios institucionais",
+];
+
+const RECONHECIMENTOS_2027 = [
+  {
+    titulo: "Pessoa física",
+    destaque: "Certificado, medalha e homenagem no palco",
+    texto:
+      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário e medalha pela contribuição realizada.",
+  },
+  {
+    titulo: "Pessoa jurídica",
+    destaque: "Troféu Eraldo de Boas Ações",
+    texto:
+      "A empresa em destaque poderá receber uma homenagem no palco e o Troféu Eraldo de Boas Ações, em reconhecimento à sua participação e apoio às ações do Ecossistema Hot Dogueres.",
+  },
+  {
+    titulo: "Critério principal",
+    destaque: "Reconhecimento pela causa",
+    texto:
+      "Não é sorteio e não é promessa de prêmio. O reconhecimento considera pontos acumulados, ações aprovadas, presença confirmada quando exigida e validação da equipe Hot Dogueres.",
+  },
+];
+
+const REGULAMENTO_RECONHECIMENTO = [
+  "O Ranking do Bem não é sorteio, rifa, concurso aleatório ou promessa de ganho financeiro.",
+  "A participação deve ter como objetivo principal apoiar ações sociais, culturais, educativas, ambientais e de proteção animal.",
+  "Os pontos servem para reconhecer publicamente boas ações já realizadas e aprovadas.",
+  "Compras e assinaturas só pontuam após confirmação de pagamento aprovado.",
+  "Ações presenciais, voluntariado, doações, permutas e apoios extras podem depender de validação manual da equipe.",
+  "Para receber reconhecimento presencial no evento, poderá ser exigida presença do participante ou representante oficial.",
+  "A data prevista para a homenagem no palco é 04 de dezembro de 2027, podendo ser ajustada conforme organização do evento.",
+  "Pessoa física e pessoa jurídica terão reconhecimentos separados, respeitando suas categorias dentro do Ranking do Bem.",
+  "A empresa em destaque poderá receber o Troféu Eraldo de Boas Ações em homenagem pública no palco.",
+  "Os critérios finais, posições reconhecidas e detalhes das homenagens poderão ser divulgados previamente em regulamento próprio.",
+];
+
+function paraNumero(valor: unknown) {
+  if (typeof valor === "number") {
+    return Number.isFinite(valor) ? valor : 0;
   }
 
-  return numeros
-    .replace(/^(\d{2})(\d)/, "($1) $2")
-    .replace(/(\d{5})(\d)/, "$1-$2");
-}
-
-function validarCpf(cpf: string) {
-  const numeros = limparNumero(cpf);
-
-  if (numeros.length !== 11) return false;
-  if (/^(\d)\1{10}$/.test(numeros)) return false;
-
-  let soma = 0;
-
-  for (let i = 0; i < 9; i++) {
-    soma += Number(numeros[i]) * (10 - i);
+  if (typeof valor === "string") {
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? numero : 0;
   }
 
-  let primeiroDigito = 11 - (soma % 11);
-  if (primeiroDigito >= 10) primeiroDigito = 0;
-
-  if (primeiroDigito !== Number(numeros[9])) return false;
-
-  soma = 0;
-
-  for (let i = 0; i < 10; i++) {
-    soma += Number(numeros[i]) * (11 - i);
+  if (
+    valor &&
+    typeof valor === "object" &&
+    "toNumber" in valor &&
+    typeof (valor as { toNumber: () => number }).toNumber === "function"
+  ) {
+    return (valor as { toNumber: () => number }).toNumber();
   }
 
-  let segundoDigito = 11 - (soma % 11);
-  if (segundoDigito >= 10) segundoDigito = 0;
+  const numero = Number(valor);
 
-  return segundoDigito === Number(numeros[10]);
+  return Number.isFinite(numero) ? numero : 0;
 }
 
-function validarCnpj(cnpj: string) {
-  const numeros = limparNumero(cnpj);
+function normalizarTexto(valor: string | null | undefined) {
+  return String(valor || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
 
-  if (numeros.length !== 14) return false;
-  if (/^(\d)\1{13}$/.test(numeros)) return false;
+function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
+  const tipo = normalizarTexto(tipoUsuario);
 
-  const calcularDigito = (base: string, pesos: number[]) => {
-    const soma = base
-      .split("")
-      .reduce((total, numero, index) => total + Number(numero) * pesos[index], 0);
+  if (
+    tipo.includes("empresa") ||
+    tipo.includes("patrocinador") ||
+    tipo.includes("parceiro")
+  ) {
+    return "empresa";
+  }
 
-    const resto = soma % 11;
+  return "pessoa-fisica";
+}
 
-    return resto < 2 ? 0 : 11 - resto;
+function obterSegmentoEmpresa(tipoUsuario: string | null): SegmentoEmpresaRanking {
+  const tipo = normalizarTexto(tipoUsuario);
+
+  if (
+    tipo.includes("racao") ||
+    tipo.includes("pet") ||
+    tipo.includes("animal") ||
+    tipo.includes("cota racao") ||
+    tipo.includes("alimentacao animal")
+  ) {
+    return "racao";
+  }
+
+  if (
+    tipo.includes("alimentacao") ||
+    tipo.includes("alimento") ||
+    tipo.includes("cesta") ||
+    tipo.includes("cota alimentacao") ||
+    tipo.includes("restaurante") ||
+    tipo.includes("mercado") ||
+    tipo.includes("supermercado") ||
+    tipo.includes("gastronomia")
+  ) {
+    return "alimentacao";
+  }
+
+  return "geral";
+}
+
+function obterPontosKit(valorUnitario: number) {
+  if (valorUnitario <= 25) return 10;
+  if (valorUnitario <= 80) return 20;
+  if (valorUnitario <= 150) return 30;
+  return 50;
+}
+
+function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
+  const pontosIngressos = usuario.compras_ingressos.reduce(
+    (total, compra) =>
+      total + (compra.quantidade || 0) * PONTOS_INGRESSO_APROVADO,
+    0,
+  );
+
+  const pontosIngressosEternizados = usuario.compras_ingressos.reduce(
+    (total, compra) => {
+      const temModeloColecionavel =
+        Boolean(compra.modelo_id) || Boolean(compra.modelo_numero);
+
+      return temModeloColecionavel
+        ? total + (compra.quantidade || 0) * 30
+        : total;
+    },
+    0,
+  );
+
+  const pontosCamisas = usuario.pedidos_camisa.reduce(
+    (total, pedido) => total + pedido.quantidade * 25,
+    0,
+  );
+
+  const pontosKits = usuario.pedidos_kit_alimentacao.reduce(
+    (total, pedido) =>
+      total +
+      pedido.quantidade * obterPontosKit(paraNumero(pedido.valor_unitario)),
+    0,
+  );
+
+  const pontosLivros = usuario.pedidos_livro.reduce((total, pedido) => {
+    const livro = pedido.livros;
+
+    if (!livro) return total;
+
+    const pontosPorLivro =
+      livro.numero_edicao === 1 || livro.inclui_box ? 100 : 80;
+
+    return total + pedido.quantidade * pontosPorLivro;
+  }, 0);
+
+  const pontosClube = usuario.membros_clube.length * 50;
+
+  const total =
+    pontosIngressos +
+    pontosIngressosEternizados +
+    pontosCamisas +
+    pontosKits +
+    pontosLivros +
+    pontosClube;
+
+  const destaques = [
+    { texto: "Compra de ingresso aprovada", pontos: pontosIngressos },
+    {
+      texto: "Ingresso colecionável / eternizado",
+      pontos: pontosIngressosEternizados,
+    },
+    { texto: "Compra de camisa oficial", pontos: pontosCamisas },
+    { texto: "Compra de kit solidário", pontos: pontosKits },
+    { texto: "Compra de livro da coleção", pontos: pontosLivros },
+    { texto: "Membro ativo do clube", pontos: pontosClube },
+  ];
+
+  const maiorDestaque = destaques
+    .filter((item) => item.pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos)[0];
+
+  return {
+    total,
+    destaque: maiorDestaque?.texto || "Participante cadastrado",
   };
+}
 
-  const primeiroDigito = calcularDigito(numeros.slice(0, 12), [
-    5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
+function ordenarRanking(participantes: ParticipanteRanking[]) {
+  return [...participantes].sort((a, b) => {
+    if (b.pontos !== a.pontos) return b.pontos - a.pontos;
+    return a.nome.localeCompare(b.nome, "pt-BR");
+  });
+}
 
-  const segundoDigito = calcularDigito(numeros.slice(0, 13), [
-    6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2,
-  ]);
-
-  return (
-    primeiroDigito === Number(numeros[12]) &&
-    segundoDigito === Number(numeros[13])
+function filtrarRankingPorCategoria(
+  participantes: ParticipanteRanking[],
+  categoria: CategoriaRanking,
+) {
+  return ordenarRanking(
+    participantes.filter((participante) => participante.categoria === categoria),
   );
 }
 
-function validarEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+function filtrarRankingEmpresaPorSegmento(
+  participantes: ParticipanteRanking[],
+  segmento: SegmentoEmpresaRanking,
+) {
+  return ordenarRanking(
+    participantes.filter(
+      (participante) =>
+        participante.categoria === "empresa" &&
+        participante.segmentoEmpresa === segmento,
+    ),
+  );
 }
 
-function validarTelefone(telefone: string) {
-  const numeros = limparNumero(telefone);
-
-  return numeros.length >= 10 && numeros.length <= 11;
+function top3(participantes: ParticipanteRanking[]) {
+  return ordenarRanking(participantes).slice(0, 3);
 }
 
-async function lerRespostaJsonSegura(resposta: Response): Promise<ResultadoApi | null> {
+function obterClassePosicao(posicao: number) {
+  if (posicao === 1) return "bg-[#FCEBB6] text-[#7A4B16] ring-[#E8BD48]";
+  if (posicao === 2) return "bg-[#F1F3F5] text-[#5B6470] ring-[#D9DEE5]";
+  if (posicao === 3) return "bg-[#F8E8DC] text-[#9A5131] ring-[#E9C1A7]";
+  return "bg-[#FDF5E6] text-[#7A4B16] ring-[#E9DDC9]";
+}
+
+function obterMedalha(posicao: number) {
+  if (posicao === 1) return "🥇";
+  if (posicao === 2) return "🥈";
+  if (posicao === 3) return "🥉";
+  return "⭐";
+}
+
+async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
   try {
-    return (await resposta.json()) as ResultadoApi;
-  } catch {
-    return null;
+    const usuarios = await prisma.usuarios.findMany({
+      select: {
+        id: true,
+        nome: true,
+        tipo: true,
+        compras_ingressos: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: {
+            quantidade: true,
+            modelo_id: true,
+            modelo_numero: true,
+          },
+        },
+        pedidos_camisa: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: { quantidade: true },
+        },
+        pedidos_kit_alimentacao: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: {
+            quantidade: true,
+            valor_unitario: true,
+          },
+        },
+        pedidos_livro: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: {
+            quantidade: true,
+            livros: {
+              select: {
+                numero_edicao: true,
+                inclui_box: true,
+              },
+            },
+          },
+        },
+        membros_clube: {
+          where: { status: { in: STATUS_MEMBRO_ATIVO } },
+          select: { id: true },
+        },
+      },
+    });
+
+    return (usuarios as UsuarioRankingDb[])
+      .map((usuario) => {
+        const categoria = obterCategoriaUsuario(usuario.tipo);
+        const segmentoEmpresa =
+          categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
+
+        const pontuacao = calcularPontuacaoUsuario(usuario);
+
+        return {
+          id: usuario.id,
+          nome: usuario.nome,
+          categoria,
+          segmentoEmpresa,
+          tipo:
+            categoria === "empresa"
+              ? ("Empresa" as const)
+              : ("Pessoa física" as const),
+          pontos: pontuacao.total,
+          destaque: pontuacao.destaque,
+          ultimaPontuacao: "Pontuação calculada por ações aprovadas",
+        };
+      })
+      .filter((participante) => participante.pontos > 0);
+  } catch (erro) {
+    console.error("Erro ao carregar Ranking do Bem:", erro);
+    return [];
   }
 }
 
-function ehObjeto(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
-}
-
-function pegarTexto(objeto: Record<string, unknown>, chaves: string[]) {
-  for (const chave of chaves) {
-    const valor = objeto[chave];
-
-    if (typeof valor === "string" && valor.trim()) {
-      return valor.trim();
-    }
-
-    if (typeof valor === "number" && Number.isFinite(valor)) {
-      return String(valor);
-    }
-  }
-
-  return "";
-}
-
-function pegarNumero(objeto: Record<string, unknown>, chaves: string[]) {
-  for (const chave of chaves) {
-    const valor = objeto[chave];
-
-    if (typeof valor === "number" && Number.isFinite(valor)) {
-      return valor;
-    }
-
-    if (typeof valor === "string") {
-      const numero = Number(valor);
-
-      if (Number.isFinite(numero)) {
-        return numero;
-      }
-    }
-  }
-
-  return 0;
-}
-
-function normalizarItemRanking(
-  item: unknown,
-  index: number,
-  perfilPadrao: PerfilRanking,
-): RankingItem | null {
-  if (!ehObjeto(item)) return null;
-
-  const nome =
-    pegarTexto(item, [
-      "nome",
-      "nome_publico",
-      "nomePublico",
-      "nome_empresa",
-      "nomeEmpresa",
-      "empresa",
-      "participante",
-      "razao_social",
-      "razaoSocial",
-    ]) || "Participante";
-
-  const tipoTexto = pegarTexto(item, ["perfil", "tipo", "categoria"]).toLowerCase();
-
-  const perfil: PerfilRanking =
-    tipoTexto.includes("empresa") ||
-    tipoTexto.includes("juridica") ||
-    tipoTexto.includes("jurídica") ||
-    tipoTexto.includes("parceiro") ||
-    tipoTexto.includes("patrocinador")
-      ? "empresa"
-      : perfilPadrao;
-
-  const pontos = pegarNumero(item, [
-    "pontos",
-    "pontuacao",
-    "pontuação",
-    "total_pontos",
-    "totalPontos",
-    "score",
-  ]);
-
-  const posicao = pegarNumero(item, ["posicao", "posição", "ranking", "rank"]);
-
-  const id =
-    pegarTexto(item, ["id", "usuario_id", "usuarioId", "participante_id"]) ||
-    `${perfil}-${index + 1}-${nome}`;
-
-  const cidade = pegarTexto(item, ["cidade", "cidade_estado", "cidadeEstado", "uf"]);
-
-  return {
-    id,
-    nome,
-    cidade,
-    pontos,
-    posicao: posicao > 0 ? posicao : index + 1,
-    perfil,
-  };
-}
-
-function ordenarRanking(itens: RankingItem[]) {
-  return [...itens]
-    .sort((a, b) => {
-      if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-      return a.nome.localeCompare(b.nome, "pt-BR");
-    })
-    .map((item, index) => ({
-      ...item,
-      posicao: index + 1,
-    }));
-}
-
-function normalizarRankingResposta(dados: unknown): RankingRespostaNormalizada {
-  if (Array.isArray(dados)) {
-    const todos = dados
-      .map((item, index) => normalizarItemRanking(item, index, "pessoa-fisica"))
-      .filter((item): item is RankingItem => Boolean(item));
-
-    return {
-      pessoasFisicas: ordenarRanking(
-        todos.filter((item) => item.perfil === "pessoa-fisica"),
-      ),
-      empresas: ordenarRanking(todos.filter((item) => item.perfil === "empresa")),
-    };
-  }
-
-  if (!ehObjeto(dados)) {
-    return {
-      pessoasFisicas: [],
-      empresas: [],
-    };
-  }
-
-  const origemPessoas =
-    dados.pessoasFisicas ||
-    dados.pessoas_fisicas ||
-    dados.pessoaFisica ||
-    dados.pessoas ||
-    dados.rankingPessoasFisicas ||
-    dados.ranking_pessoas_fisicas ||
-    [];
-
-  const origemEmpresas =
-    dados.empresas ||
-    dados.pessoasJuridicas ||
-    dados.pessoas_juridicas ||
-    dados.rankingEmpresas ||
-    dados.ranking_empresas ||
-    [];
-
-  const pessoasFisicas = Array.isArray(origemPessoas)
-    ? origemPessoas
-        .map((item, index) => normalizarItemRanking(item, index, "pessoa-fisica"))
-        .filter((item): item is RankingItem => Boolean(item))
-    : [];
-
-  const empresas = Array.isArray(origemEmpresas)
-    ? origemEmpresas
-        .map((item, index) => normalizarItemRanking(item, index, "empresa"))
-        .filter((item): item is RankingItem => Boolean(item))
-    : [];
-
-  return {
-    pessoasFisicas: ordenarRanking(pessoasFisicas),
-    empresas: ordenarRanking(empresas),
-  };
-}
-
-function CardExplicacao({
-  titulo,
-  texto,
+function SectionHeader({
+  label,
+  title,
+  description,
+  centered = false,
 }: {
-  titulo: string;
-  texto: string;
+  label: string;
+  title: string;
+  description?: string;
+  centered?: boolean;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
-      <p className="font-black text-gray-950">{titulo}</p>
-      <p className="mt-1 text-sm font-bold leading-relaxed text-gray-600">
-        {texto}
+    <div className={centered ? "mb-8 text-center" : "mb-8"}>
+      <p className="inline-flex rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
+        {label}
       </p>
+
+      <h2 className="mt-4 font-display text-3xl font-black leading-tight text-[#2D2A26] md:text-4xl">
+        {title}
+      </h2>
+
+      {description && (
+        <p
+          className={`mt-4 max-w-3xl text-base leading-relaxed text-[#625B52] md:text-lg ${
+            centered ? "mx-auto" : ""
+          }`}
+        >
+          {description}
+        </p>
+      )}
     </div>
   );
 }
 
-function RankingTabela({
+function CardEstatistica({
   titulo,
-  subtitulo,
-  itens,
-  carregando,
-  erro,
-  vazio,
-  destaque,
+  valor,
+  detalhe,
+  cor,
 }: {
   titulo: string;
-  subtitulo: string;
-  itens: RankingItem[];
-  carregando: boolean;
-  erro: string;
-  vazio: string;
-  destaque: "red" | "dark";
+  valor: string | number;
+  detalhe?: string;
+  cor: string;
 }) {
-  const corTitulo = destaque === "red" ? "text-red-600" : "text-gray-950";
-  const corPosicao =
-    destaque === "red"
-      ? "bg-red-600 text-white"
-      : "bg-gray-950 text-white";
-
   return (
-    <section className="rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className={`text-sm font-black uppercase tracking-wide ${corTitulo}`}>
-            {titulo}
-          </p>
-          <h2 className="mt-2 text-2xl font-black text-gray-950 md:text-3xl">
-            {subtitulo}
-          </h2>
-        </div>
+    <article className="rounded-3xl border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] transition hover:-translate-y-1 hover:shadow-lg">
+      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#83796C]">
+        {titulo}
+      </p>
+      <p className={`mt-3 font-display text-4xl font-black md:text-5xl ${cor}`}>
+        {valor}
+      </p>
+      {detalhe && <p className="mt-2 text-sm text-[#83796C]">{detalhe}</p>}
+    </article>
+  );
+}
 
-        <span className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700">
-          {itens.length} participante{itens.length === 1 ? "" : "s"}
-        </span>
-      </div>
+function ListaRanking({
+  titulo,
+  descricao,
+  participantes,
+  vazioTitulo,
+  vazioDescricao,
+  etiqueta = "Top 3",
+}: {
+  titulo: string;
+  descricao: string;
+  participantes: ParticipanteRanking[];
+  vazioTitulo: string;
+  vazioDescricao: string;
+  etiqueta?: string;
+}) {
+  return (
+    <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+      <SectionHeader
+        label={etiqueta}
+        title={titulo}
+        description={descricao}
+        centered
+      />
 
-      <div className="mt-6 overflow-hidden rounded-3xl border border-gray-100">
-        <div className="grid grid-cols-[80px_1fr_110px] bg-gray-950 px-4 py-3 text-xs font-black uppercase tracking-wide text-white sm:grid-cols-[90px_1fr_150px]">
-          <span>Posição</span>
-          <span>Nome</span>
-          <span className="text-right">Pontos</span>
-        </div>
+      <div className="space-y-3">
+        {participantes.length > 0 ? (
+          participantes.map((participante, index) => {
+            const posicao = index + 1;
 
-        {carregando ? (
-          <div className="bg-gray-50 p-6 text-center text-sm font-bold text-gray-600">
-            Carregando ranking...
-          </div>
-        ) : erro ? (
-          <div className="bg-yellow-50 p-6 text-center text-sm font-bold text-yellow-800">
-            {erro}
-          </div>
-        ) : itens.length === 0 ? (
-          <div className="bg-gray-50 p-6 text-center text-sm font-bold text-gray-600">
-            {vazio}
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100 bg-white">
-            {itens.map((item) => (
-              <div
-                key={item.id}
-                className="grid grid-cols-[80px_1fr_110px] items-center gap-2 px-4 py-4 sm:grid-cols-[90px_1fr_150px]"
+            return (
+              <article
+                key={participante.id}
+                className="flex flex-col gap-4 rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 md:flex-row md:items-center md:justify-between"
               >
-                <div>
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-black ${corPosicao}`}
+                <div className="flex items-center gap-4">
+                  <div
+                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-lg font-black ring-2 ${obterClassePosicao(posicao)}`}
                   >
-                    {item.posicao}º
-                  </span>
-                </div>
+                    {posicao}
+                  </div>
 
-                <div className="min-w-0">
-                  <p className="truncate font-black text-gray-950">{item.nome}</p>
-                  {item.cidade && (
-                    <p className="mt-1 truncate text-xs font-bold text-gray-500">
-                      {item.cidade}
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-lg font-black text-[#2D2A26] md:text-xl">
+                        {participante.nome}
+                      </h3>
+                      <span aria-label={`Posição ${posicao}`}>
+                        {obterMedalha(posicao)}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 text-sm text-[#83796C]">
+                      {participante.tipo}
+                      {participante.cidade ? ` • ${participante.cidade}` : ""}
                     </p>
-                  )}
+
+                    {participante.destaque && (
+                      <p className="mt-2 inline-flex rounded-full bg-[#FCEBB6] px-3 py-1 text-xs font-bold text-[#7A4B16]">
+                        {participante.destaque}
+                      </p>
+                    )}
+
+                    {participante.ultimaPontuacao && (
+                      <p className="mt-2 text-xs text-[#83796C]">
+                        {participante.ultimaPontuacao}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="text-right">
-                  <p className="font-black text-gray-950">
-                    {item.pontos.toLocaleString("pt-BR")}
+                <div className="rounded-2xl border border-[#E9DDC9] bg-white px-5 py-3 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#83796C]">
+                    Reconhecimento
                   </p>
-                  <p className="text-xs font-bold text-gray-500">pontos</p>
+                  <p className="font-display text-xl font-black text-[#47764C]">
+                    Top {posicao}
+                  </p>
                 </div>
-              </div>
-            ))}
+              </article>
+            );
+          })
+        ) : (
+          <div className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-8 text-center">
+            <div className="text-4xl" aria-hidden="true">
+              🏆
+            </div>
+            <h3 className="mt-4 font-display text-xl font-black text-[#2D2A26]">
+              {vazioTitulo}
+            </h3>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#625B52]">
+              {vazioDescricao}
+            </p>
           </div>
         )}
+      </div>
+
+      <p className="mt-5 text-center text-xs font-bold leading-relaxed text-[#83796C]">
+        A pontuação completa e o histórico de ações ficam para controle interno
+        no painel administrativo.
+      </p>
+    </section>
+  );
+}
+
+function CardRegraPontuacao({
+  regra,
+  variante,
+}: {
+  regra: RegraPontuacao;
+  variante: "pessoa" | "empresa";
+}) {
+  const classes =
+    variante === "pessoa"
+      ? {
+          fundo: "bg-[#FFF8F5] border-[#F0D8D0]",
+          pontos: "bg-[#D94A3C] text-white",
+        }
+      : {
+          fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
+          pontos: "bg-[#347C8C] text-white",
+        };
+
+  return (
+    <article
+      className={`rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-sm ${classes.fundo}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-bold text-[#2D2A26]">{regra.titulo}</h3>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-black ${classes.pontos}`}
+        >
+          +{regra.pontos} pts
+        </span>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
+        {regra.descricao}
+      </p>
+    </article>
+  );
+}
+
+function HeroRanking() {
+  return (
+    <section className="relative overflow-hidden px-4 pb-10 pt-8 sm:px-6 md:pb-14 md:pt-12">
+      <div className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-[#FCEBB6]/70 blur-3xl" />
+      <div className="pointer-events-none absolute -right-28 top-40 h-96 w-96 rounded-full bg-[#D94A3C]/10 blur-3xl" />
+
+      <div className="relative mx-auto max-w-6xl">
+        <div className="grid overflow-hidden rounded-[2rem] border border-[#E9DDC9] bg-white shadow-[0_18px_60px_rgba(45,42,38,0.09)] lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="flex flex-col justify-center p-6 sm:p-9 md:p-12">
+            <p className="w-fit rounded-full bg-[#FCEBB6] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
+              Reconhecimento solidário
+            </p>
+
+            <h1 className="mt-5 font-display text-4xl font-black leading-[1.08] text-[#2D2A26] md:text-6xl">
+              Ranking do Bem
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#625B52] md:text-lg">
+              Um lugar para reconhecer quem transforma solidariedade em atitude.
+              Pessoas, empresas, parceiros e patrocinadores ajudam a fortalecer
+              ações sociais, culturais, educativas, ambientais e de proteção
+              animal em nosso ecossistema.
+            </p>
+
+            <div className="mt-6 rounded-2xl border-l-4 border-[#D94A3C] bg-[#FFF8EC] p-5">
+              <p className="text-sm font-black text-[#7A4B16]">
+                A causa vem em primeiro lugar.
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
+                Os rankings públicos exibem apenas os três primeiros de cada
+                categoria, sem mostrar pontuação, para manter a motivação de
+                todos os participantes.
+              </p>
+            </div>
+
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {[
+                "Top 3 Pessoa Física",
+                "Top 3 Empresas",
+                "Top 3 Cota Alimentação",
+                "Top 3 Cota Ração",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="rounded-xl border border-[#E9DDC9] bg-[#FDF9F1] px-4 py-3 text-sm font-bold text-[#514A42]"
+                >
+                  <span className="mr-2 text-[#47764C]">✓</span>
+                  {item}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=pessoa-fisica"
+                className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+              >
+                Participar como pessoa física
+              </Link>
+              <Link
+                href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=empresa"
+                className="rounded-full border border-[#347C8C] bg-white px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#347C8C] transition hover:-translate-y-0.5 hover:bg-[#F2F8F8]"
+              >
+                Participar como empresa
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative min-h-[300px] bg-gradient-to-br from-[#FFF8EC] to-[#F8E8DC] md:min-h-[480px]">
+            <Image
+              src="/images/ranking-do-bem-cartoon.png"
+              alt="Ilustração do Ranking do Bem Hot Dogueres"
+              fill
+              className="object-contain object-center p-4 md:p-8"
+              sizes="(max-width: 1024px) 100vw, 560px"
+              priority
+            />
+            <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm md:bottom-6 md:left-6 md:right-6">
+              <p className="text-sm font-black text-[#2D2A26]">
+                Cada contribuição fortalece uma causa.
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#625B52]">
+                Acompanhe os reconhecimentos e descubra como fazer parte.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-export default function RankingDoBemPage() {
-  const [carregouParametros, setCarregouParametros] = useState(false);
-  const [tela, setTela] = useState<TelaRanking>("home");
-  const [perfilRanking, setPerfilRanking] =
-    useState<PerfilRanking>("pessoa-fisica");
-
-  const [carregandoRankings, setCarregandoRankings] = useState(true);
-  const [erroRankings, setErroRankings] = useState("");
-  const [rankingPessoasFisicas, setRankingPessoasFisicas] = useState<
-    RankingItem[]
-  >([]);
-  const [rankingEmpresas, setRankingEmpresas] = useState<RankingItem[]>([]);
-
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState("");
-
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [cpf, setCpf] = useState("");
-  const [cidade, setCidade] = useState("Aracaju/SE");
-
-  const [nomeEmpresa, setNomeEmpresa] = useState("");
-  const [cnpj, setCnpj] = useState("");
-  const [responsavelEmpresa, setResponsavelEmpresa] = useState("");
-
-  const [autorizaUsoNomeImagem, setAutorizaUsoNomeImagem] = useState(false);
-  const [cadastroSucesso, setCadastroSucesso] = useState(false);
-
-  const tituloFormulario = useMemo(() => {
-    return perfilRanking === "empresa"
-      ? "Cadastro de empresa no Ranking do Bem"
-      : "Cadastro de pessoa física no Ranking do Bem";
-  }, [perfilRanking]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    const perfilParam = params.get("perfil");
-    const tipoParam = params.get("tipo");
-    const modoParam = params.get("modo");
-    const cadastroParam = params.get("cadastro");
-
-    if (cadastroParam === "sucesso") {
-      setCadastroSucesso(true);
-      setTela("home");
-      setCarregouParametros(true);
-      return;
-    }
-
-    const deveAbrirCadastro =
-      tipoParam === "ranking-do-bem" ||
-      modoParam === "ranking" ||
-      params.get("origem") === "ranking-do-bem" ||
-      params.get("ranking") === "true";
-
-    if (deveAbrirCadastro) {
-      setPerfilRanking(perfilParam === "empresa" ? "empresa" : "pessoa-fisica");
-      setTela("cadastro");
-      setCarregouParametros(true);
-      return;
-    }
-
-    setTela("home");
-    setCarregouParametros(true);
-  }, []);
-
-  useEffect(() => {
-    async function carregarRankings() {
-      try {
-        setCarregandoRankings(true);
-        setErroRankings("");
-
-        const resposta = await fetch("/api/ranking", {
-          method: "GET",
-          cache: "no-store",
-        });
-
-        if (!resposta.ok) {
-          setRankingPessoasFisicas([]);
-          setRankingEmpresas([]);
-          setErroRankings(
-            "O ranking ainda não retornou dados. Quando a API estiver conectada, os participantes aparecerão aqui.",
-          );
-          setCarregandoRankings(false);
-          return;
-        }
-
-        const dados: unknown = await resposta.json();
-        const ranking = normalizarRankingResposta(dados);
-
-        setRankingPessoasFisicas(ranking.pessoasFisicas);
-        setRankingEmpresas(ranking.empresas);
-        setCarregandoRankings(false);
-      } catch (error) {
-        console.error("Erro ao carregar Ranking do Bem:", error);
-        setRankingPessoasFisicas([]);
-        setRankingEmpresas([]);
-        setErroRankings(
-          "Não foi possível carregar os rankings agora. Tente novamente em alguns instantes.",
-        );
-        setCarregandoRankings(false);
-      }
-    }
-
-    carregarRankings();
-  }, []);
-
-  function voltarParaInicio() {
-    window.location.href = "/";
-  }
-
-  function abrirCadastro(perfil: PerfilRanking) {
-    setPerfilRanking(perfil);
-    setTela("cadastro");
-    setErro("");
-    setAutorizaUsoNomeImagem(false);
-
-    const params = new URLSearchParams({
-      tipo: "ranking-do-bem",
-      perfil,
-    });
-
-    window.history.pushState(null, "", `/ranking-do-bem?${params.toString()}`);
-  }
-
-  function voltarParaRanking() {
-    setTela("home");
-    setErro("");
-    setAutorizaUsoNomeImagem(false);
-    window.history.pushState(null, "", "/ranking-do-bem");
-  }
-
-  async function salvarCadastroRanking(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setErro("");
-
-    if (perfilRanking === "pessoa-fisica") {
-      if (!nome.trim()) {
-        setErro("Informe seu nome completo.");
-        return;
-      }
-
-      if (!validarCpf(cpf)) {
-        setErro("Informe um CPF válido.");
-        return;
-      }
-
-      if (!validarEmail(email)) {
-        setErro("Informe um e-mail válido.");
-        return;
-      }
-
-      if (!validarTelefone(telefone)) {
-        setErro("Informe um telefone válido com DDD.");
-        return;
-      }
-
-      if (!cidade.trim()) {
-        setErro("Informe sua cidade.");
-        return;
-      }
-
-      if (!autorizaUsoNomeImagem) {
-        setErro(
-          "Para participar oficialmente do Ranking do Bem, é necessário autorizar o uso de nome, imagem e identificação pública.",
-        );
-        return;
-      }
-
-      try {
-        setEnviando(true);
-
-        const dataAutorizacao = new Date().toISOString();
-
-        const resposta = await fetch("/api/ranking/cadastro", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            nome: nome.trim(),
-            email: email.trim().toLowerCase(),
-            telefone: limparNumero(telefone),
-            cpf: limparNumero(cpf),
-            cidade: cidade.trim(),
-            perfil: "pessoa-fisica",
-            tipo: "pessoa-fisica",
-            origem: "ranking-do-bem",
-            autorizaUsoNomeImagem: true,
-            autorizacaoImagemNome: true,
-            identificacaoPublicaAutorizada: true,
-            textoAutorizacao: TEXTO_AUTORIZACAO_RANKING,
-            dataAutorizacao,
-            origemAutorizacao: "cadastro-ranking-do-bem",
-          }),
-        });
-
-        const resultado = await lerRespostaJsonSegura(resposta);
-
-        if (!resposta.ok || !resultado?.ok) {
-          setErro(
-            resultado?.erro ||
-              resultado?.error ||
-              resultado?.message ||
-              resultado?.mensagem ||
-              "Não foi possível concluir o cadastro. Tente novamente.",
-          );
-          setEnviando(false);
-          return;
-        }
-
-        window.location.href = "/ranking-do-bem?cadastro=sucesso";
-        return;
-      } catch (error) {
-        console.error("Erro ao cadastrar pessoa física no Ranking do Bem:", error);
-        setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
-        setEnviando(false);
-        return;
-      }
-    }
-
-    if (!nomeEmpresa.trim()) {
-      setErro("Informe o nome da empresa.");
-      return;
-    }
-
-    if (!validarCnpj(cnpj)) {
-      setErro("Informe um CNPJ válido.");
-      return;
-    }
-
-    if (!responsavelEmpresa.trim()) {
-      setErro("Informe o nome do responsável.");
-      return;
-    }
-
-    if (!validarEmail(email)) {
-      setErro("Informe um e-mail válido.");
-      return;
-    }
-
-    if (!validarTelefone(telefone)) {
-      setErro("Informe um telefone válido com DDD.");
-      return;
-    }
-
-    if (!cidade.trim()) {
-      setErro("Informe a cidade da empresa.");
-      return;
-    }
-
-    if (!autorizaUsoNomeImagem) {
-      setErro(
-        "Para participar oficialmente do Ranking do Bem, é necessário autorizar o uso de nome, imagem, identificação pública e divulgação da empresa.",
-      );
-      return;
-    }
-
-    try {
-      setEnviando(true);
-
-      const dataAutorizacao = new Date().toISOString();
-
-      const resposta = await fetch("/api/ranking/cadastro", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          nome: nomeEmpresa.trim(),
-          nomeEmpresa: nomeEmpresa.trim(),
-          responsavel: responsavelEmpresa.trim(),
-          responsavelEmpresa: responsavelEmpresa.trim(),
-          email: email.trim().toLowerCase(),
-          telefone: limparNumero(telefone),
-          cnpj: limparNumero(cnpj),
-          cidade: cidade.trim(),
-          perfil: "empresa",
-          tipo: "empresa",
-          origem: "ranking-do-bem",
-          autorizaUsoNomeImagem: true,
-          autorizacaoImagemNome: true,
-          identificacaoPublicaAutorizada: true,
-          textoAutorizacao: TEXTO_AUTORIZACAO_RANKING,
-          dataAutorizacao,
-          origemAutorizacao: "cadastro-ranking-do-bem",
-        }),
-      });
-
-      const resultado = await lerRespostaJsonSegura(resposta);
-
-      if (!resposta.ok || !resultado?.ok) {
-        setErro(
-          resultado?.erro ||
-            resultado?.error ||
-            resultado?.message ||
-            resultado?.mensagem ||
-            "Não foi possível concluir o cadastro da empresa. Tente novamente.",
-        );
-        setEnviando(false);
-        return;
-      }
-
-      window.location.href = "/ranking-do-bem?cadastro=sucesso";
-    } catch (error) {
-      console.error("Erro ao cadastrar empresa no Ranking do Bem:", error);
-      setErro("Erro ao enviar cadastro. Verifique sua conexão e tente novamente.");
-      setEnviando(false);
-    }
-  }
-
-  if (!carregouParametros) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#fff7e8] px-4">
-        <div className="rounded-3xl bg-white p-8 text-center shadow-xl">
-          <p className="text-lg font-black text-gray-900">
-            Carregando Ranking do Bem...
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  if (tela === "cadastro") {
-    return (
-      <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
-        <section className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1fr_0.8fr]">
-          <div className="rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-            <button
-              type="button"
-              onClick={voltarParaRanking}
-              className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
-            >
-              Voltar para o Ranking
-            </button>
-
-            <p className="mt-6 inline-flex rounded-full bg-yellow-400 px-4 py-2 text-sm font-black uppercase tracking-wide text-gray-950">
-              Ranking do Bem
-            </p>
-
-            <h1 className="mt-6 text-4xl font-black leading-tight text-gray-900 md:text-5xl">
-              {tituloFormulario}
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-lg font-bold leading-relaxed text-gray-700">
-              Preencha os dados abaixo para participar oficialmente como{" "}
-              <strong>
-                {perfilRanking === "empresa" ? "empresa" : "pessoa física"}
-              </strong>
-              .
-            </p>
-
-            <div className="mt-5 rounded-3xl border border-yellow-300 bg-yellow-50 p-5">
-              <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
-                Importante
-              </p>
-
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
-                Compras, ações sociais, cotas, permutas, parcerias e
-                participações podem gerar pontos, mas precisam estar vinculadas
-                a um cadastro oficial e/ou validação da equipe Hot Dogueres.
-              </p>
-            </div>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setPerfilRanking("pessoa-fisica")}
-                className={`rounded-full px-5 py-3 text-sm font-black uppercase tracking-wide transition ${
-                  perfilRanking === "pessoa-fisica"
-                    ? "bg-red-600 text-white shadow-lg"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                Pessoa física
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPerfilRanking("empresa")}
-                className={`rounded-full px-5 py-3 text-sm font-black uppercase tracking-wide transition ${
-                  perfilRanking === "empresa"
-                    ? "bg-gray-950 text-white shadow-lg"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                Empresa
-              </button>
-            </div>
-
-            <form onSubmit={salvarCadastroRanking} className="mt-8 space-y-5">
-              {perfilRanking === "pessoa-fisica" ? (
-                <>
-                  <div>
-                    <label
-                      htmlFor="ranking-nome"
-                      className="text-sm font-black uppercase tracking-wide text-gray-600"
-                    >
-                      Nome completo
-                    </label>
-                    <input
-                      id="ranking-nome"
-                      type="text"
-                      value={nome}
-                      onChange={(event) => setNome(event.target.value)}
-                      placeholder="Digite seu nome completo"
-                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="ranking-cpf"
-                      className="text-sm font-black uppercase tracking-wide text-gray-600"
-                    >
-                      CPF
-                    </label>
-                    <input
-                      id="ranking-cpf"
-                      type="text"
-                      value={cpf}
-                      onChange={(event) => setCpf(formatarCpf(event.target.value))}
-                      placeholder="000.000.000-00"
-                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <label
-                      htmlFor="ranking-empresa"
-                      className="text-sm font-black uppercase tracking-wide text-gray-600"
-                    >
-                      Nome da empresa
-                    </label>
-                    <input
-                      id="ranking-empresa"
-                      type="text"
-                      value={nomeEmpresa}
-                      onChange={(event) => setNomeEmpresa(event.target.value)}
-                      placeholder="Digite o nome da empresa"
-                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="ranking-cnpj"
-                      className="text-sm font-black uppercase tracking-wide text-gray-600"
-                    >
-                      CNPJ
-                    </label>
-                    <input
-                      id="ranking-cnpj"
-                      type="text"
-                      value={cnpj}
-                      onChange={(event) => setCnpj(formatarCnpj(event.target.value))}
-                      placeholder="00.000.000/0000-00"
-                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="ranking-responsavel"
-                      className="text-sm font-black uppercase tracking-wide text-gray-600"
-                    >
-                      Responsável
-                    </label>
-                    <input
-                      id="ranking-responsavel"
-                      type="text"
-                      value={responsavelEmpresa}
-                      onChange={(event) =>
-                        setResponsavelEmpresa(event.target.value)
-                      }
-                      placeholder="Nome do responsável"
-                      className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label
-                  htmlFor="ranking-email"
-                  className="text-sm font-black uppercase tracking-wide text-gray-600"
-                >
-                  E-mail
-                </label>
-                <input
-                  id="ranking-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="seuemail@exemplo.com"
-                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ranking-telefone"
-                  className="text-sm font-black uppercase tracking-wide text-gray-600"
-                >
-                  Telefone / WhatsApp
-                </label>
-                <input
-                  id="ranking-telefone"
-                  type="tel"
-                  value={telefone}
-                  onChange={(event) =>
-                    setTelefone(formatarTelefone(event.target.value))
-                  }
-                  placeholder="(79) 99999-9999"
-                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ranking-cidade"
-                  className="text-sm font-black uppercase tracking-wide text-gray-600"
-                >
-                  Cidade / Estado
-                </label>
-                <input
-                  id="ranking-cidade"
-                  type="text"
-                  value={cidade}
-                  onChange={(event) => setCidade(event.target.value)}
-                  placeholder="Aracaju/SE"
-                  className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
-                />
-              </div>
-
-              <label className="flex cursor-pointer gap-3 rounded-3xl border border-red-200 bg-red-50 p-5">
-                <input
-                  type="checkbox"
-                  checked={autorizaUsoNomeImagem}
-                  onChange={(event) =>
-                    setAutorizaUsoNomeImagem(event.target.checked)
-                  }
-                  className="mt-1 h-5 w-5 shrink-0 accent-red-600"
-                />
-
-                <span className="text-sm leading-relaxed text-gray-800">
-                  <strong className="block text-gray-950">
-                    Autorização obrigatória para participar do Ranking do Bem
-                  </strong>
-                  Autorizo o uso do meu nome, imagem, identificação pública,
-                  empresa quando aplicável, posição no ranking, fotos e vídeos
-                  relacionados ao Ranking do Bem, ações, eventos, divulgações
-                  institucionais e cerimônias de reconhecimento.
-                </span>
-              </label>
-
-              {erro && (
-                <div className="rounded-2xl bg-red-50 p-4 text-sm font-bold text-red-600">
-                  {erro}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={enviando}
-                className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-              >
-                {enviando ? "Cadastrando..." : "Cadastrar no Ranking do Bem"}
-              </button>
-            </form>
-          </div>
-
-          <aside className="rounded-[2rem] bg-white p-6 shadow-xl md:p-8">
-            <p className="text-sm font-black uppercase tracking-wide text-red-600">
-              Como funciona
-            </p>
-
-            <h2 className="mt-2 text-3xl font-black text-gray-900">
-              Pontuação solidária
-            </h2>
-
-            <div className="mt-8 space-y-4 rounded-3xl bg-gray-50 p-5">
-              <CardExplicacao
-                titulo="Cadastro oficial"
-                texto="Para participar oficialmente, é necessário concluir este cadastro."
-              />
-
-              <CardExplicacao
-                titulo="Compras aprovadas"
-                texto="Ingressos, camisas, livros, kits e clube podem gerar pontos após confirmação."
-              />
-
-              <CardExplicacao
-                titulo="Validação manual"
-                texto="Voluntariado, doações, permutas e ações presenciais entram após validação."
-              />
-
-              <CardExplicacao
-                titulo="Empresas parceiras"
-                texto="Patrocínios, cotas, permutas e parcerias validadas entram no ranking empresarial."
-              />
-            </div>
-
-            <div className="mt-6 rounded-3xl bg-yellow-50 p-5">
-              <p className="text-sm font-black uppercase tracking-wide text-yellow-700">
-                Reconhecimento público
-              </p>
-
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-700">
-                O Ranking do Bem é um programa de reconhecimento por pontuação
-                validada. Não é sorteio. Os destaques poderão ser divulgados em
-                materiais oficiais e eventos da Hot Dogueres.
-              </p>
-            </div>
-          </aside>
-        </section>
-      </main>
-    );
-  }
+export default async function RankingDoBemPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    cadastro?: string;
+    sucesso?: string;
+  }>;
+}) {
+  const parametros = await searchParams;
+
+  const valorCadastro = String(
+    parametros?.cadastro || parametros?.sucesso || "",
+  ).toLowerCase();
+
+  const cadastroSucesso =
+    valorCadastro === "sucesso" ||
+    valorCadastro === "ok" ||
+    valorCadastro === "true" ||
+    valorCadastro === "1";
+
+  const participantes = await carregarParticipantesBanco();
+
+  const rankingPessoaFisicaCompleto = filtrarRankingPorCategoria(
+    participantes,
+    "pessoa-fisica",
+  );
+
+  const rankingEmpresasCompleto = filtrarRankingPorCategoria(
+    participantes,
+    "empresa",
+  );
+
+  const rankingPessoaFisica = top3(rankingPessoaFisicaCompleto);
+  const rankingEmpresas = top3(rankingEmpresasCompleto);
+
+  const rankingAlimentacao = top3(
+    filtrarRankingEmpresaPorSegmento(participantes, "alimentacao"),
+  );
+
+  const rankingRacao = top3(
+    filtrarRankingEmpresaPorSegmento(participantes, "racao"),
+  );
+
+  const totalParticipantes = participantes.length;
+  const totalPessoasFisicas = rankingPessoaFisicaCompleto.length;
+  const totalEmpresas = rankingEmpresasCompleto.length;
+  const totalEmpresasAlimentacao = filtrarRankingEmpresaPorSegmento(
+    participantes,
+    "alimentacao",
+  ).length;
+  const totalEmpresasRacao = filtrarRankingEmpresaPorSegmento(
+    participantes,
+    "racao",
+  ).length;
 
   return (
-    <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
-      <section className="mx-auto max-w-6xl">
-        <div className="rounded-[2rem] bg-white p-6 shadow-xl md:p-10">
-          <button
-            type="button"
-            onClick={voltarParaInicio}
-            className="rounded-full bg-gray-100 px-4 py-2 text-sm font-black text-gray-700 hover:bg-gray-200"
-          >
-            Voltar para o início
-          </button>
+    <>
+      <SetasNavegacao
+        anterior="/city-quest"
+        proxima="/clube-de-membros"
+        labelAnterior="Voltar para City Quest"
+        labelProxima="Ir para Clube de Membros"
+      />
 
-          {cadastroSucesso && (
-            <div className="mt-6 rounded-3xl border border-green-200 bg-green-50 p-5 text-green-800">
-              <p className="text-sm font-black uppercase tracking-wide">
-                Cadastro concluído
-              </p>
+      <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
+        <HeroRanking />
 
-              <p className="mt-2 text-sm font-bold leading-relaxed">
-                Parabéns! Seu cadastro no Ranking do Bem foi realizado com
-                sucesso. Agora sua participação poderá ser considerada nas
-                ações, pontuações e reconhecimentos oficiais.
-              </p>
-            </div>
-          )}
+        {cadastroSucesso && (
+          <section className="px-4 pb-10 sm:px-6">
+            <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] border-4 border-[#47764C] bg-white text-left shadow-2xl">
+              <div className="bg-[#47764C] px-6 py-6 text-center text-white">
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-green-100">
+                  Cadastro concluído
+                </p>
 
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-            <div>
-              <p className="inline-flex rounded-full bg-yellow-400 px-4 py-2 text-sm font-black uppercase tracking-wide text-gray-950">
-                Ranking do Bem Hot Dogueres
-              </p>
-
-              <h1 className="mt-6 text-4xl font-black leading-tight text-gray-900 md:text-6xl">
-                Quem ajuda também entra para a história.
-              </h1>
-
-              <p className="mt-5 max-w-2xl text-lg font-bold leading-relaxed text-gray-700 md:text-xl">
-                O Ranking do Bem reconhece pessoas, empresas e parceiros que
-                fortalecem as ações sociais do Ecossistema Hot Dogueres.
-                Compras aprovadas, campanhas, voluntariado, cotas, permutas e
-                parcerias podem gerar pontuação conforme validação oficial.
-              </p>
-
-              <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => abrirCadastro("pessoa-fisica")}
-                  className="rounded-full bg-red-600 px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-red-700"
-                >
-                  Cadastrar pessoa física
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => abrirCadastro("empresa")}
-                  className="rounded-full bg-gray-950 px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-lg transition hover:bg-gray-800"
-                >
-                  Cadastrar empresa
-                </button>
+                <h2 className="mt-2 text-3xl font-black leading-tight md:text-4xl">
+                  Parabéns! Agora você faz parte do Ecossistema Hot Dogueres.
+                </h2>
               </div>
 
-              <p className="mt-4 text-sm font-bold leading-relaxed text-gray-500">
-                O cadastro oficial é necessário para aparecer no ranking,
-                participar das divulgações, reconhecimentos públicos e possíveis
-                premiações.
-              </p>
-            </div>
+              <div className="p-6 text-center md:p-8">
+                <p className="mx-auto max-w-3xl text-base font-bold leading-relaxed text-[#514A42] md:text-lg">
+                  Seu cadastro foi recebido com sucesso. A partir de agora,
+                  suas compras aprovadas, participações, doações, cotas,
+                  presença em eventos e ações validadas poderão gerar pontos no
+                  Ranking do Bem.
+                </p>
 
-            <aside className="rounded-[2rem] border border-yellow-200 bg-yellow-50 p-6 shadow-inner md:p-8">
-              <p className="text-sm font-black uppercase tracking-wide text-yellow-800">
-                Como funciona
-              </p>
+                <div className="mt-6 grid gap-4 md:grid-cols-3">
+                  <div className="rounded-3xl bg-[#F1F7EF] p-5 shadow-sm ring-1 ring-green-100">
+                    <p className="text-3xl">✅</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Cadastro recebido
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Seus dados foram registrados para participação no
+                      ecossistema.
+                    </p>
+                  </div>
 
-              <div className="mt-6 space-y-4">
-                <CardExplicacao
-                  titulo="1. Faça o cadastro oficial"
-                  texto="Escolha pessoa física ou empresa e autorize a participação pública no Ranking do Bem."
-                />
+                  <div className="rounded-3xl bg-[#FFF8EC] p-5 shadow-sm ring-1 ring-yellow-100">
+                    <p className="text-3xl">🏆</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Ranking do Bem
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Os pontos aparecem após ações aprovadas ou validadas pela
+                      equipe.
+                    </p>
+                  </div>
 
-                <CardExplicacao
-                  titulo="2. Participe das ações"
-                  texto="Compras aprovadas, eventos, campanhas, parcerias e ações sociais podem gerar pontos."
-                />
+                  <div className="rounded-3xl bg-[#FFF8F5] p-5 shadow-sm ring-1 ring-red-100">
+                    <p className="text-3xl">❤️</p>
+                    <h3 className="mt-3 text-lg font-black text-[#2D2A26]">
+                      Continue participando
+                    </h3>
+                    <p className="mt-2 text-sm font-bold leading-relaxed text-[#625B52]">
+                      Cada compra, apoio ou boa ação fortalece sua presença no
+                      projeto.
+                    </p>
+                  </div>
+                </div>
 
-                <CardExplicacao
-                  titulo="3. Pontuação validada"
-                  texto="A pontuação passa por validação para garantir justiça, transparência e segurança."
-                />
+                <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                  <Link
+                    href="/ranking-do-bem"
+                    className="rounded-full bg-[#47764C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#365D3A]"
+                  >
+                    Ver Ranking do Bem
+                  </Link>
 
-                <CardExplicacao
-                  titulo="4. Reconhecimento público"
-                  texto="Os destaques poderão aparecer em divulgações oficiais, certificados, eventos e cerimônias."
-                />
+                  <Link
+                    href="/"
+                    className="rounded-full bg-[#D94A3C] px-6 py-3 text-center text-sm font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+                  >
+                    Participar das campanhas
+                  </Link>
+                </div>
               </div>
-            </aside>
-          </div>
-        </div>
+            </div>
+          </section>
+        )}
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          <div className="rounded-[2rem] bg-white p-6 shadow-lg">
-            <p className="text-sm font-black uppercase tracking-wide text-red-600">
-              Pessoas físicas
+        <section className="px-4 pb-10 sm:px-6 md:pb-14">
+          <div className="mx-auto max-w-6xl">
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
+              <p className="inline-flex rounded-full bg-[#F7ECD8] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
+                Pessoas e empresas lado a lado pelo bem
+              </p>
+              <h2 className="mt-4 font-display text-3xl font-black text-[#2D2A26] md:text-5xl">
+                Solidariedade que se transforma em reconhecimento
+              </h2>
+              <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-[#625B52]">
+                Participar é apoiar iniciativas reais. Compras, cotas, presença,
+                voluntariado, doações e parcerias podem gerar pontos conforme
+                as regras e a confirmação de cada ação.
+              </p>
+
+              <div className="mx-auto mt-6 max-w-3xl rounded-2xl bg-[#FFF8EC] p-5 text-left">
+                <p className="text-sm font-black text-[#7A4B16]">
+                  O ranking reconhece ações; não premia a sorte.
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#625B52]">
+                  A liderança no ranking geral não concede automaticamente
+                  benefício comercial de alimentação ou ração. Benefícios por
+                  categoria devem respeitar o ranking específico da cota
+                  correspondente.
+                </p>
+              </div>
+
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link
+                  href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=pessoa-fisica"
+                  className="rounded-full bg-[#D94A3C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+                >
+                  Quero participar como pessoa
+                </Link>
+                <Link
+                  href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=empresa"
+                  className="rounded-full bg-[#347C8C] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#286574]"
+                >
+                  Quero participar como empresa
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <CardEstatistica
+              titulo="Participantes"
+              valor={totalParticipantes}
+              detalhe="Com ações aprovadas"
+              cor="text-[#D94A3C]"
+            />
+            <CardEstatistica
+              titulo="Categorias"
+              valor={4}
+              detalhe="Rankings públicos"
+              cor="text-[#B27B13]"
+            />
+            <CardEstatistica
+              titulo="Pessoas físicas"
+              valor={totalPessoasFisicas}
+              detalhe="Participantes individuais"
+              cor="text-[#47764C]"
+            />
+            <CardEstatistica
+              titulo="Empresas alimentação"
+              valor={totalEmpresasAlimentacao}
+              detalhe="Cota alimentação"
+              cor="text-[#347C8C]"
+            />
+            <CardEstatistica
+              titulo="Empresas ração"
+              valor={totalEmpresasRacao}
+              detalhe="Cota ração"
+              cor="text-[#7A4B16]"
+            />
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
+            <ListaRanking
+              titulo="Ranking Geral — Pessoa Física"
+              descricao="Top 3 participantes individuais. A pontuação não aparece publicamente para manter a motivação de todos os participantes."
+              participantes={rankingPessoaFisica}
+              vazioTitulo="Sua história pode começar aqui"
+              vazioDescricao="Os primeiros nomes aparecerão após compras aprovadas, doações confirmadas ou participação validada em ações."
+              etiqueta="Top 3 pessoa física"
+            />
+
+            <ListaRanking
+              titulo="Ranking Geral — Empresas"
+              descricao="Top 3 empresas gerais do ecossistema. Este ranking reconhece presença institucional, mas não concede automaticamente benefício de alimentação ou ração."
+              participantes={rankingEmpresas}
+              vazioTitulo="Empresas também fazem a diferença"
+              vazioDescricao="As empresas parceiras aparecerão após confirmação de patrocínio, cota, apoio ou parceria."
+              etiqueta="Top 3 empresas"
+            />
+
+            <ListaRanking
+              titulo="Ranking Cota Alimentação"
+              descricao="Top 3 exclusivo para empresas da cota de alimentação. Empresas de ração não disputam o benefício específico de alimentação."
+              participantes={rankingAlimentacao}
+              vazioTitulo="Nenhuma empresa de alimentação pontuada ainda"
+              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de alimentação e tiverem ações aprovadas."
+              etiqueta="Top 3 alimentação"
+            />
+
+            <ListaRanking
+              titulo="Ranking Cota Ração"
+              descricao="Top 3 exclusivo para empresas da cota de ração. O benefício desta categoria deve ser ligado à ração ou à causa animal."
+              participantes={rankingRacao}
+              vazioTitulo="Nenhuma empresa de ração pontuada ainda"
+              vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de ração e tiverem ações aprovadas."
+              etiqueta="Top 3 ração"
+            />
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
+            <SectionHeader
+              label="04 de dezembro de 2027"
+              title="Dia do Reconhecimento Solidário"
+              description="A proposta é homenagear quem mais ajudou ao longo da jornada. A pessoa ou empresa participa pela causa; o reconhecimento celebra as contribuições que fizeram a diferença para o Ecossistema Hot Dogueres."
+              centered
+            />
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {RECONHECIMENTOS_2027.map((item, index) => (
+                <article
+                  key={item.titulo}
+                  className={`rounded-2xl border p-5 transition hover:-translate-y-1 hover:shadow-md ${
+                    index === 1
+                      ? "border-[#D7E7E6] bg-[#F2F8F8]"
+                      : "border-[#E9DDC9] bg-[#FDF9F1]"
+                  }`}
+                >
+                  <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                    {item.titulo}
+                  </p>
+                  <h3 className="mt-3 font-display text-xl font-black text-[#2D2A26]">
+                    {item.destaque}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                    {item.texto}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9 lg:max-w-6xl">
+            <SectionHeader
+              label="Benefícios por categoria"
+              title="O ranking geral reconhece. Os rankings de cotas organizam benefícios comerciais."
+              description="A empresa de alimentação disputa benefícios de alimentação dentro da sua categoria. A empresa de ração disputa benefícios de ração dentro da sua categoria. O benefício exato da cota ração ainda pode ser definido em regulamento próprio."
+              centered
+            />
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                  Ranking geral
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Reconhecimento público
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  Serve para homenagem, visibilidade e reconhecimento. Não
+                  libera automaticamente percentual de alimentação ou ração.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-[#E9DDC9] bg-[#FFF8F5] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                  Cota alimentação
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Benefício de alimentação
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  A líder desta categoria pode disputar a bonificação de
+                  alimentação, como o acréscimo de 10%, conforme regulamento.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-[#D7E7E6] bg-[#F2F8F8] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#347C8C]">
+                  Cota ração
+                </p>
+                <h3 className="mt-3 text-xl font-black text-[#2D2A26]">
+                  Benefício da causa animal
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                  A líder desta categoria deve concorrer a benefício específico
+                  de ração ou causa animal. O percentual final pode ser definido
+                  em regulamento.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <SectionHeader
+                label="Pessoa física"
+                title="Como participar e pontuar"
+                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras."
+              />
+              <div className="space-y-3">
+                {REGRAS_PESSOA_FISICA.map((regra) => (
+                  <CardRegraPontuacao
+                    key={regra.titulo}
+                    regra={regra}
+                    variante="pessoa"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <SectionHeader
+                label="Empresas"
+                title="Como empresas podem fazer parte"
+                description="Patrocinadores, apoiadores e parceiros institucionais podem fortalecer iniciativas e receber reconhecimento."
+              />
+              <div className="space-y-3">
+                {REGRAS_EMPRESAS.map((regra) => (
+                  <CardRegraPontuacao
+                    key={regra.titulo}
+                    regra={regra}
+                    variante="empresa"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#D8E6D7] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
+            <SectionHeader
+              label="Cálculo e validação"
+              title="Como os pontos são registrados"
+              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, voluntariado, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
+              centered
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ITENS_CALCULO.map((item, index) => (
+                <div
+                  key={item}
+                  className={`rounded-2xl border p-4 ${
+                    index < 5
+                      ? "border-[#D8E6D7] bg-[#F1F7EF]"
+                      : "border-[#E9DDC9] bg-[#FDF9F1]"
+                  }`}
+                >
+                  <p className="text-sm font-bold leading-relaxed text-[#514A42]">
+                    <span className="mr-2 font-black text-[#47764C]">✓</span>
+                    {item}
+                  </p>
+                  <p className="mt-2 text-[10px] font-black uppercase tracking-wide text-[#83796C]">
+                    {index < 5 ? "Cálculo automático" : "Confirmação da equipe"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-9">
+            <SectionHeader
+              label="Regulamento base"
+              title="Regras para o reconhecimento"
+              description="O Ranking do Bem existe para reconhecer boas ações e homenagear pessoas e empresas. Estas regras ajudam a manter a participação transparente e ligada às contribuições realizadas."
+              centered
+            />
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {REGULAMENTO_RECONHECIMENTO.map((regra, index) => (
+                <article
+                  key={regra}
+                  className="rounded-2xl border border-[#E9DDC9] bg-[#FDF9F1] p-4"
+                >
+                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7A4B16]">
+                    Regra {String(index + 1).padStart(2, "0")}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#514A42]">
+                    {regra}
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-[#83796C]">
+              O regulamento final poderá ser ajustado e publicado antes do
+              evento, com critérios detalhados de pontuação, validação, presença
+              e reconhecimento.
             </p>
-            <h2 className="mt-3 text-2xl font-black text-gray-950">
-              Participação individual
+          </div>
+        </section>
+
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-2">
+            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
+                Apoie o primeiro projeto da ONG
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
+                Ajude crianças a descobrir novos caminhos.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                As cotas mensais do Projeto Hot Dogueres Revela ajudam a manter
+                aulas gratuitas de judô, dança e pintura para crianças de
+                escolas públicas.
+              </p>
+              <Link
+                href="/projeto-revela#apoie"
+                className="mt-5 inline-flex rounded-full bg-[#D94A3C] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
+              >
+                Conhecer as cotas mensais
+              </Link>
+            </article>
+
+            <article className="rounded-[1.75rem] border border-[#E9DDC9] bg-[#FFF8EC] p-6 md:p-8">
+              <p className="text-xs font-black uppercase tracking-[0.15em] text-[#7A4B16]">
+                Um apoio que fica na memória
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-black leading-tight text-[#2D2A26]">
+                Escolha um ingresso colecionável.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#625B52]">
+                Cada ingresso comemorativo do Projeto Revela apoia a iniciativa
+                e celebra uma modalidade: judô, dança ou pintura.
+              </p>
+              <Link
+                href="/projeto-revela#ingressos"
+                className="mt-5 inline-flex rounded-full bg-[#FCEBB6] px-5 py-3 text-center text-xs font-black uppercase tracking-wide text-[#514A42] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
+              >
+                Ver ingressos colecionáveis
+              </Link>
+            </article>
+          </div>
+        </section>
+
+        <section className="px-4 pb-16 sm:px-6 md:pb-20">
+          <div className="mx-auto max-w-6xl rounded-[2rem] bg-[#2D2A26] px-6 py-10 text-center text-white shadow-[0_18px_50px_rgba(45,42,38,0.16)] md:px-12 md:py-14">
+            <p className="inline-flex rounded-full bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#FCEBB6]">
+              Faça parte do movimento
+            </p>
+            <h2 className="mx-auto mt-5 max-w-4xl font-display text-3xl font-black leading-tight md:text-5xl">
+              O bem cresce quando cada pessoa e cada empresa decide participar.
             </h2>
-            <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
-              Ideal para clientes, voluntários, apoiadores e participantes das
-              campanhas solidárias.
+            <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-white/75">
+              O Ranking do Bem celebra atitudes concretas e conecta apoiadores
+              às causas que precisam de oportunidade, cuidado e continuidade.
             </p>
-          </div>
-
-          <div className="rounded-[2rem] bg-white p-6 shadow-lg">
-            <p className="text-sm font-black uppercase tracking-wide text-red-600">
-              Empresas
+            <p className="mx-auto mt-4 max-w-3xl text-sm font-bold leading-relaxed text-[#FCEBB6]">
+              Os pontos aparecem após aprovação. Compras pelo Mercado Pago
+              pontuam após pagamento aprovado; ações, doações, patrocínios,
+              presença e voluntariado podem ser confirmados pela equipe.
             </p>
-            <h2 className="mt-3 text-2xl font-black text-gray-950">
-              Reconhecimento empresarial
-            </h2>
-            <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
-              Empresas parceiras podem ser reconhecidas por cotas, permutas,
-              patrocínios e ações validadas.
-            </p>
-          </div>
 
-          <div className="rounded-[2rem] bg-white p-6 shadow-lg">
-            <p className="text-sm font-black uppercase tracking-wide text-red-600">
-              Impacto social
-            </p>
-            <h2 className="mt-3 text-2xl font-black text-gray-950">
-              Pontos com propósito
-            </h2>
-            <p className="mt-3 text-sm font-bold leading-relaxed text-gray-600">
-              O objetivo é valorizar quem ajuda a transformar alimento,
-              presença e parceria em impacto real.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-2">
-          <RankingTabela
-            titulo="Ranking geral"
-            subtitulo="Pessoas físicas"
-            itens={rankingPessoasFisicas}
-            carregando={carregandoRankings}
-            erro={erroRankings}
-            vazio="Ainda não há pessoas físicas pontuadas no Ranking do Bem."
-            destaque="red"
-          />
-
-          <RankingTabela
-            titulo="Ranking geral"
-            subtitulo="Empresas"
-            itens={rankingEmpresas}
-            carregando={carregandoRankings}
-            erro={erroRankings}
-            vazio="Ainda não há empresas pontuadas no Ranking do Bem."
-            destaque="dark"
-          />
-        </div>
-
-        <div className="mt-8 rounded-[2rem] bg-gray-950 p-6 text-white shadow-xl md:p-8">
-          <p className="text-sm font-black uppercase tracking-wide text-yellow-300">
-            Regulamento resumido
-          </p>
-
-          <h2 className="mt-3 text-3xl font-black">
-            O Ranking do Bem é reconhecimento por pontuação validada.
-          </h2>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div className="rounded-3xl bg-white/10 p-5">
-              <p className="font-black text-yellow-300">Não é sorteio</p>
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-300">
-                A classificação depende dos pontos acumulados por compras,
-                ações, parcerias e validações oficiais.
-              </p>
-            </div>
-
-            <div className="rounded-3xl bg-white/10 p-5">
-              <p className="font-black text-yellow-300">Pontos automáticos</p>
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-300">
-                Compras e pagamentos aprovados podem gerar pontos automaticamente
-                quando conectados ao sistema.
-              </p>
-            </div>
-
-            <div className="rounded-3xl bg-white/10 p-5">
-              <p className="font-black text-yellow-300">Pontos manuais</p>
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-300">
-                Voluntariado, doações presenciais, permutas e ações sociais
-                precisam de validação da equipe.
-              </p>
-            </div>
-
-            <div className="rounded-3xl bg-white/10 p-5">
-              <p className="font-black text-yellow-300">Categorias separadas</p>
-              <p className="mt-2 text-sm font-bold leading-relaxed text-gray-300">
-                Pessoas físicas e empresas aparecem em rankings próprios para
-                manter a comparação justa.
-              </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=pessoa-fisica"
+                className="rounded-full bg-[#FCEBB6] px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-[#2D2A26] transition hover:-translate-y-0.5 hover:bg-[#F2B705]"
+              >
+                Participar como pessoa física
+              </Link>
+              <Link
+                href="/cadastro?modo=ranking&origem=ranking-do-bem&tipo=ranking-do-bem&perfil=empresa"
+                className="rounded-full border border-white/25 bg-white/10 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/20"
+              >
+                Participar como empresa
+              </Link>
+              <Link
+                href="/"
+                className="rounded-full border border-white/25 px-6 py-4 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-white/10"
+              >
+                Voltar ao início
+              </Link>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </>
   );
 }
