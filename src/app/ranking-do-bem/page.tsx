@@ -35,9 +35,9 @@ type ParticipanteRanking = {
 
 type CompraIngressoRankingDb = {
   quantidade: number | null;
+  valor_unitario: unknown;
   modelo_id: string | null;
   modelo_numero: number | null;
-  valor_unitario: unknown;
 };
 
 type PedidoCamisaRankingDb = {
@@ -90,10 +90,7 @@ const STATUS_APROVADOS = [
 
 const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
 
-const PONTOS_INGRESSO_COLECIONAVEL = 20;
-const PONTOS_INGRESSO_ETERNIZADO = 50;
-const PONTOS_INGRESSO_PROJETO_REVELA = 80;
-const PONTOS_CLUBE_MEMBRO = 50;
+const PONTOS_VOLUNTARIADO_FIXO = 100;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   {
@@ -122,27 +119,29 @@ const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   },
 ];
 
-const PONTOS_VOLUNTARIADO_FIXO = 100;
+const REGRAS_INGRESSOS: RegraPontuacao[] = [
+  {
+    titulo: "Ingresso colecionável",
+    pontos: 20,
+    descricao:
+      "Ingressos comemorativos e colecionáveis de R$ 20,00 ou R$ 25,00 aprovados no sistema.",
+  },
+  {
+    titulo: "Ingresso eternizado",
+    pontos: 50,
+    descricao:
+      "Ingressos especiais eternizados de R$ 80,00 ou R$ 85,00 aprovados no sistema.",
+  },
+  {
+    titulo: "Ingresso Projeto Revela",
+    pontos: 80,
+    descricao:
+      "Ingresso solidário do Projeto Hot Dogueres Revela de R$ 100,00 aprovado no sistema.",
+  },
+];
 
 const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
-  {
-    titulo: "Ingresso colecionável (R$ 20–25)",
-    pontos: PONTOS_INGRESSO_COLECIONAVEL,
-    descricao:
-      "Cada ingresso colecionável ou antigo de R$ 20 vendido por R$ 25 aprovado gera 20 pontos.",
-  },
-  {
-    titulo: "Ingresso eternizado (R$ 80–85)",
-    pontos: PONTOS_INGRESSO_ETERNIZADO,
-    descricao:
-      "Cada ingresso eternizado ou antigo de R$ 80 vendido por R$ 85 aprovado gera 50 pontos.",
-  },
-  {
-    titulo: "Ingresso Projeto Revela (R$ 100)",
-    pontos: PONTOS_INGRESSO_PROJETO_REVELA,
-    descricao:
-      "Cada ingresso comemorativo do Projeto Hot Dogueres Revela aprovado gera 80 pontos.",
-  },
+  ...REGRAS_INGRESSOS,
   ...COTAS_PROJETO_REVELA,
   {
     titulo: "Presença confirmada no evento",
@@ -152,7 +151,7 @@ const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
   },
   {
     titulo: "Clube de membros ativo",
-    pontos: PONTOS_CLUBE_MEMBRO,
+    pontos: 50,
     descricao:
       "Pontuação para membros ativos do Clube Hot Dogueres com participação regular.",
   },
@@ -261,6 +260,21 @@ const REGRAS_EMPRESAS: RegraPontuacao[] = [
     descricao:
       "Empresas que ajudarem com estrutura, transporte, som, palco, segurança, mídia ou operação podem receber pontuação extra validada.",
   },
+  {
+    titulo: "Voluntariado empresarial",
+    pontos: PONTOS_VOLUNTARIADO_FIXO,
+    descricao:
+      "Empresas que participam como voluntárias em eventos oficiais, conforme confirmação da equipe.",
+  },
+];
+
+const REGRAS_VOLUNTARIADO: RegraPontuacao[] = [
+  {
+    titulo: "Voluntário em evento oficial",
+    pontos: PONTOS_VOLUNTARIADO_FIXO,
+    descricao:
+      "Participação confirmada como voluntário em evento, ação social ou ação de apoio da Hot Dogueres.",
+  },
 ];
 
 const ITENS_CALCULO = [
@@ -275,8 +289,9 @@ const ITENS_CALCULO = [
 ];
 
 const ITENS_CALCULO_VOLUNTARIADO = [
-  "Participação confirmada como voluntário em evento",
-  "Ações de apoio validadas pela equipe",
+  "Participação confirmada como voluntário",
+  "Presença validada pela equipe no dia do evento",
+  "Cada evento conta como uma participação separada",
 ];
 
 const RECONHECIMENTOS_2027 = [
@@ -284,7 +299,7 @@ const RECONHECIMENTOS_2027 = [
     titulo: "Pessoa física",
     destaque: "Certificado, medalha e homenagem no palco",
     texto:
-      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário e medalha pela contribuição realizada.",
+      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário, medalha e um possível quadro pintado pelos alunos do Projeto Revela.",
   },
   {
     titulo: "Pessoa jurídica",
@@ -388,18 +403,26 @@ function obterSegmentoEmpresa(tipoUsuario: string | null): SegmentoEmpresaRankin
   return "geral";
 }
 
-function obterPontosKit(valorUnitario: number) {
-  if (valorUnitario <= 25) return 10;
-  if (valorUnitario <= 80) return 20;
-  if (valorUnitario <= 150) return 30;
-  return 50;
-}
-
 function normalizarReais(valor: number) {
   if (Number.isInteger(valor) && valor > 1000) {
     return valor / 100;
   }
   return valor;
+}
+
+function obterPontosIngresso(valorUnitario: number) {
+  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
+
+  if (valor >= 100) return 80;
+  if (valor >= 80) return 50;
+  return 20;
+}
+
+function obterPontosKit(valorUnitario: number) {
+  if (valorUnitario <= 25) return 10;
+  if (valorUnitario <= 80) return 20;
+  if (valorUnitario <= 150) return 30;
+  return 50;
 }
 
 function obterPontosCotaRevela(valorUnitario: number) {
@@ -411,31 +434,13 @@ function obterPontosCotaRevela(valorUnitario: number) {
   return 800;
 }
 
-function obterPontosIngresso(modeloNumero: number | null, valorUnitario: number) {
-  // Eternizado: valor próximo de 80
-  if (valorUnitario >= 75 && valorUnitario <= 90) {
-    return PONTOS_INGRESSO_ETERNIZADO;
-  }
-
-  // Projeto Revela: valor próximo de 100
-  if (valorUnitario >= 95 && valorUnitario <= 110) {
-    return PONTOS_INGRESSO_PROJETO_REVELA;
-  }
-
-  // Colecionável padrão (R$ 20–25)
-  return PONTOS_INGRESSO_COLECIONAVEL;
-}
-
 function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
-  const pontosIngressos = usuario.compras_ingressos.reduce((total, compra) => {
-    const valorUnitario = paraNumero(compra.valor_unitario);
-    const pontosPorIngresso = obterPontosIngresso(
-      compra.modelo_numero,
-      valorUnitario,
-    );
-
-    return total + (compra.quantidade || 0) * pontosPorIngresso;
-  }, 0);
+  const pontosIngressos = usuario.compras_ingressos.reduce(
+    (total, compra) =>
+      total +
+      (compra.quantidade || 0) * obterPontosIngresso(paraNumero(compra.valor_unitario)),
+    0,
+  );
 
   const pontosCamisas = usuario.pedidos_camisa.reduce(
     (total, pedido) => total + pedido.quantidade * 25,
@@ -472,7 +477,6 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
 
   const total =
     pontosIngressos +
-    pontosIngressosEternizados +
     pontosCamisas +
     pontosKits +
     pontosLivros +
@@ -556,9 +560,9 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           where: { status: { in: STATUS_APROVADOS } },
           select: {
             quantidade: true,
+            valor_unitario: true,
             modelo_id: true,
             modelo_numero: true,
-            valor_unitario: true,
           },
         },
         pedidos_camisa: {
@@ -794,7 +798,7 @@ function CardRegraPontuacao({
   variante,
 }: {
   regra: RegraPontuacao;
-  variante: "pessoa" | "empresa";
+  variante: "pessoa" | "empresa" | "voluntario";
 }) {
   const classes =
     variante === "pessoa"
@@ -802,10 +806,15 @@ function CardRegraPontuacao({
           fundo: "bg-[#FFF8F5] border-[#F0D8D0]",
           pontos: "bg-[#D94A3C] text-white",
         }
-      : {
-          fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
-          pontos: "bg-[#347C8C] text-white",
-        };
+      : variante === "voluntario"
+        ? {
+            fundo: "bg-[#F1F7EF] border-[#D8E6D7]",
+            pontos: "bg-[#47764C] text-white",
+          }
+        : {
+            fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
+            pontos: "bg-[#347C8C] text-white",
+          };
 
   return (
     <article
@@ -1274,7 +1283,7 @@ export default async function RankingDoBemPage({
               <SectionHeader
                 label="Pessoa física"
                 title="Como participar e pontuar"
-                description="Compradores, membros, doadores, voluntários e apoiadores podem contribuir de diferentes maneiras."
+                description="Compradores, membros, doadores e apoiadores podem contribuir de diferentes maneiras. O voluntariado não pontua no ranking geral de pessoa física."
               />
               <div className="space-y-3">
                 {REGRAS_PESSOA_FISICA.map((regra) => (
@@ -1311,7 +1320,7 @@ export default async function RankingDoBemPage({
             <SectionHeader
               label="Cálculo e validação"
               title="Como os pontos são registrados"
-              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, voluntariado, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
+              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
               centered
             />
 
