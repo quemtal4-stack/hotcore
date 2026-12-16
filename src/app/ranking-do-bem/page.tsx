@@ -37,6 +37,7 @@ type CompraIngressoRankingDb = {
   quantidade: number | null;
   modelo_id: string | null;
   modelo_numero: number | null;
+  valor_unitario: unknown;
 };
 
 type PedidoCamisaRankingDb = {
@@ -89,7 +90,10 @@ const STATUS_APROVADOS = [
 
 const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
 
-const PONTOS_INGRESSO_APROVADO = 100;
+const PONTOS_INGRESSO_COLECIONAVEL = 20;
+const PONTOS_INGRESSO_ETERNIZADO = 50;
+const PONTOS_INGRESSO_PROJETO_REVELA = 80;
+const PONTOS_CLUBE_MEMBRO = 50;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   {
@@ -118,12 +122,26 @@ const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   },
 ];
 
+const PONTOS_VOLUNTARIADO_FIXO = 100;
+
 const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
   {
-    titulo: "Compra de ingresso",
-    pontos: PONTOS_INGRESSO_APROVADO,
+    titulo: "Ingresso colecionável (R$ 20–25)",
+    pontos: PONTOS_INGRESSO_COLECIONAVEL,
     descricao:
-      "Cada ingresso comprado e aprovado gera 100 pontos no Ranking do Bem.",
+      "Cada ingresso colecionável ou antigo de R$ 20 vendido por R$ 25 aprovado gera 20 pontos.",
+  },
+  {
+    titulo: "Ingresso eternizado (R$ 80–85)",
+    pontos: PONTOS_INGRESSO_ETERNIZADO,
+    descricao:
+      "Cada ingresso eternizado ou antigo de R$ 80 vendido por R$ 85 aprovado gera 50 pontos.",
+  },
+  {
+    titulo: "Ingresso Projeto Revela (R$ 100)",
+    pontos: PONTOS_INGRESSO_PROJETO_REVELA,
+    descricao:
+      "Cada ingresso comemorativo do Projeto Hot Dogueres Revela aprovado gera 80 pontos.",
   },
   ...COTAS_PROJETO_REVELA,
   {
@@ -134,15 +152,9 @@ const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
   },
   {
     titulo: "Clube de membros ativo",
-    pontos: 50,
+    pontos: PONTOS_CLUBE_MEMBRO,
     descricao:
       "Pontuação para membros ativos do Clube Hot Dogueres com participação regular.",
-  },
-  {
-    titulo: "Ingresso colecionável ou eternizado",
-    pontos: 30,
-    descricao:
-      "Compra de ingresso colecionável, histórico ou eternizado aprovado no sistema.",
   },
   {
     titulo: "Compra de camisa oficial",
@@ -178,12 +190,6 @@ const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
     titulo: "Demais livros",
     pontos: 80,
     descricao: "Compra dos demais livros da coleção Hot Dogueres.",
-  },
-  {
-    titulo: "Voluntário em evento",
-    pontos: 100,
-    descricao:
-      "Participação confirmada como voluntário em evento, ação social ou ação de apoio.",
   },
   {
     titulo: "Doação validada pela equipe",
@@ -265,8 +271,12 @@ const ITENS_CALCULO = [
   "Membro ativo do Clube Hot Dogueres",
   "Cotas do Projeto Revela após confirmação e validação",
   "Presença confirmada em evento",
-  "Participação como voluntário",
   "Doações, patrocínios, permutas e apoios institucionais",
+];
+
+const ITENS_CALCULO_VOLUNTARIADO = [
+  "Participação confirmada como voluntário em evento",
+  "Ações de apoio validadas pela equipe",
 ];
 
 const RECONHECIMENTOS_2027 = [
@@ -401,24 +411,31 @@ function obterPontosCotaRevela(valorUnitario: number) {
   return 800;
 }
 
+function obterPontosIngresso(modeloNumero: number | null, valorUnitario: number) {
+  // Eternizado: valor próximo de 80
+  if (valorUnitario >= 75 && valorUnitario <= 90) {
+    return PONTOS_INGRESSO_ETERNIZADO;
+  }
+
+  // Projeto Revela: valor próximo de 100
+  if (valorUnitario >= 95 && valorUnitario <= 110) {
+    return PONTOS_INGRESSO_PROJETO_REVELA;
+  }
+
+  // Colecionável padrão (R$ 20–25)
+  return PONTOS_INGRESSO_COLECIONAVEL;
+}
+
 function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
-  const pontosIngressos = usuario.compras_ingressos.reduce(
-    (total, compra) =>
-      total + (compra.quantidade || 0) * PONTOS_INGRESSO_APROVADO,
-    0,
-  );
+  const pontosIngressos = usuario.compras_ingressos.reduce((total, compra) => {
+    const valorUnitario = paraNumero(compra.valor_unitario);
+    const pontosPorIngresso = obterPontosIngresso(
+      compra.modelo_numero,
+      valorUnitario,
+    );
 
-  const pontosIngressosEternizados = usuario.compras_ingressos.reduce(
-    (total, compra) => {
-      const temModeloColecionavel =
-        Boolean(compra.modelo_id) || Boolean(compra.modelo_numero);
-
-      return temModeloColecionavel
-        ? total + (compra.quantidade || 0) * 30
-        : total;
-    },
-    0,
-  );
+    return total + (compra.quantidade || 0) * pontosPorIngresso;
+  }, 0);
 
   const pontosCamisas = usuario.pedidos_camisa.reduce(
     (total, pedido) => total + pedido.quantidade * 25,
@@ -464,10 +481,6 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
 
   const destaques = [
     { texto: "Compra de ingresso aprovada", pontos: pontosIngressos },
-    {
-      texto: "Ingresso colecionável / eternizado",
-      pontos: pontosIngressosEternizados,
-    },
     { texto: "Compra de camisa oficial", pontos: pontosCamisas },
     { texto: "Compra de kit solidário", pontos: pontosKits },
     { texto: "Compra de livro da coleção", pontos: pontosLivros },
@@ -545,6 +558,7 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
             quantidade: true,
             modelo_id: true,
             modelo_numero: true,
+            valor_unitario: true,
           },
         },
         pedidos_camisa: {
