@@ -27,36 +27,12 @@ model usuarios {
   membros_clube           membros_clube[]
   pagamentos              pagamentos[]
   pedidos_camisa          pedidos_camisa[]
-  pedidos_kit_alimentacao pedidos_kit_alimentacao[]
-  pedidos_livro           pedidos_livro[]
-  usuarios_colecao        usuarios_colecao[]
-  vendas                  vendas[]
-
-  @@schema("public")
-}
-model usuarios {
-  id                      String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  auth_id                 String?                      @unique @db.Uuid
-  nome                    String
-  email                   String                       @unique
-  telefone                String?
-  cpf                     String?                      @unique
-  avatar_url              String?
-  tipo                    String?                      @default("comprador")
-  created_at              DateTime?                    @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime?                    @default(now()) @db.Timestamptz(6)
-  colecao_usuario         colecao_usuario[]
-  compras_ingressos       compras_ingressos[]
-  eventos                 eventos[]
-  membros_clube           membros_clube[]
-  pagamentos              pagamentos[]
-  participacoes_voluntariado participacoes_voluntariado[]
-  pedidos_camisa          pedidos_camisa[]
   pedidos_cota_revela     pedidos_cota_revela[]
   pedidos_kit_alimentacao pedidos_kit_alimentacao[]
   pedidos_livro           pedidos_livro[]
   usuarios_colecao        usuarios_colecao[]
   vendas                  vendas[]
+  voluntarios             voluntarios[]
 
   @@schema("public")
 }
@@ -462,10 +438,11 @@ model pedidos_livro {
   @@index([usuario_id], map: "idx_pedidos_livro_usuario")
   @@schema("public")
 }
+
 model pedidos_cota_revela {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
-  plano          String?   @db.VarChar(100) // Ex: "Semente de Talento", "Adotante Integral"
+  plano          String?   @db.VarChar(100)
   quantidade     Int       @default(1)
   valor_unitario Decimal   @db.Decimal(10, 2)
   valor_total    Decimal   @db.Decimal(10, 2)
@@ -481,21 +458,21 @@ model pedidos_cota_revela {
   @@schema("public")
 }
 
-model participacoes_voluntariado {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id      String    @db.Uuid
-  evento_id       String?   @db.Uuid
-  nome_evento     String?   @db.VarChar(255)
-  data_evento     DateTime? @db.Timestamptz(6)
-  status          String?   @default("confirmado") @db.VarChar(20)
-  horas_trabalhadas Int?    @default(0)
-  observacoes     String?
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
-  usuarios        usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+model voluntarios {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id        String    @db.Uuid
+  evento_id         String?   @db.Uuid
+  nome_evento       String?   @db.VarChar(255)
+  data_evento       DateTime? @db.Timestamptz(6)
+  status            String?   @default("confirmado") @db.VarChar(20)
+  horas_trabalhadas Int?      @default(0)
+  observacoes       String?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+  usuarios          usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([usuario_id], map: "idx_participacoes_voluntariado_usuario")
-  @@index([status], map: "idx_participacoes_voluntariado_status")
+  @@index([usuario_id], map: "idx_voluntarios_usuario")
+  @@index([status], map: "idx_voluntarios_status")
   @@schema("public")
 }
 
@@ -569,40 +546,40 @@ model clube_membros {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model pedidos {
-  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference        String    @unique
-  preference_id             String?
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference         String    @unique
+  preference_id              String?
   mercado_pago_preference_id String?
-  mercado_pago_init_point   String?
-  payment_id                String?
-  mercado_pago_payment_id   String?
-  status                    String    @default("aguardando_pagamento")
-  tipo                      String?
-  categoria                 String?
-  plano                     String?
-  produto                   String?
-  nome_comprador            String?
-  email_comprador           String?
-  whatsapp                  String?
-  cpf                       String?
-  cpf_comprador             String?
-  quantidade                Int       @default(1)
-  valor_unitario            Decimal   @default(0) @db.Decimal
-  valor_frete               Decimal   @default(0) @db.Decimal
-  total_produtos            Decimal   @default(0) @db.Decimal
-  total_pedido              Decimal   @default(0) @db.Decimal
-  tamanho                   String?
-  cep                       String?
-  modalidade_entrega        String?
-  retirada_no_local         Boolean?  @default(false)
-  servico_frete             String?
-  prazo_frete               String?
-  forma_entrega             String?   @default("retirada")
-  endereco_entrega          Json?
-  metadata                  Json?
-  mercado_pago_metadata     Json?
-  created_at                DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at                DateTime? @default(now()) @db.Timestamptz(6)
+  mercado_pago_init_point    String?
+  payment_id                 String?
+  mercado_pago_payment_id    String?
+  status                     String    @default("aguardando_pagamento")
+  tipo                       String?
+  categoria                  String?
+  plano                      String?
+  produto                    String?
+  nome_comprador             String?
+  email_comprador            String?
+  whatsapp                   String?
+  cpf                        String?
+  cpf_comprador              String?
+  quantidade                 Int       @default(1)
+  valor_unitario             Decimal   @default(0) @db.Decimal
+  valor_frete                Decimal   @default(0) @db.Decimal
+  total_produtos             Decimal   @default(0) @db.Decimal
+  total_pedido               Decimal   @default(0) @db.Decimal
+  tamanho                    String?
+  cep                        String?
+  modalidade_entrega         String?
+  retirada_no_local          Boolean?  @default(false)
+  servico_frete              String?
+  prazo_frete                String?
+  forma_entrega              String?   @default("retirada")
+  endereco_entrega           Json?
+  metadata                   Json?
+  mercado_pago_metadata      Json?
+  created_at                 DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([created_at(sort: Desc)])
   @@index([external_reference])
