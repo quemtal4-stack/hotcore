@@ -1,39 +1,74 @@
 generator client {
-  provider        = "prisma-client-js"
-  output          = "../src/generated/prisma"
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["public", "auth"]
+  schemas  = ["auth", "public"]
 }
 
-
 model usuarios {
-  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  auth_id                 String?                   @unique @db.Uuid
-  nome                    String
-  email                   String                    @unique
-  telefone                String?
-  cpf                     String?                   @unique
-  avatar_url              String?
-  tipo                    String?                   @default("comprador")
-  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime?                 @default(now()) @db.Timestamptz(6)
-  colecao_usuario         colecao_usuario[]
-  compras_ingressos       compras_ingressos[]
-  eventos                 eventos[]
-  membros_clube           membros_clube[]
-  pagamentos              pagamentos[]
-  pedidos_camisa          pedidos_camisa[]
-  pedidos_cota_revela     pedidos_cota_revela[]
-  pedidos_kit_alimentacao pedidos_kit_alimentacao[]
-  pedidos_livro           pedidos_livro[]
-  usuarios_colecao        usuarios_colecao[]
-  vendas                  vendas[]
-  voluntarios             voluntarios[]
+  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auth_id                  String?                   @unique @db.Uuid
+  nome                     String
+  email                    String                    @unique
+  telefone                 String?
+  cpf                      String?                   @unique
+  avatar_url               String?
+  tipo                     String?                   @default("comprador")
+  created_at               DateTime?                 @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime?                 @default(now()) @db.Timestamptz(6)
+  whatsapp                 String?
+  cnpj                     String?
+  documento                String?
+  cidade                   String?
+  perfil                   String?
+  origem                   String?
+  destaque                 String?
+  pontos                   Int?                      @default(0)
+  responsavel              String?
+  nome_empresa             String?
+  autoriza_uso_nome_imagem Boolean?                  @default(false)
+  autorizacao_imagem_nome  Boolean?                  @default(false)
+  texto_autorizacao        String?
+  data_autorizacao         DateTime?                 @db.Timestamptz(6)
+  origem_autorizacao       String?
+  atualizado_em            DateTime?                 @db.Timestamptz(6)
+  estado                   String?
+  razao_social             String?
+  nome_responsavel         String?
+  telefone_responsavel     String?
+  tipo_pessoa              String?
+  autorizou_ranking        Boolean?                  @default(false)
+  autorizou_uso_nome       Boolean?                  @default(false)
+  autorizou_uso_imagem     Boolean?                  @default(false)
+  autorizacao_nome_imagem  Boolean?                  @default(false)
+  status_ranking           String?                   @default("ativo")
+  origem_cadastro          String?                   @default("ranking_do_bem")
+  metadata                 Json?                     @default("{}")
+  colecao_usuario          colecao_usuario[]
+  compras_ingressos        compras_ingressos[]
+  eventos                  eventos[]
+  membros_clube            membros_clube[]
+  pagamentos               pagamentos[]
+  pedidos_camisa           pedidos_camisa[]
+  pedidos_kit_alimentacao  pedidos_kit_alimentacao[]
+  pedidos_livro            pedidos_livro[]
+  ranking_pontuacoes       ranking_pontuacoes[]
+  usuarios_colecao         usuarios_colecao[]
+  vendas                   vendas[]
 
+  @@index([cidade], map: "idx_usuarios_cidade")
+  @@index([cnpj], map: "idx_usuarios_cnpj")
+  @@index([cpf], map: "idx_usuarios_cpf")
+  @@index([documento], map: "idx_usuarios_documento")
+  @@index([email], map: "idx_usuarios_email")
+  @@index([origem], map: "idx_usuarios_origem")
+  @@index([perfil], map: "idx_usuarios_perfil")
+  @@index([pontos(sort: Desc)], map: "idx_usuarios_pontos")
+  @@index([tipo_pessoa], map: "idx_usuarios_tipo_pessoa")
   @@schema("public")
 }
 
@@ -346,18 +381,30 @@ model planos_clube {
 }
 
 model membros_clube {
-  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id            String       @db.Uuid
-  plano_id              String       @db.Uuid
-  status                String?      @default("ativo") @db.VarChar(20)
-  data_inicio           DateTime?    @default(now()) @db.Timestamptz(6)
-  data_proxima_cobranca DateTime?    @db.Timestamptz(6)
-  data_cancelamento     DateTime?    @db.Timestamptz(6)
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id            String?                 @db.Uuid
+  plano_id              String                  @db.Uuid
+  status                String?                 @default("ativo") @db.VarChar(20)
+  data_inicio           DateTime?               @default(now()) @db.Timestamptz(6)
+  data_proxima_cobranca DateTime?               @db.Timestamptz(6)
+  data_cancelamento     DateTime?               @db.Timestamptz(6)
   payment_id            String?
-  created_at            DateTime?    @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime?    @default(now()) @db.Timestamptz(6)
-  planos_clube          planos_clube @relation(fields: [plano_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios              usuarios     @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  nome                  String?
+  cpf                   String?                 @unique(map: "membros_clube_cpf_uidx")
+  email                 String?
+  telefone              String?
+  plano                 String?                 @default("Guardião")
+  total_compras         Int                     @default(0)
+  total_kg_alimentos    Decimal                 @default(0) @db.Decimal
+  kg_alimentos          Decimal                 @default(0) @db.Decimal
+  total_contribuido     Decimal                 @default(0) @db.Decimal
+  clube_membros_pedidos clube_membros_pedidos[]
+  compras_clube         compras_clube[]
+  planos_clube          planos_clube            @relation(fields: [plano_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  usuarios              usuarios?               @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pedidos_clube         pedidos_clube[]
 
   @@index([usuario_id], map: "idx_membros_clube_usuario")
   @@index([status], map: "idx_membros_clube_status")
@@ -439,43 +486,6 @@ model pedidos_livro {
   @@schema("public")
 }
 
-model pedidos_cota_revela {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id     String    @db.Uuid
-  plano          String?   @db.VarChar(100)
-  quantidade     Int       @default(1)
-  valor_unitario Decimal   @db.Decimal(10, 2)
-  valor_total    Decimal   @db.Decimal(10, 2)
-  status         String?   @default("pendente") @db.VarChar(20)
-  payment_id     String?
-  payment_method String?
-  created_at     DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
-  usuarios       usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([usuario_id], map: "idx_pedidos_cota_revela_usuario")
-  @@index([status], map: "idx_pedidos_cota_revela_status")
-  @@schema("public")
-}
-
-model voluntarios {
-  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id        String    @db.Uuid
-  evento_id         String?   @db.Uuid
-  nome_evento       String?   @db.VarChar(255)
-  data_evento       DateTime? @db.Timestamptz(6)
-  status            String?   @default("confirmado") @db.VarChar(20)
-  horas_trabalhadas Int?      @default(0)
-  observacoes       String?
-  created_at        DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
-  usuarios          usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([usuario_id], map: "idx_voluntarios_usuario")
-  @@index([status], map: "idx_voluntarios_status")
-  @@schema("public")
-}
-
 model compras {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id        String    @db.Uuid
@@ -540,53 +550,64 @@ model clube_membros {
   @@index([pessoa_id], map: "idx_clube_membros_pessoa_id")
   @@index([plano], map: "idx_clube_membros_plano")
   @@index([status], map: "idx_clube_membros_status")
-  @@index([mercado_pago_preapproval_id], map: "idx_clube_membros_preapproval")
   @@schema("public")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model pedidos {
   id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference         String    @unique
+  external_reference         String    @unique @default(dbgenerated("('pedido-'::text || (gen_random_uuid())::text)"))
   preference_id              String?
-  mercado_pago_preference_id String?
-  mercado_pago_init_point    String?
   payment_id                 String?
-  mercado_pago_payment_id    String?
   status                     String    @default("aguardando_pagamento")
   tipo                       String?
-  categoria                  String?
-  plano                      String?
   produto                    String?
+  categoria                  String?
+  tamanho                    String?
   nome_comprador             String?
   email_comprador            String?
   whatsapp                   String?
-  cpf                        String?
-  cpf_comprador              String?
   quantidade                 Int       @default(1)
   valor_unitario             Decimal   @default(0) @db.Decimal
   valor_frete                Decimal   @default(0) @db.Decimal
   total_produtos             Decimal   @default(0) @db.Decimal
   total_pedido               Decimal   @default(0) @db.Decimal
-  tamanho                    String?
+  forma_entrega              String?   @default("retirada")
   cep                        String?
-  modalidade_entrega         String?
-  retirada_no_local          Boolean?  @default(false)
   servico_frete              String?
   prazo_frete                String?
-  forma_entrega              String?   @default("retirada")
   endereco_entrega           Json?
-  metadata                   Json?
   mercado_pago_metadata      Json?
   created_at                 DateTime? @default(now()) @db.Timestamptz(6)
   updated_at                 DateTime? @default(now()) @db.Timestamptz(6)
+  cpf_comprador              String?
+  evento_id                  String?
+  nome_evento                String?
+  ano_colecao                Int?
+  ingresso_modelo_id         String?
+  kg_alimentos               Int?      @default(0)
+  plano                      String?
+  metadata                   Json?
+  mercado_pago_preference_id String?
+  mercado_pago_init_point    String?
+  mercado_pago_payment_id    String?
+  cpf                        String?
+  valor_total                Decimal?  @db.Decimal(10, 2)
+  modalidade_entrega         String?
+  retirada_no_local          Boolean?  @default(false)
+  titulo                     String?
+  projeto                    String?
+  termometro                 String?
 
   @@index([created_at(sort: Desc)])
   @@index([external_reference])
   @@index([status])
-  @@index([payment_id], map: "idx_pedidos_payment_id")
-  @@index([mercado_pago_payment_id], map: "idx_pedidos_mercado_pago_payment_id")
-  @@index([email_comprador], map: "idx_pedidos_email_comprador")
+  @@index([categoria], map: "idx_pedidos_categoria")
+  @@index([projeto], map: "idx_pedidos_projeto")
+  @@index([status, projeto, termometro, categoria], map: "idx_pedidos_projeto_revela_consulta")
+  @@index([status], map: "idx_pedidos_status")
+  @@index([termometro], map: "idx_pedidos_termometro")
+  @@index([mercado_pago_preference_id])
   @@schema("public")
 }
 
@@ -605,39 +626,969 @@ model pessoas {
 }
 
 model colecionador_pastas {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  cpf        String    @unique
-  nome       String
-  email      String?
-  telefone   String?
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at DateTime? @default(now()) @db.Timestamptz(6)
-
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cpf                    String                   @unique
+  nome                   String?
+  email                  String?
+  telefone               String?
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
   colecionador_ingressos colecionador_ingressos[]
 
-  @@index([email], map: "colecionador_pastas_email_idx")
+  @@index([cpf], map: "idx_colecionador_pastas_cpf")
   @@schema("public")
 }
 
 model colecionador_ingressos {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pasta_id           String              @db.Uuid
+  external_reference String?
+  ingresso_id        String
+  titulo             String
+  descricao          String
+  imagem             String
+  tag                String
+  especial           Boolean             @default(false)
+  quantidade         Int                 @default(1)
+  status             String              @default("pendente")
+  nome_eternizado    String?
+  metadata           Json                @default("{}")
+  created_at         DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime            @default(now()) @db.Timestamptz(6)
+  pasta              colecionador_pastas @relation(fields: [pasta_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([pasta_id, external_reference, ingresso_id], map: "colecionador_ingressos_unico_por_compra")
+  @@index([external_reference], map: "idx_colecionador_ingressos_external_reference")
+  @@index([pasta_id], map: "idx_colecionador_ingressos_pasta")
+  @@index([pasta_id], map: "idx_colecionador_ingressos_pasta_id")
+  @@schema("public")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model audit_log_entries {
+  instance_id String?   @db.Uuid
+  id          String    @id @db.Uuid
+  payload     Json?     @db.Json
+  created_at  DateTime? @db.Timestamptz(6)
+  ip_address  String    @default("") @db.VarChar(64)
+
+  @@index([instance_id], map: "audit_logs_instance_id_idx")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model custom_oauth_providers {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider_type             String
+  identifier                String    @unique
+  name                      String
+  client_id                 String
+  client_secret             String
+  acceptable_client_ids     String[]  @default([])
+  scopes                    String[]  @default([])
+  pkce_enabled              Boolean   @default(true)
+  attribute_mapping         Json      @default("{}")
+  authorization_params      Json      @default("{}")
+  enabled                   Boolean   @default(true)
+  email_optional            Boolean   @default(false)
+  issuer                    String?
+  discovery_url             String?
+  skip_nonce_check          Boolean   @default(false)
+  cached_discovery          Json?
+  discovery_cached_at       DateTime? @db.Timestamptz(6)
+  authorization_url         String?
+  token_url                 String?
+  userinfo_url              String?
+  jwks_uri                  String?
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+  custom_claims_allowlist   String[]  @default([])
+  client_auth_method        String    @default("client_secret")
+  client_assertion_audience String?
+
+  @@index([created_at])
+  @@index([enabled])
+  @@index([identifier])
+  @@index([provider_type])
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model flow_state {
+  id                     String                 @id @db.Uuid
+  user_id                String?                @db.Uuid
+  auth_code              String?
+  code_challenge_method  code_challenge_method?
+  code_challenge         String?
+  provider_type          String
+  provider_access_token  String?
+  provider_refresh_token String?
+  created_at             DateTime?              @db.Timestamptz(6)
+  updated_at             DateTime?              @db.Timestamptz(6)
+  authentication_method  String
+  auth_code_issued_at    DateTime?              @db.Timestamptz(6)
+  invite_token           String?
+  referrer               String?
+  oauth_client_state_id  String?                @db.Uuid
+  linking_target_id      String?                @db.Uuid
+  email_optional         Boolean                @default(false)
+  saml_relay_states      saml_relay_states[]
+
+  @@index([created_at(sort: Desc)])
+  @@index([auth_code], map: "idx_auth_code")
+  @@index([user_id, authentication_method], map: "idx_user_id_auth_method")
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model identities {
+  provider_id     String
+  user_id         String    @db.Uuid
+  identity_data   Json
+  provider        String
+  last_sign_in_at DateTime? @db.Timestamptz(6)
+  created_at      DateTime? @db.Timestamptz(6)
+  updated_at      DateTime? @db.Timestamptz(6)
+  email           String?   @default(dbgenerated("lower((identity_data ->> 'email'::text))"))
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  pasta_id        String    @db.Uuid
-  ingresso_id     String
-  titulo          String
-  descricao       String?
-  imagem          String?
-  tag             String?
-  especial        Boolean?  @default(false)
-  quantidade      Int?      @default(1)
-  status          String?   @default("aprovado")
-  nome_eternizado String?
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  users           users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  pasta colecionador_pastas @relation(fields: [pasta_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([provider_id, provider], map: "identities_provider_id_provider_unique")
+  @@index([email])
+  @@index([user_id])
+  @@schema("auth")
+}
 
-  @@index([pasta_id], map: "colecionador_ingressos_pasta_idx")
-  @@index([ingresso_id], map: "colecionador_ingressos_ingresso_idx")
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model instances {
+  id              String    @id @db.Uuid
+  uuid            String?   @db.Uuid
+  raw_base_config String?
+  created_at      DateTime? @db.Timestamptz(6)
+  updated_at      DateTime? @db.Timestamptz(6)
+
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mfa_amr_claims {
+  session_id            String   @db.Uuid
+  created_at            DateTime @db.Timestamptz(6)
+  updated_at            DateTime @db.Timestamptz(6)
+  authentication_method String
+  id                    String   @id(map: "amr_id_pk") @db.Uuid
+  sessions              sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([session_id, authentication_method], map: "mfa_amr_claims_session_id_authentication_method_pkey")
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mfa_challenges {
+  id                     String      @id @db.Uuid
+  factor_id              String      @db.Uuid
+  created_at             DateTime    @db.Timestamptz(6)
+  verified_at            DateTime?   @db.Timestamptz(6)
+  ip_address             String      @db.Inet
+  otp_code               String?
+  web_authn_session_data Json?
+  mfa_factors            mfa_factors @relation(fields: [factor_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mfa_challenges_auth_factor_id_fkey")
+
+  @@index([created_at(sort: Desc)], map: "mfa_challenge_created_at_idx")
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mfa_factors {
+  id                           String                  @id @db.Uuid
+  user_id                      String                  @db.Uuid
+  friendly_name                String?
+  factor_type                  factor_type
+  status                       factor_status
+  created_at                   DateTime                @db.Timestamptz(6)
+  updated_at                   DateTime                @db.Timestamptz(6)
+  secret                       String?
+  phone                        String?
+  last_challenged_at           DateTime?               @unique @db.Timestamptz(6)
+  web_authn_credential         Json?
+  web_authn_aaguid             String?                 @db.Uuid
+  last_webauthn_challenge_data Json?
+  mfa_challenges               mfa_challenges[]
+  users                        users                   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mfa_recovery_code_sets       mfa_recovery_code_sets?
+
+  @@unique([user_id, phone], map: "unique_phone_factor_per_user")
+  @@index([user_id, created_at], map: "factor_id_created_at_idx")
+  @@index([user_id])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model mfa_recovery_code_sets {
+  id                        String               @id @db.Uuid
+  user_id                   String               @unique @db.Uuid
+  mfa_factor_id             String               @unique @db.Uuid
+  failed_verification_count Int                  @default(0)
+  verification_locked_until DateTime?            @db.Timestamptz(6)
+  created_at                DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime             @default(now()) @db.Timestamptz(6)
+  mfa_factors               mfa_factors          @relation(fields: [mfa_factor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                     users                @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mfa_recovery_codes        mfa_recovery_codes[]
+
+  @@schema("auth")
+}
+
+model mfa_recovery_codes {
+  id                       String                 @id @db.Uuid
+  mfa_recovery_code_set_id String                 @db.Uuid
+  code_hash                String
+  consumed_at              DateTime?              @db.Timestamptz(6)
+  created_at               DateTime               @default(now()) @db.Timestamptz(6)
+  mfa_recovery_code_sets   mfa_recovery_code_sets @relation(fields: [mfa_recovery_code_set_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([mfa_recovery_code_set_id], map: "mfa_recovery_codes_set_id_idx")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model oauth_authorizations {
+  id                    String                     @id @db.Uuid
+  authorization_id      String                     @unique
+  client_id             String                     @db.Uuid
+  user_id               String?                    @db.Uuid
+  redirect_uri          String
+  scope                 String
+  state                 String?
+  resource              String?
+  code_challenge        String?
+  code_challenge_method code_challenge_method?
+  response_type         oauth_response_type        @default(code)
+  status                oauth_authorization_status @default(pending)
+  authorization_code    String?                    @unique
+  created_at            DateTime                   @default(now()) @db.Timestamptz(6)
+  expires_at            DateTime                   @default(dbgenerated("(now() + '00:03:00'::interval)")) @db.Timestamptz(6)
+  approved_at           DateTime?                  @db.Timestamptz(6)
+  nonce                 String?
+  oauth_clients         oauth_clients              @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                 users?                     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model oauth_client_states {
+  id            String   @id @db.Uuid
+  provider_type String
+  code_verifier String?
+  created_at    DateTime @db.Timestamptz(6)
+
+  @@index([created_at], map: "idx_oauth_client_states_created_at")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model oauth_clients {
+  id                         String                  @id @db.Uuid
+  client_secret_hash         String?
+  registration_type          oauth_registration_type
+  redirect_uris              String
+  grant_types                String
+  client_name                String?
+  client_uri                 String?
+  logo_uri                   String?
+  created_at                 DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime                @default(now()) @db.Timestamptz(6)
+  deleted_at                 DateTime?               @db.Timestamptz(6)
+  client_type                oauth_client_type       @default(confidential)
+  token_endpoint_auth_method String
+  oauth_authorizations       oauth_authorizations[]
+  oauth_consents             oauth_consents[]
+  sessions                   sessions[]
+
+  @@index([deleted_at])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model oauth_consents {
+  id            String        @id @db.Uuid
+  user_id       String        @db.Uuid
+  client_id     String        @db.Uuid
+  scopes        String
+  granted_at    DateTime      @default(now()) @db.Timestamptz(6)
+  revoked_at    DateTime?     @db.Timestamptz(6)
+  oauth_clients oauth_clients @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, client_id], map: "oauth_consents_user_client_unique")
+  @@index([user_id, granted_at(sort: Desc)], map: "oauth_consents_user_order_idx")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model one_time_tokens {
+  id              String              @id @db.Uuid
+  user_id         String              @db.Uuid
+  token_type      one_time_token_type
+  token_hash      String
+  relates_to      String
+  created_at      DateTime            @default(now()) @db.Timestamp(6)
+  updated_at      DateTime            @default(now()) @db.Timestamp(6)
+  expires_at      DateTime?           @db.Timestamptz(6)
+  link_token_hash String?
+  users           users               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, token_type])
+  @@index([link_token_hash], map: "one_time_tokens_link_token_hash_hash_idx", type: Hash)
+  @@index([relates_to], map: "one_time_tokens_relates_to_hash_idx", type: Hash)
+  @@index([token_hash], map: "one_time_tokens_token_hash_hash_idx", type: Hash)
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model refresh_tokens {
+  instance_id String?   @db.Uuid
+  id          BigInt    @id @default(autoincrement())
+  token       String?   @unique(map: "refresh_tokens_token_unique") @db.VarChar(255)
+  user_id     String?   @db.VarChar(255)
+  revoked     Boolean?
+  created_at  DateTime? @db.Timestamptz(6)
+  updated_at  DateTime? @db.Timestamptz(6)
+  parent      String?   @db.VarChar(255)
+  session_id  String?   @db.Uuid
+  sessions    sessions? @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([instance_id])
+  @@index([instance_id, user_id])
+  @@index([parent])
+  @@index([session_id, revoked])
+  @@index([updated_at(sort: Desc)])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model saml_providers {
+  id                String        @id @db.Uuid
+  sso_provider_id   String        @db.Uuid
+  entity_id         String        @unique
+  metadata_xml      String
+  metadata_url      String?
+  attribute_mapping Json?
+  created_at        DateTime?     @db.Timestamptz(6)
+  updated_at        DateTime?     @db.Timestamptz(6)
+  name_id_format    String?
+  dedicated_scope   Boolean?
+  sso_providers     sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([sso_provider_id])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model saml_relay_states {
+  id              String        @id @db.Uuid
+  sso_provider_id String        @db.Uuid
+  request_id      String
+  for_email       String?
+  redirect_to     String?
+  created_at      DateTime?     @db.Timestamptz(6)
+  updated_at      DateTime?     @db.Timestamptz(6)
+  flow_state_id   String?       @db.Uuid
+  flow_state      flow_state?   @relation(fields: [flow_state_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sso_providers   sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)])
+  @@index([for_email])
+  @@index([sso_provider_id])
+  @@schema("auth")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model schema_migrations {
+  version String @id @db.VarChar(255)
+
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model scim_tokens {
+  id              String        @id @db.Uuid
+  sso_provider_id String        @db.Uuid
+  token_hash      String        @unique
+  prefix          String
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  expires_at      DateTime?     @db.Timestamptz(6)
+  revoked_at      DateTime?     @db.Timestamptz(6)
+  last_used_at    DateTime?     @db.Timestamptz(6)
+  sso_providers   sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at])
+  @@index([revoked_at])
+  @@index([sso_provider_id])
+  @@schema("auth")
+}
+
+model scim_users {
+  id              String        @id @db.Uuid
+  sso_provider_id String        @db.Uuid
+  user_id         String?       @db.Uuid
+  resource        Json
+  user_name       String        @default(dbgenerated("lower((resource ->> 'userName'::text))"))
+  external_id     String?       @default(dbgenerated("(resource ->> 'externalId'::text)"))
+  active          Boolean       @default(dbgenerated("COALESCE(((resource ->> 'active'::text))::boolean, true)"))
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  deleted_at      DateTime?     @db.Timestamptz(6)
+  sso_providers   sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           users?        @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([deleted_at])
+  @@index([sso_provider_id])
+  @@index([user_id])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model sessions {
+  id                     String           @id @db.Uuid
+  user_id                String           @db.Uuid
+  created_at             DateTime?        @db.Timestamptz(6)
+  updated_at             DateTime?        @db.Timestamptz(6)
+  factor_id              String?          @db.Uuid
+  aal                    aal_level?
+  not_after              DateTime?        @db.Timestamptz(6)
+  refreshed_at           DateTime?        @db.Timestamp(6)
+  user_agent             String?
+  ip                     String?          @db.Inet
+  tag                    String?
+  oauth_client_id        String?          @db.Uuid
+  refresh_token_hmac_key String?
+  refresh_token_counter  BigInt?
+  scopes                 String?
+  mfa_amr_claims         mfa_amr_claims[]
+  refresh_tokens         refresh_tokens[]
+  oauth_clients          oauth_clients?   @relation(fields: [oauth_client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                  users            @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([not_after(sort: Desc)])
+  @@index([oauth_client_id])
+  @@index([user_id])
+  @@index([user_id, created_at], map: "user_id_created_at_idx")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model sso_domains {
+  id              String        @id @db.Uuid
+  sso_provider_id String        @db.Uuid
+  domain          String
+  created_at      DateTime?     @db.Timestamptz(6)
+  updated_at      DateTime?     @db.Timestamptz(6)
+  sso_providers   sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([sso_provider_id])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model sso_providers {
+  id                String              @id @db.Uuid
+  resource_id       String?
+  created_at        DateTime?           @db.Timestamptz(6)
+  updated_at        DateTime?           @db.Timestamptz(6)
+  disabled          Boolean?
+  saml_providers    saml_providers[]
+  saml_relay_states saml_relay_states[]
+  scim_tokens       scim_tokens[]
+  scim_users        scim_users[]
+  sso_domains       sso_domains[]
+
+  @@index([resource_id], map: "sso_providers_resource_id_pattern_idx")
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model users {
+  instance_id                 String?                 @db.Uuid
+  id                          String                  @id @db.Uuid
+  aud                         String?                 @db.VarChar(255)
+  role                        String?                 @db.VarChar(255)
+  email                       String?                 @db.VarChar(255)
+  encrypted_password          String?                 @db.VarChar(255)
+  email_confirmed_at          DateTime?               @db.Timestamptz(6)
+  invited_at                  DateTime?               @db.Timestamptz(6)
+  confirmation_token          String?                 @db.VarChar(255)
+  confirmation_sent_at        DateTime?               @db.Timestamptz(6)
+  recovery_token              String?                 @db.VarChar(255)
+  recovery_sent_at            DateTime?               @db.Timestamptz(6)
+  email_change_token_new      String?                 @db.VarChar(255)
+  email_change                String?                 @db.VarChar(255)
+  email_change_sent_at        DateTime?               @db.Timestamptz(6)
+  last_sign_in_at             DateTime?               @db.Timestamptz(6)
+  raw_app_meta_data           Json?
+  raw_user_meta_data          Json?
+  is_super_admin              Boolean?
+  created_at                  DateTime?               @db.Timestamptz(6)
+  updated_at                  DateTime?               @db.Timestamptz(6)
+  phone                       String?                 @unique
+  phone_confirmed_at          DateTime?               @db.Timestamptz(6)
+  phone_change                String?                 @default("")
+  phone_change_token          String?                 @default("") @db.VarChar(255)
+  phone_change_sent_at        DateTime?               @db.Timestamptz(6)
+  confirmed_at                DateTime?               @default(dbgenerated("LEAST(email_confirmed_at, phone_confirmed_at)")) @db.Timestamptz(6)
+  email_change_token_current  String?                 @default("") @db.VarChar(255)
+  email_change_confirm_status Int?                    @default(0) @db.SmallInt
+  banned_until                DateTime?               @db.Timestamptz(6)
+  reauthentication_token      String?                 @default("") @db.VarChar(255)
+  reauthentication_sent_at    DateTime?               @db.Timestamptz(6)
+  is_sso_user                 Boolean                 @default(false)
+  deleted_at                  DateTime?               @db.Timestamptz(6)
+  is_anonymous                Boolean                 @default(false)
+  identities                  identities[]
+  mfa_factors                 mfa_factors[]
+  mfa_recovery_code_sets      mfa_recovery_code_sets?
+  oauth_authorizations        oauth_authorizations[]
+  oauth_consents              oauth_consents[]
+  one_time_tokens             one_time_tokens[]
+  scim_users                  scim_users[]
+  sessions                    sessions[]
+  webauthn_challenges         webauthn_challenges[]
+  webauthn_credentials        webauthn_credentials[]
+  compras_clube               compras_clube[]
+
+  @@index([created_at(sort: Desc)], map: "idx_users_created_at_desc")
+  @@index([email], map: "idx_users_email")
+  @@index([last_sign_in_at(sort: Desc)], map: "idx_users_last_sign_in_at_desc")
+  @@index([instance_id])
+  @@index([is_anonymous])
+  @@schema("auth")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model webauthn_challenges {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String?  @db.Uuid
+  challenge_type String
+  session_data   Json
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  expires_at     DateTime @db.Timestamptz(6)
+  users          users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([expires_at])
+  @@index([user_id])
+  @@schema("auth")
+}
+
+model webauthn_credentials {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String    @db.Uuid
+  credential_id    Bytes     @unique
+  public_key       Bytes
+  attestation_type String    @default("")
+  aaguid           String?   @db.Uuid
+  sign_count       BigInt    @default(0)
+  transports       Json      @default("[]")
+  backup_eligible  Boolean   @default(false)
+  backed_up        Boolean   @default(false)
+  friendly_name    String    @default("")
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @db.Timestamptz(6)
+  last_used_at     DateTime? @db.Timestamptz(6)
+  users            users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id])
+  @@schema("auth")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model backup_pedidos_antes_zerar_termometros_2026_12_07 {
+  id                         String?   @db.Uuid
+  external_reference         String?
+  preference_id              String?
+  payment_id                 String?
+  status                     String?
+  tipo                       String?
+  produto                    String?
+  categoria                  String?
+  tamanho                    String?
+  nome_comprador             String?
+  email_comprador            String?
+  whatsapp                   String?
+  quantidade                 Int?
+  valor_unitario             Decimal?  @db.Decimal
+  valor_frete                Decimal?  @db.Decimal
+  total_produtos             Decimal?  @db.Decimal
+  total_pedido               Decimal?  @db.Decimal
+  forma_entrega              String?
+  cep                        String?
+  servico_frete              String?
+  prazo_frete                String?
+  endereco_entrega           Json?
+  mercado_pago_metadata      Json?
+  created_at                 DateTime? @db.Timestamptz(6)
+  updated_at                 DateTime? @db.Timestamptz(6)
+  cpf_comprador              String?
+  evento_id                  String?
+  nome_evento                String?
+  ano_colecao                Int?
+  ingresso_modelo_id         String?
+  kg_alimentos               Int?
+  plano                      String?
+  metadata                   Json?
+  mercado_pago_preference_id String?
+  mercado_pago_init_point    String?
+  mercado_pago_payment_id    String?
+  cpf                        String?
+  valor_total                Decimal?  @db.Decimal(10, 2)
+  modalidade_entrega         String?
+  retirada_no_local          Boolean?
+  titulo                     String?
+  projeto                    String?
+  termometro                 String?
+
+  @@ignore
+  @@schema("public")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model backup_ranking_pontuacoes_antes_zerar_2026_12_07 {
+  id                     String?   @db.Uuid
+  usuario_id             String?   @db.Uuid
+  participante_nome      String?
+  participante_documento String?
+  participante_email     String?
+  participante_telefone  String?
+  categoria              String?
+  origem                 String?
+  tipo_acao              String?
+  descricao              String?
+  pontos                 Int?
+  quantidade             Decimal?  @db.Decimal(12, 2)
+  multiplicador          Decimal?  @db.Decimal(12, 2)
+  referencia_tabela      String?
+  referencia_id          String?
+  external_reference     String?
+  payment_id             String?
+  status                 String?
+  aprovado               Boolean?
+  validado_por           String?   @db.Uuid
+  validado_em            DateTime? @db.Timestamptz(6)
+  observacao             String?
+  metadata               Json?
+  created_at             DateTime? @db.Timestamptz(6)
+  updated_at             DateTime? @db.Timestamptz(6)
+
+  @@ignore
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model clube_compras_processadas {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String   @unique
+  usuario_id         String   @db.Uuid
+  membro_id          String?  @db.Uuid
+  cpf                String
+  nome               String?
+  email              String?
+  telefone           String?
+  plano              String
+  valor              Decimal  @db.Decimal
+  ciclo              String
+  status             String   @default("processado")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model clube_membros_pedidos {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String         @unique(map: "clube_membros_pedidos_external_reference_unique")
+  membro_id          String?        @db.Uuid
+  nome               String?
+  cpf                String?
+  email              String?
+  telefone           String?
+  plano              String?
+  valor              Decimal        @default(0) @db.Decimal
+  ciclo              String?        @default("MENSAL")
+  kg_alimentos       Decimal        @default(0) @db.Decimal
+  status             String         @default("pago")
+  created_at         DateTime       @default(now()) @db.Timestamptz(6)
+  membros_clube      membros_clube? @relation(fields: [membro_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model compras_clube {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String        @unique
+  membro_id          String        @db.Uuid
+  usuario_id         String        @db.Uuid
+  plano              String
+  valor              Decimal       @db.Decimal(10, 2)
+  ciclo              String        @default("MENSAL")
+  kg_alimentos       Decimal       @default(0) @db.Decimal
+  status             String        @default("pago")
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime      @default(now()) @db.Timestamptz(6)
+  plano_id           String?       @db.Uuid
+  membros_clube      membros_clube @relation(fields: [membro_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users              users         @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model contador_paginas {
+  path                        String                        @id
+  titulo                      String?
+  total_acessos               BigInt                        @default(0)
+  visitantes_unicos           BigInt                        @default(0)
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  contador_paginas_visitantes contador_paginas_visitantes[]
+
+  @@index([total_acessos(sort: Desc)], map: "idx_contador_paginas_total_acessos")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model contador_paginas_visitantes {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  path             String
+  visitante_id     String
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  contador_paginas contador_paginas @relation(fields: [path], references: [path], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([path, visitante_id], map: "contador_paginas_visitantes_path_visitante_unique")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ingressos_estoque {
+  numero                Int      @id
+  nome                  String
+  preco                 Decimal  @db.Decimal(10, 2)
+  alimento_kg           Int
+  quantidade_total      Int
+  quantidade_disponivel Int
+  especial              Boolean  @default(false)
+  criado_em             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model parceiros_empresas {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome_empresa                 String
+  cnpj                         String?
+  segmento                     String?
+  nome_responsavel             String
+  cargo_responsavel            String?
+  email                        String
+  telefone                     String?
+  cidade                       String?
+  estado                       String?  @default("SE")
+  endereco                     String?
+  instagram                    String?
+  site                         String?
+  tipo_parceria                String?  @default("mensal")
+  plano                        String?  @default("parceiro_mensal")
+  valor_mensal                 Decimal? @default(10000.00) @db.Decimal(12, 2)
+  objetivo_parceria            String?
+  mensagem                     String?
+  status                       String   @default("pendente")
+  status_contrato              String?  @default("pendente")
+  status_pagamento             String?  @default("pendente")
+  mercado_pago_customer_id     String?
+  mercado_pago_subscription_id String?
+  external_reference           String?
+  pontos_ranking               Int?     @default(0)
+  metadata                     Json?    @default("{}")
+  created_at                   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime @default(now()) @db.Timestamptz(6)
+  whatsapp                     String?
+  cpf                          String?
+  modalidade                   String?  @default("parceiro")
+  observacoes                  String?
+
+  @@index([cnpj])
+  @@index([created_at(sort: Desc)])
+  @@index([email])
+  @@index([modalidade])
+  @@index([status])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pedido_itens_clube {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedido_id            String        @db.Uuid
+  numero               Int
+  nome                 String
+  quantidade           Int
+  valor_unitario       Decimal       @db.Decimal(10, 2)
+  alimento_kg_unitario Int
+  valor_total          Decimal       @db.Decimal(10, 2)
+  alimento_total_kg    Int
+  criado_em            DateTime      @default(now()) @db.Timestamptz(6)
+  pedidos_clube        pedidos_clube @relation(fields: [pedido_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pedidos_clube {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membro_id          String?              @db.Uuid
+  cpf                String
+  nome               String
+  email              String?
+  status             String               @default("reservado")
+  quantidade_comum   Int                  @default(0)
+  incluir_especial   Boolean              @default(false)
+  quantidade_total   Int                  @default(0)
+  valor_total        Decimal              @default(0) @db.Decimal(10, 2)
+  alimento_total_kg  Int                  @default(0)
+  criado_em          DateTime             @default(now()) @db.Timestamptz(6)
+  pedido_itens_clube pedido_itens_clube[]
+  membros_clube      membros_clube?       @relation(fields: [membro_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ranking_contribuicoes_empresas {
+  id                      String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_nome            String
+  empresa_documento       String?
+  tipo_ranking            String
+  item_id                 String                  @db.Uuid
+  item_nome               String?
+  categoria_item          String?
+  quantidade              Decimal                 @db.Decimal(12, 2)
+  unidade                 String?
+  pontos_por_unidade      Decimal?                @db.Decimal(12, 2)
+  pontos_total            Decimal?                @db.Decimal(14, 2)
+  status                  String                  @default("aprovado")
+  data_contribuicao       DateTime                @default(dbgenerated("CURRENT_DATE")) @db.Date
+  observacao              String?
+  referencia_evento       String?
+  created_at              DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime                @default(now()) @db.Timestamptz(6)
+  ranking_itens_pontuacao ranking_itens_pontuacao @relation(fields: [item_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ranking_itens_pontuacao {
+  id                             String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                           String                           @unique
+  tipo_ranking                   String
+  categoria_item                 String
+  nome                           String
+  unidade                        String
+  pontos_por_unidade             Decimal                          @db.Decimal(12, 2)
+  sugestao_minima                Decimal?                         @db.Decimal(12, 2)
+  ativo                          Boolean                          @default(true)
+  observacao                     String?
+  created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
+  updated_at                     DateTime                         @default(now()) @db.Timestamptz(6)
+  ranking_contribuicoes_empresas ranking_contribuicoes_empresas[]
+
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model ranking_pontuacoes {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id             String?   @db.Uuid
+  participante_nome      String
+  participante_documento String?
+  participante_email     String?
+  participante_telefone  String?
+  categoria              String    @default("pessoa-fisica")
+  origem                 String    @default("automatico")
+  tipo_acao              String
+  descricao              String
+  pontos                 Int
+  quantidade             Decimal   @default(1) @db.Decimal(12, 2)
+  multiplicador          Decimal   @default(1) @db.Decimal(12, 2)
+  referencia_tabela      String?
+  referencia_id          String?
+  external_reference     String?
+  payment_id             String?
+  status                 String    @default("aprovado")
+  aprovado               Boolean   @default(true)
+  validado_por           String?   @db.Uuid
+  validado_em            DateTime? @db.Timestamptz(6)
+  observacao             String?
+  metadata               Json      @default("{}")
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  participante_tipo      String?   @default("pessoa_fisica")
+  valor                  Decimal?  @default(0) @db.Decimal
+  criado_em              DateTime? @default(now()) @db.Timestamptz(6)
+  data_pontuacao         DateTime? @default(now()) @db.Timestamptz(6)
+  usuarios               usuarios? @relation(fields: [usuario_id], references: [id], onUpdate: NoAction)
+
+  @@index([aprovado], map: "idx_ranking_pontuacoes_aprovado")
+  @@index([categoria], map: "idx_ranking_pontuacoes_categoria")
+  @@index([created_at(sort: Desc)], map: "idx_ranking_pontuacoes_created_at")
+  @@index([criado_em], map: "idx_ranking_pontuacoes_criado_em")
+  @@index([external_reference], map: "idx_ranking_pontuacoes_external_reference")
+  @@index([participante_documento], map: "idx_ranking_pontuacoes_participante_documento")
+  @@index([participante_email], map: "idx_ranking_pontuacoes_participante_email")
+  @@index([payment_id], map: "idx_ranking_pontuacoes_payment_id")
+  @@index([pontos(sort: Desc)], map: "idx_ranking_pontuacoes_pontos")
+  @@index([status], map: "idx_ranking_pontuacoes_status")
+  @@index([tipo_acao], map: "idx_ranking_pontuacoes_tipo_acao")
+  @@index([usuario_id], map: "idx_ranking_pontuacoes_usuario_id")
+  @@index([categoria])
+  @@index([created_at(sort: Desc)])
+  @@index([participante_documento], map: "ranking_pontuacoes_documento_idx")
+  @@index([external_reference])
+  @@index([origem])
+  @@index([status])
+  @@index([tipo_acao])
+  @@index([usuario_id])
   @@schema("public")
 }
 
@@ -647,4 +1598,75 @@ enum CategoriaLivro {
   INFANTO_JUVENIL
 
   @@schema("public")
+}
+
+enum aal_level {
+  aal1
+  aal2
+  aal3
+
+  @@schema("auth")
+}
+
+enum code_challenge_method {
+  s256
+  plain
+
+  @@schema("auth")
+}
+
+enum factor_status {
+  unverified
+  verified
+
+  @@schema("auth")
+}
+
+enum factor_type {
+  totp
+  webauthn
+  phone
+  recovery_code
+
+  @@schema("auth")
+}
+
+enum oauth_authorization_status {
+  pending
+  approved
+  denied
+  expired
+
+  @@schema("auth")
+}
+
+enum oauth_client_type {
+  public
+  confidential
+
+  @@schema("auth")
+}
+
+enum oauth_registration_type {
+  dynamic
+  manual
+
+  @@schema("auth")
+}
+
+enum oauth_response_type {
+  code
+
+  @@schema("auth")
+}
+
+enum one_time_token_type {
+  confirmation_token
+  reauthentication_token
+  recovery_token
+  email_change_token_new
+  email_change_token_current
+  phone_change_token
+
+  @@schema("auth")
 }
