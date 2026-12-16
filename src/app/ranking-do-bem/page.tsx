@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Ranking do Bem | Hot Dogueres",
   description:
-    "Conheça o Ranking do Bem: reconhecimento de pessoas físicas, empresas, parceiros e patrocinadores que fortalecem causas sociais, culturais, ambientais e de proteção animal.",
+    "Conheça o Ranking do Bem: reconhecimento de pessoas físicas, empresas, parceiros, patrocinadores e voluntários que fortalecem causas sociais, culturais, ambientais e de proteção animal.",
 };
 
-type CategoriaRanking = "pessoa-fisica" | "empresa";
+type CategoriaRanking = "pessoa-fisica" | "empresa" | "voluntario";
 type SegmentoEmpresaRanking = "alimentacao" | "racao" | "geral";
 
 type RegraPontuacao = {
@@ -25,7 +25,7 @@ type ParticipanteRanking = {
   id: string;
   nome: string;
   categoria: CategoriaRanking;
-  tipo: "Pessoa física" | "Empresa";
+  tipo: "Pessoa física" | "Empresa" | "Voluntário";
   pontos: number;
   segmentoEmpresa?: SegmentoEmpresaRanking;
   cidade?: string;
@@ -66,6 +66,10 @@ type MembroClubeRankingDb = {
   id: string;
 };
 
+type VoluntarioRankingDb = {
+  id: string;
+};
+
 type UsuarioRankingDb = {
   id: string;
   nome: string;
@@ -76,6 +80,7 @@ type UsuarioRankingDb = {
   pedidos_livro: PedidoLivroRankingDb[];
   pedidos_cota_revela: PedidoCotaRevelaRankingDb[];
   membros_clube: MembroClubeRankingDb[];
+  voluntarios: VoluntarioRankingDb[];
 };
 
 const STATUS_APROVADOS = [
@@ -90,6 +95,9 @@ const STATUS_APROVADOS = [
 
 const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
 
+const PONTOS_INGRESSO_COLECIONAVEL = 20;
+const PONTOS_INGRESSO_ETERNIZADO = 50;
+const PONTOS_INGRESSO_PROJETO_REVELA = 80;
 const PONTOS_VOLUNTARIADO_FIXO = 100;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
@@ -119,29 +127,25 @@ const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   },
 ];
 
-const REGRAS_INGRESSOS: RegraPontuacao[] = [
+const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
   {
     titulo: "Ingresso colecionável",
-    pontos: 20,
+    pontos: PONTOS_INGRESSO_COLECIONAVEL,
     descricao:
-      "Ingressos comemorativos e colecionáveis de R$ 20,00 ou R$ 25,00 aprovados no sistema.",
+      "Cada ingresso comum/colecionável (R$ 20–25) comprado e aprovado gera 20 pontos no Ranking do Bem.",
   },
   {
     titulo: "Ingresso eternizado",
-    pontos: 50,
+    pontos: PONTOS_INGRESSO_ETERNIZADO,
     descricao:
-      "Ingressos especiais eternizados de R$ 80,00 ou R$ 85,00 aprovados no sistema.",
+      "Cada ingresso eternizado (R$ 80–85) comprado e aprovado gera 50 pontos no Ranking do Bem.",
   },
   {
     titulo: "Ingresso Projeto Revela",
-    pontos: 80,
+    pontos: PONTOS_INGRESSO_PROJETO_REVELA,
     descricao:
-      "Ingresso solidário do Projeto Hot Dogueres Revela de R$ 100,00 aprovado no sistema.",
+      "Cada ingresso do Projeto Hot Dogueres Revela (R$ 100) comprado e aprovado gera 80 pontos.",
   },
-];
-
-const REGRAS_PESSOA_FISICA: RegraPontuacao[] = [
-  ...REGRAS_INGRESSOS,
   ...COTAS_PROJETO_REVELA,
   {
     titulo: "Presença confirmada no evento",
@@ -260,20 +264,14 @@ const REGRAS_EMPRESAS: RegraPontuacao[] = [
     descricao:
       "Empresas que ajudarem com estrutura, transporte, som, palco, segurança, mídia ou operação podem receber pontuação extra validada.",
   },
-  {
-    titulo: "Voluntariado empresarial",
-    pontos: PONTOS_VOLUNTARIADO_FIXO,
-    descricao:
-      "Empresas que participam como voluntárias em eventos oficiais, conforme confirmação da equipe.",
-  },
 ];
 
-const REGRAS_VOLUNTARIADO: RegraPontuacao[] = [
+const REGRAS_VOLUNTARIOS: RegraPontuacao[] = [
   {
-    titulo: "Voluntário em evento oficial",
+    titulo: "Voluntariado confirmado",
     pontos: PONTOS_VOLUNTARIADO_FIXO,
     descricao:
-      "Participação confirmada como voluntário em evento, ação social ou ação de apoio da Hot Dogueres.",
+      "Cada ação de voluntariado confirmada pela equipe Hot Dogueres gera 100 pontos no Ranking de Voluntários.",
   },
 ];
 
@@ -289,29 +287,41 @@ const ITENS_CALCULO = [
 ];
 
 const ITENS_CALCULO_VOLUNTARIADO = [
-  "Participação confirmada como voluntário",
-  "Presença validada pela equipe no dia do evento",
-  "Cada evento conta como uma participação separada",
+  "Participação confirmada como voluntário em evento ou ação social",
+  "Registro validado pela equipe Hot Dogueres",
+  "Pontuação exclusiva para o Ranking de Voluntários",
 ];
 
 const RECONHECIMENTOS_2027 = [
   {
     titulo: "Pessoa física",
-    destaque: "Certificado, medalha e homenagem no palco",
+    destaque: "Certificado, medalha e quadro pintado",
     texto:
-      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário, medalha e um possível quadro pintado pelos alunos do Projeto Revela.",
+      "No evento de 04 de dezembro de 2027, a pessoa física em destaque no Ranking do Bem poderá receber uma homenagem pública no palco, certificado de reconhecimento solidário, medalha e um quadro pintado como símbolo da contribuição realizada.",
   },
   {
     titulo: "Pessoa jurídica",
-    destaque: "Troféu Eraldo de Boas Ações",
+    destaque: "Troféu Eraldo de Boas Ações e certificado",
     texto:
-      "A empresa em destaque poderá receber uma homenagem no palco e o Troféu Eraldo de Boas Ações, em reconhecimento à sua participação e apoio às ações do Ecossistema Hot Dogueres.",
+      "A empresa em destaque no ranking geral poderá receber uma homenagem no palco, certificado e o Troféu Eraldo de Boas Ações, em reconhecimento à sua participação e apoio às ações do Ecossistema Hot Dogueres.",
   },
   {
-    titulo: "Critério principal",
-    destaque: "Reconhecimento pela causa",
+    titulo: "Cota alimentação",
+    destaque: "Medalha e certificado",
     texto:
-      "Não é sorteio e não é promessa de prêmio. O reconhecimento considera pontos acumulados, ações aprovadas, presença confirmada quando exigida e validação da equipe Hot Dogueres.",
+      "A empresa líder da cota de alimentação recebe medalha, certificado e o benefício comercial de alimentação definido em regulamento.",
+  },
+  {
+    titulo: "Cota ração",
+    destaque: "Medalha, certificado e bonificação",
+    texto:
+      "A empresa líder da cota de ração recebe medalha, certificado e a bonificação específica da causa animal, conforme regulamento próprio.",
+  },
+  {
+    titulo: "Voluntários",
+    destaque: "Medalha e certificado",
+    texto:
+      "Os voluntários em destaque recebem medalha e certificado de reconhecimento pela dedicação direta às ações sociais, culturais, ambientais e de proteção animal.",
   },
 ];
 
@@ -320,10 +330,10 @@ const REGULAMENTO_RECONHECIMENTO = [
   "A participação deve ter como objetivo principal apoiar ações sociais, culturais, educativas, ambientais e de proteção animal.",
   "Os pontos servem para reconhecer publicamente boas ações já realizadas e aprovadas.",
   "Compras e assinaturas só pontuam após confirmação de pagamento aprovado.",
-  "Ações presenciais, voluntariado, doações, permutas e apoios extras podem depender de validação manual da equipe.",
+  "Ações presenciais, voluntariado, doações, patrocínios, permutas e apoios extras podem depender de validação manual da equipe.",
   "Para receber reconhecimento presencial no evento, poderá ser exigida presença do participante ou representante oficial.",
   "A data prevista para a homenagem no palco é 04 de dezembro de 2027, podendo ser ajustada conforme organização do evento.",
-  "Pessoa física e pessoa jurídica terão reconhecimentos separados, respeitando suas categorias dentro do Ranking do Bem.",
+  "Pessoa física, pessoa jurídica, voluntários e categorias comerciais terão reconhecimentos separados.",
   "A empresa em destaque poderá receber o Troféu Eraldo de Boas Ações em homenagem pública no palco.",
   "Os critérios finais, posições reconhecidas e detalhes das homenagens poderão ser divulgados previamente em regulamento próprio.",
 ];
@@ -413,20 +423,24 @@ function normalizarReais(valor: number) {
 function obterPontosIngresso(valorUnitario: number) {
   const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
 
-  if (valor >= 100) return 80;
-  if (valor >= 80) return 50;
-  return 20;
+  if (valor <= 25) return PONTOS_INGRESSO_COLECIONAVEL;
+  if (valor <= 85) return PONTOS_INGRESSO_ETERNIZADO;
+  if (valor >= 100) return PONTOS_INGRESSO_PROJETO_REVELA;
+
+  return PONTOS_INGRESSO_COLECIONAVEL;
 }
 
 function obterPontosKit(valorUnitario: number) {
-  if (valorUnitario <= 25) return 10;
-  if (valorUnitario <= 80) return 20;
-  if (valorUnitario <= 150) return 30;
+  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
+
+  if (valor <= 25) return 10;
+  if (valor <= 80) return 20;
+  if (valor <= 150) return 30;
   return 50;
 }
 
 function obterPontosCotaRevela(valorUnitario: number) {
-  const valor = normalizarReais(Math.round(valorUnitario * 100) / 100);
+  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
 
   if (valor <= 100) return 100;
   if (valor <= 200) return 220;
@@ -438,7 +452,8 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
   const pontosIngressos = usuario.compras_ingressos.reduce(
     (total, compra) =>
       total +
-      (compra.quantidade || 0) * obterPontosIngresso(paraNumero(compra.valor_unitario)),
+      (compra.quantidade || 0) *
+        obterPontosIngresso(paraNumero(compra.valor_unitario)),
     0,
   );
 
@@ -474,14 +489,15 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
   );
 
   const pontosClube = usuario.membros_clube.length * 50;
+  const pontosVoluntariado = usuario.voluntarios.length * PONTOS_VOLUNTARIADO_FIXO;
 
-  const total =
-    pontosIngressos +
-    pontosCamisas +
-    pontosKits +
-    pontosLivros +
-    pontosCotasRevela +
-    pontosClube;
+  const totalBase =
+    paraNumero(pontosIngressos) +
+    paraNumero(pontosCamisas) +
+    paraNumero(pontosKits) +
+    paraNumero(pontosLivros) +
+    paraNumero(pontosCotasRevela) +
+    paraNumero(pontosClube);
 
   const destaques = [
     { texto: "Compra de ingresso aprovada", pontos: pontosIngressos },
@@ -497,7 +513,8 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     .sort((a, b) => b.pontos - a.pontos)[0];
 
   return {
-    total,
+    totalBase,
+    pontosVoluntariado,
     destaque: maiorDestaque?.texto || "Participante cadastrado",
   };
 }
@@ -599,18 +616,25 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           where: { status: { in: STATUS_MEMBRO_ATIVO } },
           select: { id: true },
         },
+        voluntarios: {
+          where: { status: { in: STATUS_APROVADOS } },
+          select: { id: true },
+        },
       },
     });
 
-    return (usuarios as UsuarioRankingDb[])
-      .map((usuario) => {
-        const categoria = obterCategoriaUsuario(usuario.tipo);
-        const segmentoEmpresa =
-          categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
+    const participantesBase: ParticipanteRanking[] = [];
+    const participantesVoluntarios: ParticipanteRanking[] = [];
 
-        const pontuacao = calcularPontuacaoUsuario(usuario);
+    (usuarios as UsuarioRankingDb[]).forEach((usuario) => {
+      const categoria = obterCategoriaUsuario(usuario.tipo);
+      const segmentoEmpresa =
+        categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
 
-        return {
+      const pontuacao = calcularPontuacaoUsuario(usuario);
+
+      if (pontuacao.totalBase > 0) {
+        participantesBase.push({
           id: usuario.id,
           nome: usuario.nome,
           categoria,
@@ -619,12 +643,26 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
             categoria === "empresa"
               ? ("Empresa" as const)
               : ("Pessoa física" as const),
-          pontos: pontuacao.total,
+          pontos: pontuacao.totalBase,
           destaque: pontuacao.destaque,
           ultimaPontuacao: "Pontuação calculada por ações aprovadas",
-        };
-      })
-      .filter((participante) => participante.pontos > 0);
+        });
+      }
+
+      if (pontuacao.pontosVoluntariado > 0) {
+        participantesVoluntarios.push({
+          id: `${usuario.id}-voluntario`,
+          nome: usuario.nome,
+          categoria: "voluntario",
+          tipo: "Voluntário" as const,
+          pontos: pontuacao.pontosVoluntariado,
+          destaque: "Voluntariado confirmado",
+          ultimaPontuacao: "Pontuação exclusiva do Ranking de Voluntários",
+        });
+      }
+    });
+
+    return [...participantesBase, ...participantesVoluntarios];
   } catch (erro) {
     console.error("Erro ao carregar Ranking do Bem:", erro);
     return [];
@@ -806,14 +844,14 @@ function CardRegraPontuacao({
           fundo: "bg-[#FFF8F5] border-[#F0D8D0]",
           pontos: "bg-[#D94A3C] text-white",
         }
-      : variante === "voluntario"
+      : variante === "empresa"
         ? {
-            fundo: "bg-[#F1F7EF] border-[#D8E6D7]",
-            pontos: "bg-[#47764C] text-white",
-          }
-        : {
             fundo: "bg-[#F2F8F8] border-[#D7E7E6]",
             pontos: "bg-[#347C8C] text-white",
+          }
+        : {
+            fundo: "bg-[#F0F7F0] border-[#D8E6D7]",
+            pontos: "bg-[#47764C] text-white",
           };
 
   return (
@@ -854,9 +892,9 @@ function HeroRanking() {
 
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#625B52] md:text-lg">
               Um lugar para reconhecer quem transforma solidariedade em atitude.
-              Pessoas, empresas, parceiros e patrocinadores ajudam a fortalecer
-              ações sociais, culturais, educativas, ambientais e de proteção
-              animal em nosso ecossistema.
+              Pessoas, empresas, parceiros, patrocinadores e voluntários ajudam
+              a fortalecer ações sociais, culturais, educativas, ambientais e
+              de proteção animal em nosso ecossistema.
             </p>
 
             <div className="mt-6 rounded-2xl border-l-4 border-[#D94A3C] bg-[#FFF8EC] p-5">
@@ -876,6 +914,7 @@ function HeroRanking() {
                 "Top 3 Empresas",
                 "Top 3 Cota Alimentação",
                 "Top 3 Cota Ração",
+                "Top 3 Voluntários",
               ].map((item) => (
                 <div
                   key={item}
@@ -970,6 +1009,10 @@ export default async function RankingDoBemPage({
     filtrarRankingEmpresaPorSegmento(participantes, "racao"),
   );
 
+  const rankingVoluntarios = top3(
+    filtrarRankingPorCategoria(participantes, "voluntario"),
+  );
+
   const totalParticipantes = participantes.length;
   const totalPessoasFisicas = rankingPessoaFisicaCompleto.length;
   const totalEmpresas = rankingEmpresasCompleto.length;
@@ -980,6 +1023,10 @@ export default async function RankingDoBemPage({
   const totalEmpresasRacao = filtrarRankingEmpresaPorSegmento(
     participantes,
     "racao",
+  ).length;
+  const totalVoluntarios = filtrarRankingPorCategoria(
+    participantes,
+    "voluntario",
   ).length;
 
   return (
@@ -1074,7 +1121,7 @@ export default async function RankingDoBemPage({
           <div className="mx-auto max-w-6xl">
             <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-6 text-center shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-10">
               <p className="inline-flex rounded-full bg-[#F7ECD8] px-4 py-2 text-xs font-black uppercase tracking-[0.16em] text-[#7A4B16]">
-                Pessoas e empresas lado a lado pelo bem
+                Pessoas, empresas e voluntários lado a lado pelo bem
               </p>
               <h2 className="mt-4 font-display text-3xl font-black text-[#2D2A26] md:text-5xl">
                 Solidariedade que se transforma em reconhecimento
@@ -1116,7 +1163,7 @@ export default async function RankingDoBemPage({
         </section>
 
         <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-6">
             <CardEstatistica
               titulo="Participantes"
               valor={totalParticipantes}
@@ -1125,7 +1172,7 @@ export default async function RankingDoBemPage({
             />
             <CardEstatistica
               titulo="Categorias"
-              valor={4}
+              valor={5}
               detalhe="Rankings públicos"
               cor="text-[#B27B13]"
             />
@@ -1146,6 +1193,12 @@ export default async function RankingDoBemPage({
               valor={totalEmpresasRacao}
               detalhe="Cota ração"
               cor="text-[#7A4B16]"
+            />
+            <CardEstatistica
+              titulo="Voluntários"
+              valor={totalVoluntarios}
+              detalhe="Ações confirmadas"
+              cor="text-[#47764C]"
             />
           </div>
         </section>
@@ -1187,6 +1240,59 @@ export default async function RankingDoBemPage({
               vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de ração e tiverem ações aprovadas."
               etiqueta="Top 3 ração"
             />
+
+            <ListaRanking
+              titulo="Ranking de Voluntários"
+              descricao="Top 3 de voluntários com ações confirmadas. A pontuação de voluntariado não entra no ranking geral de pessoa física."
+              participantes={rankingVoluntarios}
+              vazioTitulo="Voluntários em destaque em breve"
+              vazioDescricao="Os primeiros voluntários aparecerão após confirmação de participação em ações e eventos."
+              etiqueta="Top 3 voluntários"
+            />
+
+            <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <SectionHeader
+                label="Como participar"
+                title="Seja voluntário"
+                description="Ajudar diretamente nas ações é uma forma especial de fazer parte do Ecossistema Hot Dogueres."
+                centered
+              />
+
+              <div className="space-y-4 rounded-3xl bg-[#F1F7EF] p-5">
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-sm font-black text-[#2D2A26]">
+                    Ações sociais e eventos
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[#625B52]">
+                    Apoie na organização, entrega de alimentos, cuidado animal e
+                    outras atividades.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-sm font-black text-[#2D2A26]">
+                    Reconhecimento próprio
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[#625B52]">
+                    Cada ação confirmada gera pontos no Ranking de Voluntários.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-sm font-black text-[#2D2A26]">
+                    Medalha e certificado
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[#625B52]">
+                    Os destaques recebem medalha e certificado de voluntariado.
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-5 text-center text-xs font-bold leading-relaxed text-[#83796C]">
+                O cadastro de voluntários é feito pelo painel administrativo ou
+                por formulário oficial da equipe Hot Dogueres.
+              </p>
+            </section>
           </div>
         </section>
 
@@ -1195,11 +1301,11 @@ export default async function RankingDoBemPage({
             <SectionHeader
               label="04 de dezembro de 2027"
               title="Dia do Reconhecimento Solidário"
-              description="A proposta é homenagear quem mais ajudou ao longo da jornada. A pessoa ou empresa participa pela causa; o reconhecimento celebra as contribuições que fizeram a diferença para o Ecossistema Hot Dogueres."
+              description="A proposta é homenagear quem mais ajudou ao longo da jornada. A pessoa, empresa ou voluntário participa pela causa; o reconhecimento celebra as contribuições que fizeram a diferença para o Ecossistema Hot Dogueres."
               centered
             />
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {RECONHECIMENTOS_2027.map((item, index) => (
                 <article
                   key={item.titulo}
@@ -1278,12 +1384,12 @@ export default async function RankingDoBemPage({
         </section>
 
         <section className="px-4 pb-12 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-3">
             <div className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
               <SectionHeader
                 label="Pessoa física"
                 title="Como participar e pontuar"
-                description="Compradores, membros, doadores e apoiadores podem contribuir de diferentes maneiras. O voluntariado não pontua no ranking geral de pessoa física."
+                description="Compradores, membros, doadores e apoiadores podem contribuir de diferentes maneiras."
               />
               <div className="space-y-3">
                 {REGRAS_PESSOA_FISICA.map((regra) => (
@@ -1312,6 +1418,23 @@ export default async function RankingDoBemPage({
                 ))}
               </div>
             </div>
+
+            <div className="rounded-[1.75rem] border border-[#D8E6D7] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <SectionHeader
+                label="Voluntários"
+                title="Como pontuar no Ranking de Voluntários"
+                description="Ações presenciais de voluntariado confirmadas pela equipe geram pontos exclusivos nesta categoria."
+              />
+              <div className="space-y-3">
+                {REGRAS_VOLUNTARIOS.map((regra) => (
+                  <CardRegraPontuacao
+                    key={regra.titulo}
+                    regra={regra}
+                    variante="voluntario"
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1320,7 +1443,7 @@ export default async function RankingDoBemPage({
             <SectionHeader
               label="Cálculo e validação"
               title="Como os pontos são registrados"
-              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
+              description="Compras aprovadas de ingressos, camisas, kits e livros, além de membros ativos, são consideradas no cálculo automático. Cotas do Projeto Revela e ações como presença, voluntariado, doações, patrocínios, permutas e apoios institucionais dependem de confirmação e validação da equipe."
               centered
             />
 
@@ -1344,6 +1467,23 @@ export default async function RankingDoBemPage({
                 </div>
               ))}
             </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ITENS_CALCULO_VOLUNTARIADO.map((item, index) => (
+                <div
+                  key={item}
+                  className="rounded-2xl border border-[#D8E6D7] bg-[#F0F7F0] p-4"
+                >
+                  <p className="text-sm font-bold leading-relaxed text-[#514A42]">
+                    <span className="mr-2 font-black text-[#47764C]">✓</span>
+                    {item}
+                  </p>
+                  <p className="mt-2 text-[10px] font-black uppercase tracking-wide text-[#83796C]">
+                    {index < 2 ? "Confirmação da equipe" : "Ranking separado"}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -1352,7 +1492,7 @@ export default async function RankingDoBemPage({
             <SectionHeader
               label="Regulamento base"
               title="Regras para o reconhecimento"
-              description="O Ranking do Bem existe para reconhecer boas ações e homenagear pessoas e empresas. Estas regras ajudam a manter a participação transparente e ligada às contribuições realizadas."
+              description="O Ranking do Bem existe para reconhecer boas ações e homenagear pessoas, empresas e voluntários. Estas regras ajudam a manter a participação transparente e ligada às contribuições realizadas."
               centered
             />
 
