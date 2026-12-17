@@ -272,6 +272,7 @@ function CadastroPageContent() {
 
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [cadastroSucesso, setCadastroSucesso] = useState(false);
 
   const tituloParametro = searchParams.get("titulo") || "";
   const produtoParametro = searchParams.get("produto") || "";
@@ -301,7 +302,8 @@ function CadastroPageContent() {
     tipoNormalizado === "ranking-do-bem" ||
     tipoNormalizado === "pessoa-fisica" ||
     tipoNormalizado === "pessoa-juridica" ||
-    tipoNormalizado === "empresa";
+    tipoNormalizado === "empresa" ||
+    perfilInicial === "empresa";
 
   const ehHotDogDay = tipoNormalizado === "hot-dog-day";
   const ehCotaProjetoRevela = tipoNormalizado === "cota-projeto-revela";
@@ -544,7 +546,7 @@ function CadastroPageContent() {
         );
       }
 
-      router.push("/ranking-do-bem?cadastro=sucesso");
+      setCadastroSucesso(true);
     } catch (error) {
       console.error("Erro no cadastro do Ranking do Bem:", error);
 
@@ -674,6 +676,58 @@ function CadastroPageContent() {
     }
 
     window.location.href = `/checkout/ingressos?${params.toString()}`;
+  }
+
+  if (ehRanking && cadastroSucesso) {
+    return (
+      <main className="min-h-screen bg-[#fff7e8] px-4 py-8 text-gray-950">
+        <section className="mx-auto max-w-2xl">
+          <div className="rounded-[2rem] bg-white p-8 text-center shadow-xl">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
+              <svg
+                className="h-10 w-10 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={3}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+
+            <h1 className="mt-6 text-3xl font-black text-gray-900 md:text-4xl">
+              Cadastro realizado!
+            </h1>
+
+            <p className="mt-4 text-lg text-gray-700">
+              Você agora faz parte do <strong>Ranking do Bem</strong>. Sua pontuação solidária será atualizada conforme suas participações, compras e campanhas confirmadas.
+            </p>
+
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => router.push("/ranking-do-bem")}
+                className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-red-700"
+              >
+                Ver Ranking do Bem
+              </button>
+
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="w-full rounded-full bg-gray-100 px-6 py-4 text-lg font-black text-gray-700 transition hover:bg-gray-200"
+              >
+                Voltar ao início
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   if (ehRanking) {
