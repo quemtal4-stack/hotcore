@@ -390,7 +390,8 @@ async function atualizarUsuario({
     `
       UPDATE public.usuarios
       SET ${sets.join(", ")}
-      WHERE id = $${valores.length + 1}
+      WHERE id = $${valores.length + 1}::uuid
+
     `,
     ...valores,
     id,
