@@ -57,10 +57,6 @@ type PedidoLivroRankingDb = {
   } | null;
 };
 
-type PedidoCotaRevelaRankingDb = {
-  quantidade: number;
-  valor_unitario: unknown;
-};
 
 type MembroClubeRankingDb = {
   id: string;
@@ -74,11 +70,13 @@ type UsuarioRankingDb = {
   id: string;
   nome: string;
   tipo: string | null;
+  cpf: string | null;
+  email: string;
+  telefone: string | null;
   compras_ingressos: CompraIngressoRankingDb[];
   pedidos_camisa: PedidoCamisaRankingDb[];
   pedidos_kit_alimentacao: PedidoKitRankingDb[];
   pedidos_livro: PedidoLivroRankingDb[];
-  pedidos_cota_revela: PedidoCotaRevelaRankingDb[];
   membros_clube: MembroClubeRankingDb[];
   voluntarios: VoluntarioRankingDb[];
 };
@@ -448,7 +446,10 @@ function obterPontosCotaRevela(valorUnitario: number) {
   return 800;
 }
 
-function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
+function calcularPontuacaoUsuario(
+  usuario: UsuarioRankingDb,
+  pontosRevelaExterno: number = 0,
+) {
   const pontosIngressos = usuario.compras_ingressos.reduce(
     (total, compra) =>
       total +
@@ -480,14 +481,6 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     return total + pedido.quantidade * pontosPorLivro;
   }, 0);
 
-  const pontosCotasRevela = usuario.pedidos_cota_revela.reduce(
-    (total, pedido) =>
-      total +
-      pedido.quantidade *
-        obterPontosCotaRevela(paraNumero(pedido.valor_unitario)),
-    0,
-  );
-
   const pontosClube = usuario.membros_clube.length * 50;
   const pontosVoluntariado = usuario.voluntarios.length * PONTOS_VOLUNTARIADO_FIXO;
 
@@ -496,7 +489,7 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     paraNumero(pontosCamisas) +
     paraNumero(pontosKits) +
     paraNumero(pontosLivros) +
-    paraNumero(pontosCotasRevela) +
+    paraNumero(pontosRevelaExterno) +
     paraNumero(pontosClube);
 
   const destaques = [
@@ -504,7 +497,7 @@ function calcularPontuacaoUsuario(usuario: UsuarioRankingDb) {
     { texto: "Compra de camisa oficial", pontos: pontosCamisas },
     { texto: "Compra de kit solidário", pontos: pontosKits },
     { texto: "Compra de livro da coleção", pontos: pontosLivros },
-    { texto: "Cota Projeto Revela", pontos: pontosCotasRevela },
+    { texto: "Cota Projeto Revela", pontos: pontosRevelaExterno },
     { texto: "Membro ativo do clube", pontos: pontosClube },
   ];
 
@@ -573,6 +566,9 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
         id: true,
         nome: true,
         tipo: true,
+        cpf: true,
+        email: true,
+        telefone: true,
         compras_ingressos: {
           where: { status: { in: STATUS_APROVADOS } },
           select: {
@@ -605,13 +601,6 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
             },
           },
         },
-        pedidos_cota_revela: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: {
-            quantidade: true,
-            valor_unitario: true,
-          },
-        },
         membros_clube: {
           where: { status: { in: STATUS_MEMBRO_ATIVO } },
           select: { id: true },
@@ -623,6 +612,51 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
       },
     });
 
+    const pedidosRevela = await prisma.pedidos.findMany({
+      where: {
+        OR: [
+          { tipo: { contains: "revela", mode: "insensitive" } },
+          { categoria: { contains: "revela", mode: "insensitive" } },
+          { plano: { contains: "revela", mode: "insensitive" } },
+          { produto: { contains: "revela", mode: "insensitive" } },
+        ],
+        status: { in: STATUS_APROVADOS },
+      },
+      select: {
+        cpf: true,
+        cpf_comprador: true,
+        email_comprador: true,
+        whatsapp: true,
+        valor_unitario: true,
+        quantidade: true,
+      },
+    });
+
+    const mapaRevela = new Map<string, number>();
+
+    for (const pedido of pedidosRevela) {
+      const chaves = [
+        pedido.cpf || "",
+        pedido.cpf_comprador || "",
+        pedido.email_comprador || "",
+        pedido.whatsapp || "",
+      ]
+        .map((c) => {
+          const texto = String(c).trim().toLowerCase();
+          const soNumeros = texto.replace(/\D/g, "");
+          return soNumeros || texto;
+        })
+        .filter(Boolean);
+
+      const pontos =
+        obterPontosCotaRevela(paraNumero(pedido.valor_unitario)) *
+        (Number(pedido.quantidade) || 1);
+
+      for (const chave of chaves) {
+        mapaRevela.set(chave, (mapaRevela.get(chave) || 0) + pontos);
+      }
+    }
+
     const participantesBase: ParticipanteRanking[] = [];
     const participantesVoluntarios: ParticipanteRanking[] = [];
 
@@ -631,7 +665,24 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
       const segmentoEmpresa =
         categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
 
-      const pontuacao = calcularPontuacaoUsuario(usuario);
+      const chavesUsuario = [
+        usuario.cpf || "",
+        usuario.email || "",
+        usuario.telefone || "",
+      ]
+        .map((c) => {
+          const texto = String(c).trim().toLowerCase();
+          const soNumeros = texto.replace(/\D/g, "");
+          return soNumeros || texto;
+        })
+        .filter(Boolean);
+
+      const pontosRevela = chavesUsuario.reduce(
+        (total, chave) => total + (mapaRevela.get(chave) || 0),
+        0,
+      );
+
+      const pontuacao = calcularPontuacaoUsuario(usuario, pontosRevela);
 
       if (pontuacao.totalBase > 0) {
         participantesBase.push({
