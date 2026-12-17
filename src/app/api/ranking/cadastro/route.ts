@@ -203,8 +203,6 @@ function montarDadosParaUsuarios({
     agora.toISOString();
 
   const dados: Record<string, unknown> = {
-    id: crypto.randomUUID(),
-
     nome: nomePublico,
     nome_completo: responsavel,
     nome_publico: nomePublico,
@@ -379,7 +377,7 @@ async function atualizarUsuario({
 }
 
 async function inserirUsuario(dados: Record<string, unknown>) {
-  const entradas = Object.entries(dados);
+  const entradas = Object.entries(dados).filter(([coluna]) => coluna !== "id");
 
   const colunas = entradas.map(([coluna]) => identificadorSeguro(coluna));
   const valores = entradas.map(([, valor]) => valor);
@@ -529,7 +527,6 @@ export async function POST(request: NextRequest) {
     return json(201, {
       ok: true,
       criado: true,
-      id: dados.id,
       tipo: tipoRanking,
       mensagem: "Cadastro realizado com sucesso no Ranking do Bem.",
     });
