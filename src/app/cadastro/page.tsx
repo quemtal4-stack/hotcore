@@ -508,6 +508,8 @@ function CadastroPageContent() {
         origemAutorizacao: "cadastro-ranking-do-bem",
       };
 
+      console.log("Payload enviado:", payload);
+
       const resposta = await fetch("/api/ranking/cadastro", {
         method: "POST",
         headers: {
@@ -515,6 +517,8 @@ function CadastroPageContent() {
         },
         body: JSON.stringify(payload),
       });
+
+      console.log("Status da resposta:", resposta.status, resposta.statusText);
 
       let resultado: {
         ok?: boolean;
@@ -528,8 +532,10 @@ function CadastroPageContent() {
 
       try {
         resultado = await resposta.clone().json();
+        console.log("Resposta JSON:", resultado);
       } catch {
         respostaTexto = await resposta.text().catch(() => "");
+        console.log("Resposta texto:", respostaTexto);
       }
 
       const mensagemApi =
@@ -549,6 +555,11 @@ function CadastroPageContent() {
       setCadastroSucesso(true);
     } catch (error) {
       console.error("Erro no cadastro do Ranking do Bem:", error);
+
+      if (error instanceof Error) {
+        console.error("Mensagem do erro:", error.message);
+        console.error("Stack:", error.stack);
+      }
 
       setErro(
         error instanceof Error
