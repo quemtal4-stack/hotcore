@@ -281,39 +281,43 @@ function filtrarDadosPorColunas(
   dados: Record<string, unknown>,
   colunas: ColunaBanco[],
 ) {
-  const mapaColunas = new Map(colunas.map((coluna) => [coluna.column_name, coluna]));
-
-  return Object.fromEntries(
-    Object.entries(dados).filter(([chave, valor]) => {
-      const coluna = mapaColunas.get(chave);
-
-      if (!coluna) {
-        return false;
-      }
-
-      if (valor === undefined) {
-        return false;
-      }
-
-      // Converte strings ISO para Date em colunas timestamp/timestamptz/date
-      if (
-        typeof valor === "string" &&
-        (coluna.data_type === "timestamp with time zone" ||
-          coluna.data_type === "timestamp without time zone" ||
-          coluna.data_type === "date")
-      ) {
-        const data = new Date(valor);
-
-        if (!Number.isNaN(data.getTime())) {
-          return [chave, data];
-        }
-      }
-
-      return true;
-    }),
+  const mapaColunas = new Map(
+    colunas.map((coluna) => [coluna.column_name, coluna]),
   );
-}
 
+  const resultado: Record<string, unknown> = {};
+
+  for (const [chave, valor] of Object.entries(dados)) {
+    const coluna = mapaColunas.get(chave);
+
+    if (!coluna) {
+      continue;
+    }
+
+    if (valor === undefined) {
+      continue;
+    }
+
+    if (
+      typeof valor === "string" &&
+      (coluna.data_type === "timestamp with time zone" ||
+        coluna.data_type === "timestamp without time zone" ||
+        coluna.data_type === "date")
+    ) {
+      const data = new Date(valor);
+
+      if (!Number.isNaN(data.getTime())) {
+        resultado[chave] = data;
+      }
+
+      continue;
+    }
+
+    resultado[chave] = valor;
+  }
+
+  return resultado;
+}
 
 async function buscarUsuarioExistente({
   colunas,
@@ -429,10 +433,7 @@ export async function POST(request: NextRequest) {
 
     const segmento = segmentoRaw ? normalizarSegmento(segmentoRaw) : null;
 
-    const tipoRanking = montarTipoRanking(
-      perfil,
-      segmento || "geral",
-    );
+    const tipoRanking = montarTipoRanking(perfil, segmento || "geral");
 
     const dadosBase = montarDadosParaUsuarios({
       body,
