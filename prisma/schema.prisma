@@ -71,6 +71,62 @@ model usuarios {
   @@index([tipo_pessoa], map: "idx_usuarios_tipo_pessoa")
   @@schema("public")
 }
+// Adicione estes modelos no seu schema.prisma, abaixo dos modelos existentes
+
+model voluntarios {
+  id         String   @id @default(dbgenerated("gen_random_uuid()"))
+  nome       String
+  email      String
+  telefone   String
+  cidade     String?
+  status     String   @default("ativo")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  inscricoes inscricoes_voluntariado[]
+
+  @@index([email])
+  @@index([telefone])
+  @@map("voluntarios")
+}
+
+model eventos_voluntariado {
+  id          String   @id @default(dbgenerated("gen_random_uuid()"))
+  titulo      String
+  descricao   String?
+  local       String
+  data_evento DateTime
+  vagas       Int      @default(0)
+  status      String   @default("ativo")
+  pontos      Int      @default(100)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  inscricoes inscricoes_voluntariado[]
+
+  @@index([data_evento])
+  @@index([status])
+  @@map("eventos_voluntariado")
+}
+
+model inscricoes_voluntariado {
+  id               String   @id @default(dbgenerated("gen_random_uuid()"))
+  voluntario_id    String
+  evento_id        String
+  status_inscricao String   @default("confirmada")
+  presente         Boolean  @default(false)
+  observacoes      String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  voluntario voluntarios          @relation(fields: [voluntario_id], references: [id], onDelete: Cascade)
+  evento     eventos_voluntariado @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+
+  @@unique([voluntario_id, evento_id])
+  @@index([evento_id])
+  @@index([presente])
+  @@map("inscricoes_voluntariado")
+}
 
 model public_users {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
