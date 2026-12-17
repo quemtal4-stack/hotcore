@@ -57,12 +57,7 @@ type PedidoLivroRankingDb = {
   } | null;
 };
 
-
 type MembroClubeRankingDb = {
-  id: string;
-};
-
-type VoluntarioRankingDb = {
   id: string;
 };
 
@@ -78,7 +73,6 @@ type UsuarioRankingDb = {
   pedidos_kit_alimentacao: PedidoKitRankingDb[];
   pedidos_livro: PedidoLivroRankingDb[];
   membros_clube: MembroClubeRankingDb[];
-  voluntarios: VoluntarioRankingDb[];
 };
 
 const STATUS_APROVADOS = [
@@ -96,7 +90,6 @@ const STATUS_MEMBRO_ATIVO = ["ativo", "active"];
 const PONTOS_INGRESSO_COLECIONAVEL = 20;
 const PONTOS_INGRESSO_ETERNIZADO = 50;
 const PONTOS_INGRESSO_PROJETO_REVELA = 80;
-const PONTOS_VOLUNTARIADO_FIXO = 100;
 
 const COTAS_PROJETO_REVELA: RegraPontuacao[] = [
   {
@@ -267,7 +260,7 @@ const REGRAS_EMPRESAS: RegraPontuacao[] = [
 const REGRAS_VOLUNTARIOS: RegraPontuacao[] = [
   {
     titulo: "Voluntariado confirmado",
-    pontos: PONTOS_VOLUNTARIADO_FIXO,
+    pontos: 100,
     descricao:
       "Cada ação de voluntariado confirmada pela equipe Hot Dogueres gera 100 pontos no Ranking de Voluntários.",
   },
@@ -382,7 +375,9 @@ function obterCategoriaUsuario(tipoUsuario: string | null): CategoriaRanking {
   return "pessoa-fisica";
 }
 
-function obterSegmentoEmpresa(tipoUsuario: string | null): SegmentoEmpresaRanking {
+function obterSegmentoEmpresa(
+  tipoUsuario: string | null,
+): SegmentoEmpresaRanking {
   const tipo = normalizarTexto(tipoUsuario);
 
   if (
@@ -419,7 +414,9 @@ function normalizarReais(valor: number) {
 }
 
 function obterPontosIngresso(valorUnitario: number) {
-  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
+  const valor = normalizarReais(
+    Math.round(paraNumero(valorUnitario) * 100) / 100,
+  );
 
   if (valor <= 25) return PONTOS_INGRESSO_COLECIONAVEL;
   if (valor <= 85) return PONTOS_INGRESSO_ETERNIZADO;
@@ -429,7 +426,9 @@ function obterPontosIngresso(valorUnitario: number) {
 }
 
 function obterPontosKit(valorUnitario: number) {
-  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
+  const valor = normalizarReais(
+    Math.round(paraNumero(valorUnitario) * 100) / 100,
+  );
 
   if (valor <= 25) return 10;
   if (valor <= 80) return 20;
@@ -438,7 +437,9 @@ function obterPontosKit(valorUnitario: number) {
 }
 
 function obterPontosCotaRevela(valorUnitario: number) {
-  const valor = normalizarReais(Math.round(paraNumero(valorUnitario) * 100) / 100);
+  const valor = normalizarReais(
+    Math.round(paraNumero(valorUnitario) * 100) / 100,
+  );
 
   if (valor <= 100) return 100;
   if (valor <= 200) return 220;
@@ -482,7 +483,6 @@ function calcularPontuacaoUsuario(
   }, 0);
 
   const pontosClube = usuario.membros_clube.length * 50;
-  const pontosVoluntariado = usuario.voluntarios.length * PONTOS_VOLUNTARIADO_FIXO;
 
   const totalBase =
     paraNumero(pontosIngressos) +
@@ -507,7 +507,6 @@ function calcularPontuacaoUsuario(
 
   return {
     totalBase,
-    pontosVoluntariado,
     destaque: maiorDestaque?.texto || "Participante cadastrado",
   };
 }
@@ -524,7 +523,9 @@ function filtrarRankingPorCategoria(
   categoria: CategoriaRanking,
 ) {
   return ordenarRanking(
-    participantes.filter((participante) => participante.categoria === categoria),
+    participantes.filter(
+      (participante) => participante.categoria === categoria,
+    ),
   );
 }
 
@@ -605,10 +606,6 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           where: { status: { in: STATUS_MEMBRO_ATIVO } },
           select: { id: true },
         },
-        voluntarios: {
-          where: { status: { in: STATUS_APROVADOS } },
-          select: { id: true },
-        },
       },
     });
 
@@ -658,7 +655,6 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
     }
 
     const participantesBase: ParticipanteRanking[] = [];
-    const participantesVoluntarios: ParticipanteRanking[] = [];
 
     (usuarios as UsuarioRankingDb[]).forEach((usuario) => {
       const categoria = obterCategoriaUsuario(usuario.tipo);
@@ -699,21 +695,9 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           ultimaPontuacao: "Pontuação calculada por ações aprovadas",
         });
       }
-
-      if (pontuacao.pontosVoluntariado > 0) {
-        participantesVoluntarios.push({
-          id: `${usuario.id}-voluntario`,
-          nome: usuario.nome,
-          categoria: "voluntario",
-          tipo: "Voluntário" as const,
-          pontos: pontuacao.pontosVoluntariado,
-          destaque: "Voluntariado confirmado",
-          ultimaPontuacao: "Pontuação exclusiva do Ranking de Voluntários",
-        });
-      }
     });
 
-    return [...participantesBase, ...participantesVoluntarios];
+    return participantesBase;
   } catch (erro) {
     console.error("Erro ao carregar Ranking do Bem:", erro);
     return [];
@@ -1060,10 +1044,6 @@ export default async function RankingDoBemPage({
     filtrarRankingEmpresaPorSegmento(participantes, "racao"),
   );
 
-  const rankingVoluntarios = top3(
-    filtrarRankingPorCategoria(participantes, "voluntario"),
-  );
-
   const totalParticipantes = participantes.length;
   const totalPessoasFisicas = rankingPessoaFisicaCompleto.length;
   const totalEmpresas = rankingEmpresasCompleto.length;
@@ -1074,10 +1054,6 @@ export default async function RankingDoBemPage({
   const totalEmpresasRacao = filtrarRankingEmpresaPorSegmento(
     participantes,
     "racao",
-  ).length;
-  const totalVoluntarios = filtrarRankingPorCategoria(
-    participantes,
-    "voluntario",
   ).length;
 
   return (
@@ -1247,8 +1223,8 @@ export default async function RankingDoBemPage({
             />
             <CardEstatistica
               titulo="Voluntários"
-              valor={totalVoluntarios}
-              detalhe="Ações confirmadas"
+              valor={0}
+              detalhe="Em breve"
               cor="text-[#47764C]"
             />
           </div>
@@ -1291,16 +1267,11 @@ export default async function RankingDoBemPage({
               vazioDescricao="As empresas desta categoria aparecerão quando forem identificadas como cota de ração e tiverem ações aprovadas."
               etiqueta="Top 3 ração"
             />
+          </div>
+        </section>
 
-            <ListaRanking
-              titulo="Ranking de Voluntários"
-              descricao="Top 3 de voluntários com ações confirmadas. A pontuação de voluntariado não entra no ranking geral de pessoa física."
-              participantes={rankingVoluntarios}
-              vazioTitulo="Voluntários em destaque em breve"
-              vazioDescricao="Os primeiros voluntários aparecerão após confirmação de participação em ações e eventos."
-              etiqueta="Top 3 voluntários"
-            />
-
+        <section className="px-4 pb-12 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-2">
             <section className="rounded-[1.75rem] border border-[#E9DDC9] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
               <SectionHeader
                 label="Como participar"
@@ -1325,7 +1296,8 @@ export default async function RankingDoBemPage({
                     Reconhecimento próprio
                   </p>
                   <p className="mt-1 text-sm font-bold text-[#625B52]">
-                    Cada ação confirmada gera pontos no Ranking de Voluntários.
+                    Cada ação confirmada poderá gerar pontos no Ranking de
+                    Voluntários.
                   </p>
                 </div>
 
@@ -1344,6 +1316,23 @@ export default async function RankingDoBemPage({
                 por formulário oficial da equipe Hot Dogueres.
               </p>
             </section>
+
+            <div className="rounded-[1.75rem] border border-[#D8E6D7] bg-white p-5 shadow-[0_10px_30px_rgba(45,42,38,0.06)] md:p-8">
+              <SectionHeader
+                label="Voluntários"
+                title="Como pontuar no Ranking de Voluntários"
+                description="Ações presenciais de voluntariado confirmadas pela equipe geram pontos exclusivos nesta categoria."
+              />
+              <div className="space-y-3">
+                {REGRAS_VOLUNTARIOS.map((regra) => (
+                  <CardRegraPontuacao
+                    key={regra.titulo}
+                    regra={regra}
+                    variante="voluntario"
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
