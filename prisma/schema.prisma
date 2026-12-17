@@ -87,6 +87,7 @@ model voluntarios {
   @@index([email])
   @@index([telefone])
   @@map("voluntarios")
+  @@schema("public")
 }
 
 model eventos_voluntariado {
@@ -106,6 +107,7 @@ model eventos_voluntariado {
   @@index([data_evento])
   @@index([status])
   @@map("eventos_voluntariado")
+  @@schema("public")
 }
 
 model inscricoes_voluntariado {
@@ -125,6 +127,7 @@ model inscricoes_voluntariado {
   @@index([evento_id])
   @@index([presente])
   @@map("inscricoes_voluntariado")
+  @@schema("public")
 }
 
 model public_users {
