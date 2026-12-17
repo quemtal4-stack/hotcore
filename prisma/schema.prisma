@@ -1071,6 +1071,13 @@ enum CategoriaLivro {
   @@schema("public")
 }
 
+model users {
+  id            String          @id @db.Uuid
+  compras_clube compras_clube[]
+
+  @@schema("auth")
+}
+
 enum aal_level {
   aal1
   aal2
