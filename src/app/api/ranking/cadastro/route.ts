@@ -281,11 +281,13 @@ function filtrarDadosPorColunas(
   dados: Record<string, unknown>,
   colunas: ColunaBanco[],
 ) {
-  const nomesColunas = new Set(colunas.map((coluna) => coluna.column_name));
+  const mapaColunas = new Map(colunas.map((coluna) => [coluna.column_name, coluna]));
 
   return Object.fromEntries(
     Object.entries(dados).filter(([chave, valor]) => {
-      if (!nomesColunas.has(chave)) {
+      const coluna = mapaColunas.get(chave);
+
+      if (!coluna) {
         return false;
       }
 
@@ -293,10 +295,25 @@ function filtrarDadosPorColunas(
         return false;
       }
 
+      // Converte strings ISO para Date em colunas timestamp/timestamptz/date
+      if (
+        typeof valor === "string" &&
+        (coluna.data_type === "timestamp with time zone" ||
+          coluna.data_type === "timestamp without time zone" ||
+          coluna.data_type === "date")
+      ) {
+        const data = new Date(valor);
+
+        if (!Number.isNaN(data.getTime())) {
+          return [chave, data];
+        }
+      }
+
       return true;
     }),
   );
 }
+
 
 async function buscarUsuarioExistente({
   colunas,
