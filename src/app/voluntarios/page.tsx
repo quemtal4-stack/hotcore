@@ -3,7 +3,18 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import SetasNavegacao from "@/components/SetasNavegacao";
-import { Suspense } from "react";
+import dynamicImport from "next/dynamic";
+
+const FormularioVoluntario = dynamicImport(
+  () => import("@/components/FormularioVoluntario"),
+  {
+    loading: () => (
+      <p className="text-center text-sm font-bold text-[#83796C]">
+        Carregando formulário...
+      </p>
+    ),
+  },
+);
 
 export const dynamic = "force-dynamic";
 
@@ -265,7 +276,7 @@ export default async function VoluntariosPage() {
                     </div>
 
                     <Link
-                      href={`#ficha?evento=${evento.id}`}
+                      href={`/voluntarios?evento=${evento.id}#ficha`}
                       className="mt-6 block w-full rounded-full bg-[#D94A3C] px-5 py-3 text-center text-sm font-black uppercase tracking-wide text-white transition hover:-translate-y-0.5 hover:bg-[#B93B31]"
                     >
                       Inscrever-se neste evento
@@ -299,15 +310,7 @@ export default async function VoluntariosPage() {
                 centered
               />
 
-              <Suspense
-                fallback={
-                  <p className="text-center text-sm font-bold text-[#83796C]">
-                    Carregando formulário...
-                  </p>
-                }
-              >
-                <FormularioVoluntario eventos={eventos} />
-              </Suspense>
+              <FormularioVoluntario />
             </div>
           </div>
         </section>
