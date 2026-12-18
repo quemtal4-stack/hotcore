@@ -851,7 +851,6 @@ model compras_clube {
   updated_at         DateTime      @default(now()) @db.Timestamptz(6)
   plano_id           String?       @db.Uuid
   membros_clube      membros_clube @relation(fields: [membro_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users              users         @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@schema("public")
 }
@@ -1074,84 +1073,6 @@ enum CategoriaLivro {
   @@schema("public")
 }
 
-model users {
-  id            String          @id @db.Uuid
-  compras_clube compras_clube[]
-
-  @@schema("auth")
-}
-
-enum aal_level {
-  aal1
-  aal2
-  aal3
-
-  @@schema("auth")
-}
-
-enum code_challenge_method {
-  s256
-  plain
-
-  @@schema("auth")
-}
-
-enum factor_status {
-  unverified
-  verified
-
-  @@schema("auth")
-}
-
-enum factor_type {
-  totp
-  webauthn
-  phone
-  recovery_code
-
-  @@schema("auth")
-}
-
-enum oauth_authorization_status {
-  pending
-  approved
-  denied
-  expired
-
-  @@schema("auth")
-}
-
-enum oauth_client_type {
-  public
-  confidential
-
-  @@schema("auth")
-}
-
-enum oauth_registration_type {
-  dynamic
-  manual
-
-  @@schema("auth")
-}
-
-enum oauth_response_type {
-  code
-
-  @@schema("auth")
-}
-
-enum one_time_token_type {
-  confirmation_token
-  reauthentication_token
-  recovery_token
-  email_change_token_new
-  email_change_token_current
-  phone_change_token
-
-  @@schema("auth")
-}
-
 model RankingParticipante {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
@@ -1177,5 +1098,5 @@ model RankingParticipante {
   autorizacaoRanking Boolean @default(true)
 
   @@map("ranking_participantes")
-   @@schema("public") 
+  @@schema("public")
 }
