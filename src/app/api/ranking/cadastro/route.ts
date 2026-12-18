@@ -166,8 +166,9 @@ function montarDadosParaUsuarios({
   const telefone = limparNumero(body.telefone || body.whatsapp);
   const cidade = limparTexto(body.cidade);
 
-  const cpf = perfil === "pessoa-fisica" ? limparNumero(body.cpf) : "";
-  const cnpj = perfil === "empresa" ? limparNumero(body.cnpj) : "";
+  // Usa NULL para cpf/cnpj quando nao aplicavel, evitando conflito de unique com string vazia
+  const cpf = perfil === "pessoa-fisica" ? limparNumero(body.cpf) : null;
+  const cnpj = perfil === "empresa" ? limparNumero(body.cnpj) : null;
 
   const nomePessoa =
     limparTexto(body.nomeCompleto) ||
@@ -201,6 +202,10 @@ function montarDadosParaUsuarios({
     limparTexto(body.dataAutorizacaoRanking) ||
     limparTexto(body.dataAutorizacao) ||
     agora.toISOString();
+
+  const textoAutorizacaoPadrao =
+    limparTexto(body.textoAutorizacao) ||
+    "Autorizacao concedida para participacao no Ranking do Bem e exibicao publica de nome, empresa quando aplicavel, cidade, imagem, identificacao publica e posicao no ranking.";
 
   const dados: Record<string, unknown> = {
     nome: nomePublico,
@@ -247,12 +252,8 @@ function montarDadosParaUsuarios({
     autoriza_exibicao_publica: autorizacao,
     autorizaExibicaoPublica: autorizacao,
 
-    texto_autorizacao:
-      limparTexto(body.textoAutorizacao) ||
-      "Autorização concedida para participação no Ranking do Bem e exibição pública de nome, empresa quando aplicável, cidade, imagem, identificação pública e posição no ranking.",
-    textoAutorizacao:
-      limparTexto(body.textoAutorizacao) ||
-      "Autorização concedida para participação no Ranking do Bem e exibição pública de nome, empresa quando aplicável, cidade, imagem, identificação pública e posição no ranking.",
+    texto_autorizacao: textoAutorizacaoPadrao,
+    textoAutorizacao: textoAutorizacaoPadrao,
 
     data_autorizacao: dataAutorizacao,
     dataAutorizacao,
@@ -298,6 +299,13 @@ function filtrarDadosPorColunas(
       continue;
     }
 
+    // Converte strings vazias para NULL quando a coluna aceita nulo,
+    // exceto datas que ja sao tratadas abaixo
+    if (valor === "" && coluna.is_nullable === "YES") {
+      resultado[chave] = null;
+      continue;
+    }
+
     if (
       typeof valor === "string" &&
       (coluna.data_type === "timestamp with time zone" ||
@@ -307,7 +315,7 @@ function filtrarDadosPorColunas(
       const data = new Date(valor);
 
       if (!Number.isNaN(data.getTime())) {
-        resultado[chave] = data;
+        resultado[chave] = data.toISOString();
       }
 
       continue;
@@ -336,13 +344,21 @@ async function buscarUsuarioExistente({
       return;
     }
 
-    const valorTexto = limparTexto(valor);
+    const valorLimpo =
+      typeof valor === "string" ? limparTexto(valor) : limparTexto(String(valor));
 
-    if (!valorTexto) {
+    if (!valorLimpo) {
       return;
     }
 
-    valores.push(valorTexto);
+    valores.push(valorLimpo);
+
+    if (coluna === "email") {
+      // Busca case-insensitive para e-mail
+      filtros.push(`LOWER(${identificadorSeguro(coluna)}) = LOWER($${valores.length})`);
+      return;
+    }
+
     filtros.push(`${identificadorSeguro(coluna)} = $${valores.length}`);
   }
 
@@ -354,15 +370,22 @@ async function buscarUsuarioExistente({
     return null;
   }
 
+  const sql = `
+    SELECT id
+    FROM public.usuarios
+    WHERE ${filtros.join(" OR ")}
+    LIMIT 1
+  `;
+
+  console.log("[API ranking/cadastro] SQL busca existente:", sql);
+  console.log("[API ranking/cadastro] Valores busca:", valores);
+
   const resultado = await prisma.$queryRawUnsafe<{ id: string }[]>(
-    `
-      SELECT id
-      FROM public.usuarios
-      WHERE ${filtros.join(" OR ")}
-      LIMIT 1
-    `,
+    sql,
     ...valores,
   );
+
+  console.log("[API ranking/cadastro] Usuario existente:", resultado[0] || null);
 
   return resultado[0] || null;
 }
@@ -386,16 +409,16 @@ async function atualizarUsuario({
 
   const valores = entradas.map(([, valor]) => valor);
 
-  await prisma.$executeRawUnsafe(
-    `
-      UPDATE public.usuarios
-      SET ${sets.join(", ")}
-      WHERE id = $${valores.length + 1}::uuid
+  const sql = `
+    UPDATE public.usuarios
+    SET ${sets.join(", ")}
+    WHERE id = $${valores.length + 1}
+  `;
 
-    `,
-    ...valores,
-    id,
-  );
+  console.log("[API ranking/cadastro] SQL UPDATE:", sql);
+  console.log("[API ranking/cadastro] Valores UPDATE:", [...valores, id]);
+
+  await prisma.$executeRawUnsafe(sql, ...valores, id);
 }
 
 async function inserirUsuario(dados: Record<string, unknown>) {
@@ -405,13 +428,15 @@ async function inserirUsuario(dados: Record<string, unknown>) {
   const valores = entradas.map(([, valor]) => valor);
   const placeholders = entradas.map((_, index) => `$${index + 1}`);
 
-  await prisma.$executeRawUnsafe(
-    `
-      INSERT INTO public.usuarios (${colunas.join(", ")})
-      VALUES (${placeholders.join(", ")})
-    `,
-    ...valores,
-  );
+  const sql = `
+    INSERT INTO public.usuarios (${colunas.join(", ")})
+    VALUES (${placeholders.join(", ")})
+  `;
+
+  console.log("[API ranking/cadastro] SQL INSERT:", sql);
+  console.log("[API ranking/cadastro] Valores INSERT:", valores);
+
+  await prisma.$executeRawUnsafe(sql, ...valores);
 }
 
 export async function GET() {
@@ -427,14 +452,14 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as CadastroRankingBody;
 
+    console.log("[API ranking/cadastro] Payload recebido:", JSON.stringify(body, null, 2));
+
     const perfil = normalizarPerfil(body.perfil || body.tipo);
-
-    const segmentoRaw =
-      perfil === "empresa" ? body.segmento || body.tipo : null;
-
+    const segmentoRaw = perfil === "empresa" ? body.segmento || body.tipo : null;
     const segmento = segmentoRaw ? normalizarSegmento(segmentoRaw) : null;
-
     const tipoRanking = montarTipoRanking(perfil, segmento || "geral");
+
+    console.log("[API ranking/cadastro] Perfil:", perfil, "Segmento:", segmento, "Tipo:", tipoRanking);
 
     const dadosBase = montarDadosParaUsuarios({
       body,
@@ -457,14 +482,14 @@ export async function POST(request: NextRequest) {
     if (!validarEmail(email)) {
       return json(400, {
         ok: false,
-        erro: "Informe um e-mail válido.",
+        erro: "Informe um e-mail valido.",
       });
     }
 
     if (telefone.length < 10) {
       return json(400, {
         ok: false,
-        erro: "Informe um telefone/WhatsApp válido com DDD.",
+        erro: "Informe um telefone/WhatsApp valido com DDD.",
       });
     }
 
@@ -474,7 +499,7 @@ export async function POST(request: NextRequest) {
       if (cpf.length !== 11) {
         return json(400, {
           ok: false,
-          erro: "Informe um CPF válido.",
+          erro: "Informe um CPF valido.",
         });
       }
     }
@@ -485,7 +510,7 @@ export async function POST(request: NextRequest) {
       if (cnpj.length !== 14) {
         return json(400, {
           ok: false,
-          erro: "Informe um CNPJ válido.",
+          erro: "Informe um CNPJ valido.",
         });
       }
     }
@@ -497,27 +522,31 @@ export async function POST(request: NextRequest) {
     if (!autorizado) {
       return json(400, {
         ok: false,
-        erro: "É necessário autorizar a participação no Ranking do Bem.",
+        erro: "E necessario autorizar a participacao no Ranking do Bem.",
       });
     }
 
     const colunas = await obterColunasUsuarios();
 
+    console.log("[API ranking/cadastro] Colunas encontradas na tabela usuarios:", colunas.length);
+
     if (colunas.length === 0) {
       return json(500, {
         ok: false,
         erro:
-          "A tabela public.usuarios não foi encontrada no banco. Verifique o schema do Supabase/Prisma.",
+          "A tabela public.usuarios nao foi encontrada no banco. Verifique o schema do Supabase/Prisma.",
       });
     }
 
     const dados = filtrarDadosPorColunas(dadosBase, colunas);
 
+    console.log("[API ranking/cadastro] Dados filtrados para o banco:", Object.keys(dados));
+
     if (Object.keys(dados).length === 0) {
       return json(500, {
         ok: false,
         erro:
-          "Nenhuma coluna compatível foi encontrada para salvar o cadastro na tabela usuarios.",
+          "Nenhuma coluna compativel foi encontrada para salvar o cadastro na tabela usuarios.",
       });
     }
 
@@ -527,6 +556,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (usuarioExistente?.id) {
+      console.log("[API ranking/cadastro] Atualizando usuario:", usuarioExistente.id);
+
       await atualizarUsuario({
         id: usuarioExistente.id,
         dados,
@@ -541,6 +572,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    console.log("[API ranking/cadastro] Inserindo novo usuario...");
+
     await inserirUsuario(dados);
 
     return json(201, {
@@ -550,16 +583,31 @@ export async function POST(request: NextRequest) {
       mensagem: "Cadastro realizado com sucesso no Ranking do Bem.",
     });
   } catch (error) {
-    console.error("Erro na API /api/ranking/cadastro:", error);
+    console.error("[API ranking/cadastro] Erro:", error);
 
     const mensagem =
       error instanceof Error
         ? error.message
         : "Erro desconhecido ao cadastrar no Ranking do Bem.";
 
+    const erroOriginal = String(error);
+
+    // Tratamento especifico para violacao de constraint unica
+    if (
+      erroOriginal.includes("Unique constraint") ||
+      erroOriginal.includes("unique constraint") ||
+      erroOriginal.includes("duplicate key")
+    ) {
+      return json(409, {
+        ok: false,
+        erro: "E-mail, telefone, CPF ou CNPJ ja cadastrado por outro participante.",
+        detalhe: mensagem,
+      });
+    }
+
     return json(500, {
       ok: false,
-      erro: "Não foi possível finalizar o cadastro no Ranking do Bem.",
+      erro: "Nao foi possivel finalizar o cadastro no Ranking do Bem.",
       detalhe: mensagem,
     });
   }
