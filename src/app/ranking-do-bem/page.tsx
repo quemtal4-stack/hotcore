@@ -1060,9 +1060,9 @@ export default async function RankingDoBemPage({
     <>
       <SetasNavegacao
         anterior="/city-quest"
-        proxima="/clube-de-membros"
+        proxima="/voluntarios"
         labelAnterior="Voltar para City Quest"
-        labelProxima="Ir para Clube de Membros"
+        labelProxima="Ir para Voluntários"
       />
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
