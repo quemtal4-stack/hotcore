@@ -1062,7 +1062,7 @@ export default async function RankingDoBemPage({
         anterior="/city-quest"
         proxima="/voluntarios"
         labelAnterior="Voltar para City Quest"
-        labelProxima="Ir para Voluntários"
+        labelProxima="Ir para voluntários"
       />
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">

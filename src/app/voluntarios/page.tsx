@@ -160,9 +160,9 @@ export default async function VoluntariosPage() {
     <>
       <SetasNavegacao
         anterior="/ranking-do-bem"
-        proxima="/impacto-social"
+        proxima="/clube-de-membros"
         labelAnterior="Voltar para Ranking do Bem"
-        labelProxima="Ir para Impacto Social"
+        labelProxima="Ir para Clube de Membros"
       />
 
       <main className="min-h-screen overflow-hidden bg-[#FDF5E6] text-[#2D2A26]">
