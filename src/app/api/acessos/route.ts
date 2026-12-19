@@ -79,6 +79,17 @@ function contadorVazio(path: string) {
   };
 }
 
+function erroDeCertificado(error: unknown): boolean {
+  const mensagem = String(error);
+
+  return (
+    mensagem.includes("CERT_HAS_EXPIRED") ||
+    mensagem.includes("certificate has expired") ||
+    mensagem.includes("unable to verify the first certificate") ||
+    mensagem.includes("UNABLE_TO_VERIFY_LEAF_SIGNATURE")
+  );
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as BodyRegistrarAcesso;
@@ -91,15 +102,44 @@ export async function POST(request: Request) {
 
     const visitorId = normalizarVisitorId(body.visitorId || body.visitor_id);
 
-   const { data, error } = await supabaseAdmin.rpc("registrar_acesso_pagina", {
-  p_path: path,
-  p_titulo: titulo,
- p_visitante_id: visitorId,
-});
+    let data: unknown = null;
+    let error: { message: string } | null = null;
 
+    try {
+      const resultado = await supabaseAdmin.rpc("registrar_acesso_pagina", {
+        p_path: path,
+        p_titulo: titulo,
+        p_visitante_id: visitorId,
+      });
+
+      data = resultado.data;
+      error = resultado.error;
+    } catch (networkError) {
+      // Falha de rede / SSL não deve travar a navegação do usuário
+      const mensagem =
+        networkError instanceof Error ? networkError.message : String(networkError);
+
+      console.error(
+        "[api/acesso] Falha de comunicação com Supabase:",
+        networkError,
+      );
+
+      return NextResponse.json(
+        {
+          ok: true,
+          contador: contadorVazio(path),
+          aviso:
+            "Contador de acessos indisponível no momento, mas a navegação continua normal.",
+          detalhe: erroDeCertificado(networkError)
+            ? "Certificado SSL do Supabase expirado. Verifique a variável NEXT_PUBLIC_SUPABASE_URL e o domínio customizado do projeto."
+            : mensagem,
+        },
+        { status: 200 },
+      );
+    }
 
     if (error) {
-      console.error("Erro ao registrar acesso de página:", error);
+      console.error("[api/acesso] Erro ao registrar acesso de página:", error);
 
       return NextResponse.json(
         {
@@ -118,7 +158,7 @@ export async function POST(request: Request) {
       contador: contador || contadorVazio(path),
     });
   } catch (error) {
-    console.error("Erro inesperado ao registrar acesso:", error);
+    console.error("[api/acesso] Erro inesperado ao registrar acesso:", error);
 
     return NextResponse.json(
       {
@@ -142,7 +182,7 @@ export async function GET(request: Request) {
       .maybeSingle();
 
     if (error) {
-      console.error("Erro ao consultar contador de página:", error);
+      console.error("[api/acesso] Erro ao consultar contador de página:", error);
 
       return NextResponse.json(
         {
@@ -159,7 +199,7 @@ export async function GET(request: Request) {
       contador: data || contadorVazio(path),
     });
   } catch (error) {
-    console.error("Erro inesperado ao consultar contador:", error);
+    console.error("[api/acesso] Erro inesperado ao consultar contador:", error);
 
     return NextResponse.json(
       {
@@ -170,4 +210,3 @@ export async function GET(request: Request) {
     );
   }
 }
-
