@@ -49,22 +49,27 @@ model usuarios {
   origem_cadastro          String?   @default("ranking_do_bem")
   metadata                 Json?     @default("{}")
 
-  // Relações usadas pelo Ranking do Bem
-  compras_ingressos       compras_ingressos[]
-  pedidos_camisa          pedidos_camisa[]
-  pedidos_kit_alimentacao pedidos_kit_alimentacao[]
-  pedidos_livro           pedidos_livro[]
-  membros_clube           membros_clube[]
-  pedidos                 pedidos[]
-  ranking_pontuacoes      ranking_pontuacoes[]
-  voluntarios             voluntarios?
+  compras_ingressos         compras_ingressos[]
+  pedidos_camisa            pedidos_camisa[]
+  pedidos_kit_alimentacao   pedidos_kit_alimentacao[]
+  pedidos_livro             pedidos_livro[]
+  membros_clube             membros_clube[]
+  compras                   compras[]
+  clube_membros             clube_membros[]
+  pedidos                   pedidos[]
+  pagamentos                pagamentos[]
+  clube_compras_processadas clube_compras_processadas[]
+  compras_clube             compras_clube[]
+  colecao_usuario           colecao_usuario[]
+  usuario_colecao           usuario_colecao[]
+  usuarios_colecao          usuarios_colecao[]
 
   @@schema("public")
 }
 
 model public_users {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email      String
+  email      String    @unique
   name       String?
   avatar_url String?
   created_at DateTime? @default(now()) @db.Timestamptz(6)
@@ -93,9 +98,12 @@ model eventos {
   total_ingressos Int?
   hora_evento     DateTime? @db.Time(6)
 
-  lotes            lotes[]
-  modelos_ingresso modelos_ingresso[]
-  ingressos        ingressos[]
+  lotes             lotes[]
+  ingressos         ingressos[]
+  modelos_ingresso  modelos_ingresso[]
+  compras_ingressos compras_ingressos[]
+  colecao_usuario   colecao_usuario[]
+  usuario_colecao   usuario_colecao[]
 
   @@schema("public")
 }
@@ -170,9 +178,10 @@ model ingressos {
   usuario_id         String?   @db.Uuid
   modelo_numero      Int?
 
-  evento eventos?          @relation(fields: [evento_id], references: [id])
-  lote   lotes?            @relation(fields: [lote_id], references: [id])
+  evento eventos?    @relation(fields: [evento_id], references: [id])
+  lote   lotes?      @relation(fields: [lote_id], references: [id])
   modelo modelos_ingresso? @relation(fields: [modelo_id], references: [id])
+  usuario usuarios?  @relation(fields: [usuario_id], references: [id])
 
   @@schema("public")
 }
@@ -194,6 +203,100 @@ model compras_ingressos {
   modelo_id      String?   @db.Uuid
 
   usuario usuarios @relation(fields: [usuario_id], references: [id])
+  evento  eventos? @relation(fields: [evento_id], references: [id])
+
+  @@schema("public")
+}
+
+model colecao_usuario {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id                 String?   @db.Uuid
+  evento_id                  String?   @db.Uuid
+  tem_modelo_1               Boolean?  @default(false)
+  tem_modelo_2               Boolean?  @default(false)
+  tem_modelo_3               Boolean?  @default(false)
+  tem_modelo_4               Boolean?  @default(false)
+  tem_modelo_5               Boolean?  @default(false)
+  tem_modelo_6               Boolean?  @default(false)
+  total_modelos              Int?      @default(0)
+  colecao_completa           Boolean?  @default(false)
+  acesso_area_vip            Boolean?  @default(false)
+  ingresso_especial_liberado Boolean?  @default(false)
+  created_at                 DateTime? @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime? @default(now()) @db.Timestamp(6)
+  expor_publico              Boolean?  @default(false)
+  nome_eternizado            String?   @db.VarChar(100)
+  qtd_modelo_1               Int?      @default(0)
+  qtd_modelo_2               Int?      @default(0)
+  qtd_modelo_3               Int?      @default(0)
+  qtd_modelo_4               Int?      @default(0)
+  qtd_modelo_5               Int?      @default(0)
+  qtd_modelo_6               Int?      @default(0)
+  total_unidades             Int?      @default(0)
+
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
+  evento  eventos?  @relation(fields: [evento_id], references: [id])
+
+  @@schema("public")
+}
+
+model usuario_colecao {
+  id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario_id       String?   @db.Uuid
+  evento_id        String?   @db.Uuid
+  tem_modelo_1     Boolean?  @default(false)
+  tem_modelo_2     Boolean?  @default(false)
+  tem_modelo_3     Boolean?  @default(false)
+  tem_modelo_4     Boolean?  @default(false)
+  tem_modelo_5     Boolean?  @default(false)
+  total_ingressos  Int?      @default(0)
+  colecao_completa Boolean?  @default(false)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  updated_at       DateTime? @default(now()) @db.Timestamp(6)
+
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
+  evento  eventos?  @relation(fields: [evento_id], references: [id])
+
+  @@schema("public")
+}
+
+model usuarios_colecao {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id      String?   @db.Uuid
+  compra_id       String?   @db.Uuid
+  evento_id       String?   @db.Uuid
+  ingresso_id     String?   @db.Uuid
+  codigo_ingresso String?
+  qr_code         String?
+  usado           Boolean?  @default(false)
+  data_uso        DateTime? @db.Timestamptz(6)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
+
+  @@schema("public")
+}
+
+model pagamentos {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ingresso_id           String?   @db.Uuid
+  usuario_id            String?   @db.Uuid
+  mp_payment_id         String?   @db.VarChar(100)
+  mp_preference_id      String?   @db.VarChar(100)
+  mp_external_reference String?   @db.VarChar(100)
+  valor                 Decimal   @db.Decimal(10, 2)
+  taxa_mp               Decimal?  @db.Decimal(10, 2)
+  valor_liquido         Decimal?  @db.Decimal(10, 2)
+  metodo_pagamento      String?   @db.VarChar(50)
+  status                String?   @default("pending") @db.VarChar(30)
+  status_detail         String?   @db.VarChar(100)
+  data_criacao          DateTime? @default(now()) @db.Timestamp(6)
+  data_aprovacao        DateTime? @db.Timestamp(6)
+  data_atualizacao      DateTime? @db.Timestamp(6)
+  compra_ingresso_id    String?   @db.Uuid
+  evento_id             String?   @db.Uuid
+
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
 
   @@schema("public")
 }
@@ -212,18 +315,19 @@ model camisas {
   ativo         Boolean?  @default(true)
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
 
-  pedidos pedidos_camisa[]
+  pedidos_camisa pedidos_camisa[]
 
   @@schema("public")
 }
 
 model camisa_tamanhos {
-  id                 String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                 String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   camisa_id          String @db.Uuid
   tamanho            String @db.VarChar(10)
   quantidade_total   Int    @default(0)
   quantidade_vendida Int?   @default(0)
 
+  @@ignore
   @@schema("public")
 }
 
@@ -257,7 +361,7 @@ model planos_clube {
   ativo      Boolean?  @default(true)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
 
-  membros membros_clube[]
+  membros_clube membros_clube[]
 
   @@schema("public")
 }
@@ -283,8 +387,8 @@ model membros_clube {
   kg_alimentos          Decimal   @default(0) @db.Decimal
   total_contribuido     Decimal   @default(0) @db.Decimal
 
-  usuario usuarios?     @relation(fields: [usuario_id], references: [id])
-  planoClube planos_clube @relation(fields: [plano_id], references: [id], map: "membros_clube_plano_fk")
+  usuario      usuarios?      @relation(fields: [usuario_id], references: [id])
+  plano_clube  planos_clube   @relation(fields: [plano_id], references: [id])
 
   @@schema("public")
 }
@@ -300,7 +404,7 @@ model kits_alimentacao {
   ativo      Boolean?  @default(true)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
 
-  pedidos pedidos_kit_alimentacao[]
+  pedidos_kit_alimentacao pedidos_kit_alimentacao[]
 
   @@schema("public")
 }
@@ -318,7 +422,7 @@ model pedidos_kit_alimentacao {
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
 
-  usuario usuarios        @relation(fields: [usuario_id], references: [id])
+  usuario usuarios         @relation(fields: [usuario_id], references: [id])
   kit     kits_alimentacao @relation(fields: [kit_id], references: [id])
 
   @@schema("public")
@@ -340,7 +444,7 @@ model livros {
   disponivel       Boolean        @default(true)
   updated_at       DateTime?      @default(now()) @db.Timestamptz(6)
 
-  pedidos pedidos_livro[]
+  pedidos_livro pedidos_livro[]
 
   @@schema("public")
 }
@@ -365,9 +469,79 @@ model pedidos_livro {
   @@schema("public")
 }
 
+model compras {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String    @db.Uuid
+  nome_item      String    @db.VarChar(255)
+  categoria      String?   @db.VarChar(100)
+  quantidade     Int?      @default(1)
+  valor_estimado Decimal?  @db.Decimal(10, 2)
+  prioridade     String?   @default("média") @db.VarChar(20)
+  status         String?   @default("pendente") @db.VarChar(20)
+  data_limite    DateTime? @db.Date
+  observacoes    String?
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  usuario usuarios @relation(fields: [user_id], references: [id])
+
+  @@schema("public")
+}
+
+model notificacoes {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id String    @db.Uuid
+  evento_id  String?   @db.Uuid
+  tipo       String    @db.VarChar(50)
+  titulo     String    @db.VarChar(255)
+  mensagem   String?
+  lida       Boolean?  @default(false)
+  criado_em  DateTime? @default(now()) @db.Timestamp(6)
+
+  usuario usuarios @relation(fields: [usuario_id], references: [id])
+
+  @@schema("public")
+}
+
+model vendas {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evento_id       String?   @db.Uuid
+  compra_id       String?   @db.Uuid
+  vendedor_id     String?   @db.Uuid
+  valor_bruto     Decimal   @db.Decimal(10, 2)
+  taxa_plataforma Decimal?  @default(0) @db.Decimal(10, 2)
+  valor_liquido   Decimal   @db.Decimal(10, 2)
+  status          String?   @default("pendente")
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model clube_membros {
+  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pessoa_id                   String    @db.Uuid
+  plano                       String
+  valor                       Decimal   @db.Decimal(10, 2)
+  periodicidade               String
+  status                      String    @default("iniciando")
+  mercado_pago_preapproval_id String?
+  mercado_pago_init_point     String?
+  external_reference          String?
+  created_at                  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime? @default(now()) @db.Timestamptz(6)
+
+  usuario                  usuarios                  @relation(fields: [pessoa_id], references: [id])
+  clube_compras_processadas clube_compras_processadas[]
+  clube_membros_pedidos     clube_membros_pedidos[]
+  compras_clube             compras_clube[]
+
+  @@schema("public")
+}
+
 model pedidos {
   id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   external_reference         String    @default(dbgenerated("('pedido-'::text || (gen_random_uuid())::text)"))
+  usuario_id                 String?   @db.Uuid
   preference_id              String?
   payment_id                 String?
   status                     String    @default("aguardando_pagamento")
@@ -410,43 +584,225 @@ model pedidos {
   projeto                    String?
   termometro                 String?
 
-  usuario usuarios? @relation(fields: [cpf], references: [cpf])
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
 
   @@schema("public")
 }
 
-model ranking_pontuacoes {
-  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id             String?   @db.Uuid
-  participante_nome      String
-  participante_documento String?
-  participante_email     String?
-  participante_telefone  String?
-  categoria              String    @default("pessoa-fisica")
-  origem                 String    @default("automatico")
-  tipo_acao              String
-  descricao              String
-  pontos                 Int
-  quantidade             Decimal   @default(1) @db.Decimal(12, 2)
-  multiplicador          Decimal   @default(1) @db.Decimal(12, 2)
-  referencia_tabela      String?
-  referencia_id          String?
-  external_reference     String?
-  payment_id             String?
-  status                 String    @default("aprovado")
-  aprovado               Boolean   @default(true)
-  validado_por           String?   @db.Uuid
-  validado_em            DateTime? @db.Timestamptz(6)
-  observacao             String?
-  metadata               Json      @default("{}")
-  created_at             DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
-  participante_tipo      String?   @default("pessoa_fisica")
-  valor                  Decimal?  @default(0) @db.Decimal
-  criado_em              DateTime? @default(now()) @db.Timestamptz(6)
-  data_pontuacao         DateTime? @default(now()) @db.Timestamptz(6)
+model pessoas {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String
+  email      String
+  whatsapp   String?
+  origem     String?   @default("site")
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
 
-  usuario usuarios? @relation(fields: [usuario_id], references: [id])
+  @@schema("public")
+}
+
+model colecionador_pastas {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cpf        String
+  nome       String?
+  email      String?
+  telefone   String?
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @db.Timestamp(6)
+
+  colecionador_ingressos colecionador_ingressos[]
+
+  @@schema("public")
+}
+
+model colecionador_ingressos {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pasta_id           String   @db.Uuid
+  external_reference String?
+  ingresso_id        String
+  titulo             String
+  descricao          String
+  imagem             String
+  tag                String
+  especial           Boolean  @default(false)
+  quantidade         Int      @default(1)
+  status             String   @default("pendente")
+  nome_eternizado    String?
+  metadata           Json     @default("{}")
+  created_at         DateTime @default(now()) @db.Timestamp(6)
+  updated_at         DateTime @default(now()) @db.Timestamp(6)
+
+  pasta colecionador_pastas @relation(fields: [pasta_id], references: [id])
+
+  @@schema("public")
+}
+
+model clube_compras_processadas {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
+  usuario_id         String   @db.Uuid
+  membro_id          String?  @db.Uuid
+  cpf                String
+  nome               String?
+  email              String?
+  telefone           String?
+  plano              String
+  valor              Decimal  @db.Decimal
+  ciclo              String
+  status             String   @default("processado")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  usuario usuarios       @relation(fields: [usuario_id], references: [id])
+  membro  clube_membros? @relation(fields: [membro_id], references: [id])
+
+  @@schema("public")
+}
+
+model clube_membros_pedidos {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
+  membro_id          String?  @db.Uuid
+  nome               String?
+  cpf                String?
+  email              String?
+  telefone           String?
+  plano              String?
+  valor              Decimal  @default(0) @db.Decimal
+  ciclo              String?  @default("MENSAL")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  status             String   @default("pago")
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  membro clube_membros? @relation(fields: [membro_id], references: [id])
+
+  @@schema("public")
+}
+
+model compras_clube {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
+  membro_id          String   @db.Uuid
+  usuario_id         String   @db.Uuid
+  plano              String
+  valor              Decimal  @db.Decimal(10, 2)
+  ciclo              String   @default("MENSAL")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  status             String   @default("pago")
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  plano_id           String?  @db.Uuid
+
+  usuario usuarios      @relation(fields: [usuario_id], references: [id])
+  membro  clube_membros @relation(fields: [membro_id], references: [id])
+
+  @@schema("public")
+}
+
+model contador_paginas {
+  path              String
+  titulo            String?
+  total_acessos     BigInt   @default(0)
+  visitantes_unicos BigInt   @default(0)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@ignore
+  @@schema("public")
+}
+
+model contador_paginas_visitantes {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  path         String
+  visitante_id String
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model ingressos_estoque {
+  numero                Int
+  nome                  String
+  preco                 Decimal  @db.Decimal(10, 2)
+  alimento_kg           Int
+  quantidade_total      Int
+  quantidade_disponivel Int
+  especial              Boolean  @default(false)
+  criado_em             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@ignore
+  @@schema("public")
+}
+
+model parceiros_empresas {
+  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome_empresa                 String
+  cnpj                         String?
+  segmento                     String?
+  nome_responsavel             String
+  cargo_responsavel            String?
+  email                        String
+  telefone                     String?
+  cidade                       String?
+  estado                       String?  @default("SE")
+  endereco                     String?
+  instagram                    String?
+  site                         String?
+  tipo_parceria                String?  @default("mensal")
+  plano                        String?  @default("parceiro_mensal")
+  valor_mensal                 Decimal? @default(10000.00) @db.Decimal(12, 2)
+  objetivo_parceria            String?
+  mensagem                     String?
+  status                       String   @default("pendente")
+  status_contrato              String?  @default("pendente")
+  status_pagamento             String?  @default("pendente")
+  mercado_pago_customer_id     String?
+  mercado_pago_subscription_id String?
+  external_reference           String?
+  pontos_ranking               Int?     @default(0)
+  metadata                     Json?    @default("{}")
+  created_at                   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime @default(now()) @db.Timestamptz(6)
+  whatsapp                     String?
+  cpf                          String?
+  modalidade                   String?  @default("parceiro")
+  observacoes                  String?
+
+  @@schema("public")
+}
+
+model pedido_itens_clube {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedido_id            String   @db.Uuid
+  numero               Int
+  nome                 String
+  quantidade           Int
+  valor_unitario       Decimal  @db.Decimal(10, 2)
+  alimento_kg_unitario Int
+  valor_total          Decimal  @db.Decimal(10, 2)
+  alimento_total_kg    Int
+  criado_em            DateTime @default(now()) @db.Timestamptz(6)
+
+  pedido pedidos_clube @relation(fields: [pedido_id], references: [id])
+
+  @@schema("public")
+}
+
+model pedidos_clube {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membro_id         String?  @db.Uuid
+  cpf               String
+  nome              String
+  email             String?
+  status            String   @default("reservado")
+  quantidade_comum  Int      @default(0)
+  incluir_especial  Boolean  @default(false)
+  quantidade_total  Int      @default(0)
+  valor_total       Decimal  @default(0) @db.Decimal(10, 2)
+  alimento_total_kg Int      @default(0)
+  criado_em         DateTime @default(now()) @db.Timestamptz(6)
+
+  itens pedido_itens_clube[]
 
   @@schema("public")
 }
@@ -490,43 +846,43 @@ model ranking_itens_pontuacao {
   @@schema("public")
 }
 
-model parceiros_empresas {
-  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome_empresa                 String
-  cnpj                         String?
-  segmento                     String?
-  nome_responsavel             String
-  cargo_responsavel            String?
-  email                        String
-  telefone                     String?
-  cidade                       String?
-  estado                       String?  @default("SE")
-  endereco                     String?
-  instagram                    String?
-  site                         String?
-  tipo_parceria                String?  @default("mensal")
-  plano                        String?  @default("parceiro_mensal")
-  valor_mensal                 Decimal? @default(10000.00) @db.Decimal(12, 2)
-  objetivo_parceria            String?
-  mensagem                     String?
-  status                       String   @default("pendente")
-  status_contrato              String?  @default("pendente")
-  status_pagamento             String?  @default("pendente")
-  mercado_pago_customer_id     String?
-  mercado_pago_subscription_id String?
-  external_reference           String?
-  pontos_ranking               Int?     @default(0)
-  metadata                     Json?    @default("{}")
-  created_at                   DateTime @default(now()) @db.Timestamptz(6)
-  updated_at                   DateTime @default(now()) @db.Timestamptz(6)
-  whatsapp                     String?
-  cpf                          String?
-  modalidade                   String?  @default("parceiro")
-  observacoes                  String?
+model ranking_pontuacoes {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id             String?   @db.Uuid
+  participante_nome      String
+  participante_documento String?
+  participante_email     String?
+  participante_telefone  String?
+  categoria              String    @default("pessoa-fisica")
+  origem                 String    @default("automatico")
+  tipo_acao              String
+  descricao              String
+  pontos                 Int
+  quantidade             Decimal   @default(1) @db.Decimal(12, 2)
+  multiplicador          Decimal   @default(1) @db.Decimal(12, 2)
+  referencia_tabela      String?
+  referencia_id          String?
+  external_reference     String?
+  payment_id             String?
+  status                 String    @default("aprovado")
+  aprovado               Boolean   @default(true)
+  validado_por           String?   @db.Uuid
+  validado_em            DateTime? @db.Timestamptz(6)
+  observacao             String?
+  metadata               Json      @default("{}")
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  participante_tipo      String?   @default("pessoa_fisica")
+  valor                  Decimal?  @default(0) @db.Decimal
+  criado_em              DateTime? @default(now()) @db.Timestamptz(6)
+  data_pontuacao         DateTime? @default(now()) @db.Timestamptz(6)
+
+  usuario usuarios? @relation(fields: [usuario_id], references: [id])
 
   @@schema("public")
 }
 
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model eventos_voluntariado {
   id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   titulo                  String
@@ -543,6 +899,7 @@ model eventos_voluntariado {
   @@schema("public")
 }
 
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model inscricoes_voluntariado {
   id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   voluntario_id        String               @db.Uuid
@@ -559,6 +916,7 @@ model inscricoes_voluntariado {
   @@schema("public")
 }
 
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model voluntarios {
   id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nome                    String
@@ -569,9 +927,6 @@ model voluntarios {
   created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
   updated_at              DateTime?                 @default(now()) @db.Timestamptz(6)
   inscricoes_voluntariado inscricoes_voluntariado[]
-  usuario_id              String?                   @db.Uuid
-
-  usuario usuarios? @relation(fields: [usuario_id], references: [id])
 
   @@schema("public")
 }
