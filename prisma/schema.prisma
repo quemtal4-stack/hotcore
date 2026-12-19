@@ -11,7 +11,7 @@ datasource db {
 
 /// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model usuarios {
-  id                       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   auth_id                  String?   @db.Uuid
   nome                     String
   email                    String
@@ -70,7 +70,7 @@ model public_users {
 
 /// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model eventos {
-  id              String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nome            String
   descricao       String?
   data_evento     DateTime  @db.Timestamptz(6)
@@ -94,7 +94,7 @@ model eventos {
 
 /// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model lotes {
-  id                      String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   evento_id               String?   @db.Uuid
   numero_lote             Int
   nome                    String    @db.VarChar(100)
@@ -135,7 +135,7 @@ model modelos_ingresso {
 
 /// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ingressos {
-  id                 String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   evento_id          String?   @db.Uuid
   nome               String
   descricao          String?
@@ -167,7 +167,7 @@ model ingressos {
 
 /// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model compras_ingressos {
-  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
   lote_id        String    @db.Uuid
   quantidade     Int       @default(1)
@@ -860,6 +860,55 @@ model ranking_pontuacoes {
   data_pontuacao         DateTime? @default(now()) @db.Timestamptz(6)
 
   @@ignore
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model eventos_voluntariado {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titulo                  String
+  descricao               String?
+  local                   String
+  data_evento             DateTime                  @db.Timestamptz(6)
+  vagas                   Int?                      @default(0)
+  status                  String?                   @default("ativo")
+  pontos                  Int?                      @default(100)
+  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  inscricoes_voluntariado inscricoes_voluntariado[]
+
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model inscricoes_voluntariado {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  voluntario_id        String               @db.Uuid
+  evento_id            String               @db.Uuid
+  status_inscricao     String?              @default("confirmada")
+  presente             Boolean?             @default(false)
+  observacoes          String?
+  created_at           DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?            @default(now()) @db.Timestamptz(6)
+  eventos_voluntariado eventos_voluntariado @relation(fields: [evento_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  voluntarios          voluntarios          @relation(fields: [voluntario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([voluntario_id, evento_id])
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model voluntarios {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome                    String
+  email                   String                    @unique
+  telefone                String                    @unique
+  cidade                  String?
+  status                  String?                   @default("ativo")
+  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  inscricoes_voluntariado inscricoes_voluntariado[]
+
   @@schema("public")
 }
 
