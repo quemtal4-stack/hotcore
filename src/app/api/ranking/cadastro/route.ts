@@ -251,33 +251,42 @@ export async function POST(request: NextRequest) {
 
     const agora = new Date();
 
-    // Upsert: se o e-mail ja existe, atualiza; se nao, cria
-    const usuario = await prisma.usuarios.upsert({
+    // O modelo exige o campo id como chave única; busca o usuário pelo e-mail
+    // antes de decidir entre atualizar ou criar.
+    const usuarioExistente = await prisma.usuarios.findFirst({
       where: { email },
-      update: {
-        ...dadosComuns,
-        updated_at: agora,
-        atualizado_em: agora,
-      },
-      create: {
-        ...dadosComuns,
-        created_at: agora,
-        updated_at: agora,
-        atualizado_em: agora,
-      },
     });
+
+    const usuario = usuarioExistente
+      ? await prisma.usuarios.update({
+          where: { id: usuarioExistente.id },
+          data: {
+            ...dadosComuns,
+            updated_at: agora,
+            atualizado_em: agora,
+          },
+        })
+      : await prisma.usuarios.create({
+          data: {
+            ...dadosComuns,
+            created_at: agora,
+            updated_at: agora,
+            atualizado_em: agora,
+          },
+        });
 
     console.log("[API ranking/cadastro] Usuario salvo:", usuario.id);
 
-    return json(usuario.created_at === agora ? 201 : 200, {
+    const atualizado = Boolean(usuarioExistente);
+
+    return json(atualizado ? 200 : 201, {
       ok: true,
       id: usuario.id,
       tipo: tipoRanking,
-      atualizado: usuario.created_at !== agora,
-      mensagem:
-        usuario.created_at === agora
-          ? "Cadastro realizado com sucesso no Ranking do Bem."
-          : "Cadastro atualizado com sucesso no Ranking do Bem.",
+      atualizado,
+      mensagem: atualizado
+        ? "Cadastro atualizado com sucesso no Ranking do Bem."
+        : "Cadastro realizado com sucesso no Ranking do Bem.",
     });
   } catch (error) {
     console.error("[API ranking/cadastro] Erro:", error);
