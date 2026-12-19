@@ -38,7 +38,7 @@ type EventoVoluntariado = {
   descricao: string | null;
   local: string;
   data_evento: Date;
-  vagas: number;
+  vagas: number | null;
 };
 
 const obterClassePosicao = (posicao: number) => {
@@ -73,13 +73,15 @@ async function carregarRanking(): Promise<VoluntarioRanking[]> {
       id: true,
       nome: true,
       cidade: true,
-      inscricoes: {
+      inscricoes_voluntariado: {
         where: {
           status_inscricao: "confirmada",
           presente: true,
         },
         select: {
-          evento: { select: { pontos: true } },
+          eventos_voluntariado: {
+            select: { pontos: true },
+          },
         },
       },
     },
@@ -87,8 +89,9 @@ async function carregarRanking(): Promise<VoluntarioRanking[]> {
 
   return voluntarios
     .map((voluntario) => {
-      const pontos = voluntario.inscricoes.reduce(
-        (total, inscricao) => total + (inscricao.evento.pontos || 0),
+      const pontos = voluntario.inscricoes_voluntariado.reduce(
+        (total, inscricao) =>
+          total + (inscricao.eventos_voluntariado.pontos || 0),
         0,
       );
 
@@ -97,7 +100,7 @@ async function carregarRanking(): Promise<VoluntarioRanking[]> {
         nome: voluntario.nome,
         cidade: voluntario.cidade,
         pontos,
-        acoes: voluntario.inscricoes.length,
+        acoes: voluntario.inscricoes_voluntariado.length,
       };
     })
     .filter((voluntario) => voluntario.pontos > 0)
@@ -107,6 +110,7 @@ async function carregarRanking(): Promise<VoluntarioRanking[]> {
     })
     .slice(0, 10);
 }
+
 
 function formatarData(data: Date) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -269,7 +273,7 @@ export default async function VoluntariosPage() {
                       </p>
                       <p className="flex items-center gap-2 text-[#514A42]">
                         <span>👥</span>
-                        {evento.vagas > 0
+                        {(evento.vagas ?? 0) > 0
                           ? `Vagas limitadas: ${evento.vagas}`
                           : "Vagas abertas"}
                       </p>
