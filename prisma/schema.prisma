@@ -9,17 +9,18 @@ datasource db {
   schemas  = ["public"]
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model usuarios {
-  id                       String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  auth_id                  String?                   @unique @db.Uuid
+  id                       String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  auth_id                  String?   @db.Uuid
   nome                     String
-  email                    String                    @unique
+  email                    String
   telefone                 String?
-  cpf                      String?                   @unique
+  cpf                      String?
   avatar_url               String?
-  tipo                     String?                   @default("comprador")
-  created_at               DateTime?                 @default(now()) @db.Timestamptz(6)
-  updated_at               DateTime?                 @default(now()) @db.Timestamptz(6)
+  tipo                     String?   @default("comprador")
+  created_at               DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime? @default(now()) @db.Timestamptz(6)
   whatsapp                 String?
   cnpj                     String?
   documento                String?
@@ -27,173 +28,146 @@ model usuarios {
   perfil                   String?
   origem                   String?
   destaque                 String?
-  pontos                   Int?                      @default(0)
+  pontos                   Int?      @default(0)
   responsavel              String?
   nome_empresa             String?
-  autoriza_uso_nome_imagem Boolean?                  @default(false)
-  autorizacao_imagem_nome  Boolean?                  @default(false)
+  autoriza_uso_nome_imagem Boolean?  @default(false)
+  autorizacao_imagem_nome  Boolean?  @default(false)
   texto_autorizacao        String?
-  data_autorizacao         DateTime?                 @db.Timestamptz(6)
+  data_autorizacao         DateTime? @db.Timestamptz(6)
   origem_autorizacao       String?
-  atualizado_em            DateTime?                 @db.Timestamptz(6)
+  atualizado_em            DateTime? @db.Timestamptz(6)
   estado                   String?
   razao_social             String?
   nome_responsavel         String?
   telefone_responsavel     String?
   tipo_pessoa              String?
-  autorizou_ranking        Boolean?                  @default(false)
-  autorizou_uso_nome       Boolean?                  @default(false)
-  autorizou_uso_imagem     Boolean?                  @default(false)
-  autorizacao_nome_imagem  Boolean?                  @default(false)
-  status_ranking           String?                   @default("ativo")
-  origem_cadastro          String?                   @default("ranking_do_bem")
-  metadata                 Json?                     @default("{}")
-  colecao_usuario          colecao_usuario[]
-  compras_ingressos        compras_ingressos[]
-  eventos                  eventos[]
-  membros_clube            membros_clube[]
-  pagamentos               pagamentos[]
-  pedidos_camisa           pedidos_camisa[]
-  pedidos_kit_alimentacao  pedidos_kit_alimentacao[]
-  pedidos_livro            pedidos_livro[]
-  ranking_pontuacoes       ranking_pontuacoes[]
-  usuarios_colecao         usuarios_colecao[]
-  vendas                   vendas[]
+  autorizou_ranking        Boolean?  @default(false)
+  autorizou_uso_nome       Boolean?  @default(false)
+  autorizou_uso_imagem     Boolean?  @default(false)
+  autorizacao_nome_imagem  Boolean?  @default(false)
+  status_ranking           String?   @default("ativo")
+  origem_cadastro          String?   @default("ranking_do_bem")
+  metadata                 Json?     @default("{}")
 
-  @@index([cidade], map: "idx_usuarios_cidade")
-  @@index([cnpj], map: "idx_usuarios_cnpj")
-  @@index([cpf], map: "idx_usuarios_cpf")
-  @@index([documento], map: "idx_usuarios_documento")
-  @@index([email], map: "idx_usuarios_email")
-  @@index([origem], map: "idx_usuarios_origem")
-  @@index([perfil], map: "idx_usuarios_perfil")
-  @@index([pontos(sort: Desc)], map: "idx_usuarios_pontos")
-  @@index([tipo_pessoa], map: "idx_usuarios_tipo_pessoa")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model public_users {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email      String    @unique
+  id         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String
   name       String?
   avatar_url String?
   created_at DateTime? @default(now()) @db.Timestamptz(6)
   updated_at DateTime? @default(now()) @db.Timestamptz(6)
 
   @@map("users")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model eventos {
-  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome             String
-  descricao        String?
-  data_evento      DateTime           @db.Timestamptz(6)
-  local            String
-  endereco         String?
-  cidade           String?            @default("Aracaju")
-  estado           String?            @default("SE")
-  imagem_url       String?
-  capacidade       Int?               @default(0)
-  status           String?            @default("ativo")
-  organizador_id   String?            @db.Uuid
-  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?          @default(now()) @db.Timestamptz(6)
-  acao_solidaria   String?
-  total_ingressos  Int?
-  hora_evento      DateTime?          @db.Time(6)
-  camisas          camisas[]
-  colecao_usuario  colecao_usuario[]
-  usuarios         usuarios?          @relation(fields: [organizador_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  ingressos        ingressos[]
-  lotes            lotes[]
-  usuarios_colecao usuarios_colecao[]
-  vendas           vendas[]
+  id              String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome            String
+  descricao       String?
+  data_evento     DateTime  @db.Timestamptz(6)
+  local           String
+  endereco        String?
+  cidade          String?   @default("Aracaju")
+  estado          String?   @default("SE")
+  imagem_url      String?
+  capacidade      Int?      @default(0)
+  status          String?   @default("ativo")
+  organizador_id  String?   @db.Uuid
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  acao_solidaria  String?
+  total_ingressos Int?
+  hora_evento     DateTime? @db.Time(6)
 
-  @@index([data_evento], map: "idx_eventos_data")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model lotes {
-  id                      String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  evento_id               String?             @db.Uuid
+  id                      String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evento_id               String?   @db.Uuid
   numero_lote             Int
-  nome                    String              @db.VarChar(100)
-  preco                   Decimal             @db.Decimal(10, 2)
+  nome                    String    @db.VarChar(100)
+  preco                   Decimal   @db.Decimal(10, 2)
   quantidade_total        Int
-  quantidade_vendida      Int?                @default(0)
-  is_especial             Boolean?            @default(false)
-  requer_colecao_completa Boolean?            @default(false)
-  status                  String?             @default("fechado") @db.VarChar(20)
+  quantidade_vendida      Int?      @default(0)
+  is_especial             Boolean?  @default(false)
+  requer_colecao_completa Boolean?  @default(false)
+  status                  String?   @default("fechado") @db.VarChar(20)
   ordem_abertura          Int?
-  created_at              DateTime?           @default(now()) @db.Timestamp(6)
-  kg_doacao               Decimal?            @default(1.00) @db.Decimal(5, 2)
-  compras_ingressos       compras_ingressos[]
-  ingressos               ingressos[]
-  eventos                 eventos?            @relation(fields: [evento_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_at              DateTime? @default(now()) @db.Timestamp(6)
+  kg_doacao               Decimal?  @default(1.00) @db.Decimal(5, 2)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model modelos_ingresso {
-  id                      String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  evento_id               String?     @db.Uuid
+  id                      String    @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  evento_id               String?   @db.Uuid
   numero                  Int
-  nome                    String      @db.VarChar(100)
+  nome                    String    @db.VarChar(100)
   descricao               String?
   imagem_url              String?
-  preco                   Decimal     @db.Decimal(10, 2)
+  preco                   Decimal   @db.Decimal(10, 2)
   quantidade_total        Int
-  quantidade_vendida      Int?        @default(0)
-  tipo                    String?     @default("normal") @db.VarChar(20)
-  requer_colecao_completa Boolean?    @default(false)
-  ativo                   Boolean?    @default(true)
-  created_at              DateTime?   @default(now()) @db.Timestamp(6)
+  quantidade_vendida      Int?      @default(0)
+  tipo                    String?   @default("normal") @db.VarChar(20)
+  requer_colecao_completa Boolean?  @default(false)
+  ativo                   Boolean?  @default(true)
+  created_at              DateTime? @default(now()) @db.Timestamp(6)
   numero_modelo           Int?
-  ingressos               ingressos[]
 
-  @@index([evento_id], map: "idx_modelos_evento")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ingressos {
-  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  evento_id          String?            @db.Uuid
+  id                 String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evento_id          String?   @db.Uuid
   nome               String
   descricao          String?
-  preco              Decimal            @db.Decimal(10, 2)
+  preco              Decimal   @db.Decimal(10, 2)
   quantidade_total   Int
-  quantidade_vendida Int?               @default(0)
-  status             String?            @default("disponivel")
-  created_at         DateTime?          @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime?          @default(now()) @db.Timestamptz(6)
-  lote_id            String?            @db.Uuid
-  modelo_id          String?            @db.Uuid
-  codigo             String?            @unique @db.VarChar(20)
-  nome_comprador     String?            @db.VarChar(255)
-  cpf_comprador      String?            @db.VarChar(14)
-  email_comprador    String?            @db.VarChar(255)
-  telefone_comprador String?            @db.VarChar(20)
-  preco_pago         Decimal?           @db.Decimal(10, 2)
+  quantidade_vendida Int?      @default(0)
+  status             String?   @default("disponivel")
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime? @default(now()) @db.Timestamptz(6)
+  lote_id            String?   @db.Uuid
+  modelo_id          String?   @db.Uuid
+  codigo             String?   @db.VarChar(20)
+  nome_comprador     String?   @db.VarChar(255)
+  cpf_comprador      String?   @db.VarChar(14)
+  email_comprador    String?   @db.VarChar(255)
+  telefone_comprador String?   @db.VarChar(20)
+  preco_pago         Decimal?  @db.Decimal(10, 2)
   qr_code_hash       String?
-  data_compra        DateTime?          @default(now()) @db.Timestamp(6)
-  data_pagamento     DateTime?          @db.Timestamp(6)
-  data_uso           DateTime?          @db.Timestamp(6)
-  compra_ingresso_id String?            @db.Uuid
-  usuario_id         String?            @db.Uuid
+  data_compra        DateTime? @default(now()) @db.Timestamp(6)
+  data_pagamento     DateTime? @db.Timestamp(6)
+  data_uso           DateTime? @db.Timestamp(6)
+  compra_ingresso_id String?   @db.Uuid
+  usuario_id         String?   @db.Uuid
   modelo_numero      Int?
-  eventos            eventos?           @relation(fields: [evento_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  lotes              lotes?             @relation(fields: [lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  modelos_ingresso   modelos_ingresso?  @relation(fields: [modelo_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  pagamentos         pagamentos[]
-  usuarios_colecao   usuarios_colecao[]
 
-  @@index([evento_id], map: "idx_ingressos_evento")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model compras_ingressos {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
   lote_id        String    @db.Uuid
   quantidade     Int       @default(1)
@@ -207,17 +181,14 @@ model compras_ingressos {
   evento_id      String?   @db.Uuid
   modelo_numero  Int?
   modelo_id      String?   @db.Uuid
-  lotes          lotes     @relation(fields: [lote_id], references: [id], onUpdate: NoAction)
-  usuarios       usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([lote_id], map: "idx_compras_ingressos_lote")
-  @@index([status], map: "idx_compras_ingressos_status")
-  @@index([usuario_id], map: "idx_compras_ingressos_usuario")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model colecao_usuario {
-  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id                 String?   @db.Uuid
   evento_id                  String?   @db.Uuid
   tem_modelo_1               Boolean?  @default(false)
@@ -241,15 +212,14 @@ model colecao_usuario {
   qtd_modelo_5               Int?      @default(0)
   qtd_modelo_6               Int?      @default(0)
   total_unidades             Int?      @default(0)
-  eventos                    eventos?  @relation(fields: [evento_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios                   usuarios? @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([usuario_id, evento_id])
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model usuario_colecao {
-  id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id               String    @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   usuario_id       String?   @db.Uuid
   evento_id        String?   @db.Uuid
   tem_modelo_1     Boolean?  @default(false)
@@ -262,91 +232,85 @@ model usuario_colecao {
   created_at       DateTime? @default(now()) @db.Timestamp(6)
   updated_at       DateTime? @default(now()) @db.Timestamp(6)
 
-  @@unique([usuario_id, evento_id])
-  @@index([usuario_id, evento_id], map: "idx_colecao_usuario_evento")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model usuarios_colecao {
-  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id      String?    @db.Uuid
-  compra_id       String?    @db.Uuid
-  evento_id       String?    @db.Uuid
-  ingresso_id     String?    @db.Uuid
-  codigo_ingresso String?    @unique
+  id              String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id      String?   @db.Uuid
+  compra_id       String?   @db.Uuid
+  evento_id       String?   @db.Uuid
+  ingresso_id     String?   @db.Uuid
+  codigo_ingresso String?
   qr_code         String?
-  usado           Boolean?   @default(false)
-  data_uso        DateTime?  @db.Timestamptz(6)
-  created_at      DateTime?  @default(now()) @db.Timestamptz(6)
-  eventos         eventos?   @relation(fields: [evento_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  ingressos       ingressos? @relation(fields: [ingresso_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios        usuarios?  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  usado           Boolean?  @default(false)
+  data_uso        DateTime? @db.Timestamptz(6)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([usuario_id], map: "idx_colecao_usuario")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pagamentos {
-  id                    String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ingresso_id           String?    @db.Uuid
-  usuario_id            String?    @db.Uuid
-  mp_payment_id         String?    @db.VarChar(100)
-  mp_preference_id      String?    @db.VarChar(100)
-  mp_external_reference String?    @db.VarChar(100)
-  valor                 Decimal    @db.Decimal(10, 2)
-  taxa_mp               Decimal?   @db.Decimal(10, 2)
-  valor_liquido         Decimal?   @db.Decimal(10, 2)
-  metodo_pagamento      String?    @db.VarChar(50)
-  status                String?    @default("pending") @db.VarChar(30)
-  status_detail         String?    @db.VarChar(100)
-  data_criacao          DateTime?  @default(now()) @db.Timestamp(6)
-  data_aprovacao        DateTime?  @db.Timestamp(6)
-  data_atualizacao      DateTime?  @db.Timestamp(6)
-  compra_ingresso_id    String?    @db.Uuid
-  evento_id             String?    @db.Uuid
-  ingressos             ingressos? @relation(fields: [ingresso_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios              usuarios?  @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                    String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ingresso_id           String?   @db.Uuid
+  usuario_id            String?   @db.Uuid
+  mp_payment_id         String?   @db.VarChar(100)
+  mp_preference_id      String?   @db.VarChar(100)
+  mp_external_reference String?   @db.VarChar(100)
+  valor                 Decimal   @db.Decimal(10, 2)
+  taxa_mp               Decimal?  @db.Decimal(10, 2)
+  valor_liquido         Decimal?  @db.Decimal(10, 2)
+  metodo_pagamento      String?   @db.VarChar(50)
+  status                String?   @default("pending") @db.VarChar(30)
+  status_detail         String?   @db.VarChar(100)
+  data_criacao          DateTime? @default(now()) @db.Timestamp(6)
+  data_aprovacao        DateTime? @db.Timestamp(6)
+  data_atualizacao      DateTime? @db.Timestamp(6)
+  compra_ingresso_id    String?   @db.Uuid
+  evento_id             String?   @db.Uuid
 
-  @@index([mp_payment_id], map: "idx_pagamentos_mp_id")
-  @@index([status], map: "idx_pagamentos_status")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model camisas {
-  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  evento_id     String?           @db.Uuid
-  nome          String            @db.VarChar(150)
+  id            String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evento_id     String?   @db.Uuid
+  nome          String    @db.VarChar(150)
   descricao     String?
-  tecido        String            @db.VarChar(20)
-  preco         Decimal           @db.Decimal(10, 2)
+  tecido        String    @db.VarChar(20)
+  preco         Decimal   @db.Decimal(10, 2)
   imagem_url    String?
-  pre_venda_ini DateTime?         @db.Timestamptz(6)
-  pre_venda_fim DateTime?         @db.Timestamptz(6)
-  data_entrega  DateTime?         @db.Timestamptz(6)
-  ativo         Boolean?          @default(true)
-  created_at    DateTime?         @default(now()) @db.Timestamptz(6)
-  tamanhos      camisa_tamanhos[]
-  eventos       eventos?          @relation(fields: [evento_id], references: [id], onUpdate: NoAction)
-  pedidos       pedidos_camisa[]
+  pre_venda_ini DateTime? @db.Timestamptz(6)
+  pre_venda_fim DateTime? @db.Timestamptz(6)
+  data_entrega  DateTime? @db.Timestamptz(6)
+  ativo         Boolean?  @default(true)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([evento_id], map: "idx_camisas_evento")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model camisa_tamanhos {
-  id                 String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  camisa_id          String  @db.Uuid
-  tamanho            String  @db.VarChar(10)
-  quantidade_total   Int     @default(0)
-  quantidade_vendida Int?    @default(0)
-  camisas            camisas @relation(fields: [camisa_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                 String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  camisa_id          String @db.Uuid
+  tamanho            String @db.VarChar(10)
+  quantidade_total   Int    @default(0)
+  quantidade_vendida Int?   @default(0)
 
-  @@unique([camisa_id, tamanho])
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedidos_camisa {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
   camisa_id      String    @db.Uuid
   tamanho        String    @db.VarChar(10)
@@ -358,116 +322,110 @@ model pedidos_camisa {
   payment_method String?
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
-  camisas        camisas   @relation(fields: [camisa_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios       usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([usuario_id], map: "idx_pedidos_camisa_usuario")
-  @@index([status], map: "idx_pedidos_camisa_status")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model planos_clube {
-  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome          String          @db.VarChar(100)
-  descricao     String?
-  preco         Decimal         @db.Decimal(10, 2)
-  ciclo         String          @db.VarChar(20)
-  beneficios    String?
-  ativo         Boolean?        @default(true)
-  created_at    DateTime?       @default(now()) @db.Timestamptz(6)
-  membros_clube membros_clube[]
+  id         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String    @db.VarChar(100)
+  descricao  String?
+  preco      Decimal   @db.Decimal(10, 2)
+  ciclo      String    @db.VarChar(20)
+  beneficios String?
+  ativo      Boolean?  @default(true)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model membros_clube {
-  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id            String?                 @db.Uuid
-  plano_id              String                  @db.Uuid
-  status                String?                 @default("ativo") @db.VarChar(20)
-  data_inicio           DateTime?               @default(now()) @db.Timestamptz(6)
-  data_proxima_cobranca DateTime?               @db.Timestamptz(6)
-  data_cancelamento     DateTime?               @db.Timestamptz(6)
+  id                    String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id            String?   @db.Uuid
+  plano_id              String    @db.Uuid
+  status                String?   @default("ativo") @db.VarChar(20)
+  data_inicio           DateTime? @default(now()) @db.Timestamptz(6)
+  data_proxima_cobranca DateTime? @db.Timestamptz(6)
+  data_cancelamento     DateTime? @db.Timestamptz(6)
   payment_id            String?
-  created_at            DateTime?               @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
   nome                  String?
-  cpf                   String?                 @unique(map: "membros_clube_cpf_uidx")
+  cpf                   String?
   email                 String?
   telefone              String?
-  plano                 String?                 @default("Guardião")
-  total_compras         Int                     @default(0)
-  total_kg_alimentos    Decimal                 @default(0) @db.Decimal
-  kg_alimentos          Decimal                 @default(0) @db.Decimal
-  total_contribuido     Decimal                 @default(0) @db.Decimal
-  clube_membros_pedidos clube_membros_pedidos[]
-  compras_clube         compras_clube[]
-  planos_clube          planos_clube            @relation(fields: [plano_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios              usuarios?               @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  pedidos_clube         pedidos_clube[]
+  plano                 String?   @default("Guardião")
+  total_compras         Int       @default(0)
+  total_kg_alimentos    Decimal   @default(0) @db.Decimal
+  kg_alimentos          Decimal   @default(0) @db.Decimal
+  total_contribuido     Decimal   @default(0) @db.Decimal
 
-  @@index([usuario_id], map: "idx_membros_clube_usuario")
-  @@index([status], map: "idx_membros_clube_status")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model kits_alimentacao {
-  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome                    String                    @db.VarChar(100)
-  descricao               String?
-  preco                   Decimal                   @db.Decimal(10, 2)
-  kg_doacao               Decimal?                  @default(0) @db.Decimal(5, 2)
-  categoria               String?                   @db.VarChar(20)
-  imagem_url              String?
-  ativo                   Boolean?                  @default(true)
-  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
-  pedidos_kit_alimentacao pedidos_kit_alimentacao[]
+  id         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String    @db.VarChar(100)
+  descricao  String?
+  preco      Decimal   @db.Decimal(10, 2)
+  kg_doacao  Decimal?  @default(0) @db.Decimal(5, 2)
+  categoria  String?   @db.VarChar(20)
+  imagem_url String?
+  ativo      Boolean?  @default(true)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedidos_kit_alimentacao {
-  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  usuario_id       String           @db.Uuid
-  kit_id           String           @db.Uuid
-  quantidade       Int              @default(1)
-  valor_unitario   Decimal          @db.Decimal(10, 2)
-  valor_total      Decimal          @db.Decimal(10, 2)
-  status           String?          @default("pendente") @db.VarChar(20)
-  payment_id       String?
-  payment_method   String?
-  created_at       DateTime?        @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?        @default(now()) @db.Timestamptz(6)
-  kits_alimentacao kits_alimentacao @relation(fields: [kit_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios         usuarios         @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  kit_id         String    @db.Uuid
+  quantidade     Int       @default(1)
+  valor_unitario Decimal   @db.Decimal(10, 2)
+  valor_total    Decimal   @db.Decimal(10, 2)
+  status         String?   @default("pendente") @db.VarChar(20)
+  payment_id     String?
+  payment_method String?
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([usuario_id], map: "idx_pedidos_kit_usuario")
-  @@index([status], map: "idx_pedidos_kit_status")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model livros {
-  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome             String          @db.VarChar(150)
+  id               String         @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome             String         @db.VarChar(150)
   numero_edicao    Int
   descricao        String?
-  inclui_box       Boolean?        @default(false)
-  preco_nao_membro Decimal         @db.Decimal(10, 2)
-  preco_membro     Decimal         @db.Decimal(10, 2)
+  inclui_box       Boolean?       @default(false)
+  preco_nao_membro Decimal        @db.Decimal(10, 2)
+  preco_membro     Decimal        @db.Decimal(10, 2)
   imagem_url       String?
-  ativo            Boolean?        @default(true)
-  created_at       DateTime?       @default(now()) @db.Timestamptz(6)
-  categoria        CategoriaLivro  @default(JORNADA_HOT_DOGUERES)
-  data_lancamento  DateTime?       @db.Timestamptz(6)
-  disponivel       Boolean         @default(true)
-  updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
-  pedidos_livro    pedidos_livro[]
+  ativo            Boolean?       @default(true)
+  created_at       DateTime?      @default(now()) @db.Timestamptz(6)
+  categoria        CategoriaLivro @default(JORNADA_HOT_DOGUERES)
+  data_lancamento  DateTime?      @db.Timestamptz(6)
+  disponivel       Boolean        @default(true)
+  updated_at       DateTime?      @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedidos_livro {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
   livro_id       String    @db.Uuid
   quantidade     Int       @default(1)
@@ -479,15 +437,14 @@ model pedidos_livro {
   payment_method String?
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
-  livros         livros    @relation(fields: [livro_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  usuarios       usuarios  @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([usuario_id], map: "idx_pedidos_livro_usuario")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model compras {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id             String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id        String    @db.Uuid
   nome_item      String    @db.VarChar(255)
   categoria      String?   @db.VarChar(100)
@@ -500,11 +457,13 @@ model compras {
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model notificacoes {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id String    @db.Uuid
   evento_id  String?   @db.Uuid
   tipo       String    @db.VarChar(50)
@@ -513,11 +472,13 @@ model notificacoes {
   lida       Boolean?  @default(false)
   criado_em  DateTime? @default(now()) @db.Timestamp(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model vendas {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id              String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   evento_id       String?   @db.Uuid
   compra_id       String?   @db.Uuid
   vendedor_id     String?   @db.Uuid
@@ -526,14 +487,14 @@ model vendas {
   valor_liquido   Decimal   @db.Decimal(10, 2)
   status          String?   @default("pendente")
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  eventos         eventos?  @relation(fields: [evento_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  usuarios        usuarios? @relation(fields: [vendedor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model clube_membros {
-  id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                          String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   pessoa_id                   String    @db.Uuid
   plano                       String
   valor                       Decimal   @db.Decimal(10, 2)
@@ -541,20 +502,18 @@ model clube_membros {
   status                      String    @default("iniciando")
   mercado_pago_preapproval_id String?
   mercado_pago_init_point     String?
-  external_reference          String?   @unique
+  external_reference          String?
   created_at                  DateTime? @default(now()) @db.Timestamptz(6)
   updated_at                  DateTime? @default(now()) @db.Timestamptz(6)
-  pessoas                     pessoas   @relation(fields: [pessoa_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([pessoa_id], map: "idx_clube_membros_pessoa_id")
-  @@index([plano], map: "idx_clube_membros_plano")
-  @@index([status], map: "idx_clube_membros_status")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedidos {
-  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference         String    @unique @default(dbgenerated("('pedido-'::text || (gen_random_uuid())::text)"))
+  id                         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference         String    @default(dbgenerated("('pedido-'::text || (gen_random_uuid())::text)"))
   preference_id              String?
   payment_id                 String?
   status                     String    @default("aguardando_pagamento")
@@ -597,153 +556,64 @@ model pedidos {
   projeto                    String?
   termometro                 String?
 
-  @@index([created_at(sort: Desc)])
-  @@index([external_reference])
-  @@index([status])
-  @@index([categoria], map: "idx_pedidos_categoria")
-  @@index([projeto], map: "idx_pedidos_projeto")
-  @@index([status, projeto, termometro, categoria], map: "idx_pedidos_projeto_revela_consulta")
-  @@index([status], map: "idx_pedidos_status")
-  @@index([termometro], map: "idx_pedidos_termometro")
-  @@index([mercado_pago_preference_id])
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pessoas {
-  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome          String
-  email         String          @unique
-  whatsapp      String?
-  origem        String?         @default("site")
-  created_at    DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime?       @default(now()) @db.Timestamptz(6)
-  clube_membros clube_membros[]
+  id         String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String
+  email      String
+  whatsapp   String?
+  origem     String?   @default("site")
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model colecionador_pastas {
-  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  cpf                    String                   @unique
-  nome                   String?
-  email                  String?
-  telefone               String?
-  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
-  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
-  colecionador_ingressos colecionador_ingressos[]
+  id         String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cpf        String
+  nome       String?
+  email      String?
+  telefone   String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([cpf], map: "idx_colecionador_pastas_cpf")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model colecionador_ingressos {
-  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  pasta_id           String              @db.Uuid
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pasta_id           String   @db.Uuid
   external_reference String?
   ingresso_id        String
   titulo             String
   descricao          String
   imagem             String
   tag                String
-  especial           Boolean             @default(false)
-  quantidade         Int                 @default(1)
-  status             String              @default("pendente")
+  especial           Boolean  @default(false)
+  quantidade         Int      @default(1)
+  status             String   @default("pendente")
   nome_eternizado    String?
-  metadata           Json                @default("{}")
-  created_at         DateTime            @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime            @default(now()) @db.Timestamptz(6)
-  pasta              colecionador_pastas @relation(fields: [pasta_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@unique([pasta_id, external_reference, ingresso_id], map: "colecionador_ingressos_unico_por_compra")
-  @@index([external_reference], map: "idx_colecionador_ingressos_external_reference")
-  @@index([pasta_id], map: "idx_colecionador_ingressos_pasta")
-  @@index([pasta_id], map: "idx_colecionador_ingressos_pasta_id")
-  @@schema("public")
-}
-
-model backup_pedidos_antes_zerar_termometros_2026_12_07 {
-  id                         String?   @db.Uuid
-  external_reference         String?
-  preference_id              String?
-  payment_id                 String?
-  status                     String?
-  tipo                       String?
-  produto                    String?
-  categoria                  String?
-  tamanho                    String?
-  nome_comprador             String?
-  email_comprador            String?
-  whatsapp                   String?
-  quantidade                 Int?
-  valor_unitario             Decimal?  @db.Decimal
-  valor_frete                Decimal?  @db.Decimal
-  total_produtos             Decimal?  @db.Decimal
-  total_pedido               Decimal?  @db.Decimal
-  forma_entrega              String?
-  cep                        String?
-  servico_frete              String?
-  prazo_frete                String?
-  endereco_entrega           Json?
-  mercado_pago_metadata      Json?
-  created_at                 DateTime? @db.Timestamptz(6)
-  updated_at                 DateTime? @db.Timestamptz(6)
-  cpf_comprador              String?
-  evento_id                  String?
-  nome_evento                String?
-  ano_colecao                Int?
-  ingresso_modelo_id         String?
-  kg_alimentos               Int?
-  plano                      String?
-  metadata                   Json?
-  mercado_pago_preference_id String?
-  mercado_pago_init_point    String?
-  mercado_pago_payment_id    String?
-  cpf                        String?
-  valor_total                Decimal?  @db.Decimal(10, 2)
-  modalidade_entrega         String?
-  retirada_no_local          Boolean?
-  titulo                     String?
-  projeto                    String?
-  termometro                 String?
+  metadata           Json     @default("{}")
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
   @@ignore
   @@schema("public")
 }
 
-model backup_ranking_pontuacoes_antes_zerar_2026_12_07 {
-  id                     String?   @db.Uuid
-  usuario_id             String?   @db.Uuid
-  participante_nome      String?
-  participante_documento String?
-  participante_email     String?
-  participante_telefone  String?
-  categoria              String?
-  origem                 String?
-  tipo_acao              String?
-  descricao              String?
-  pontos                 Int?
-  quantidade             Decimal?  @db.Decimal(12, 2)
-  multiplicador          Decimal?  @db.Decimal(12, 2)
-  referencia_tabela      String?
-  referencia_id          String?
-  external_reference     String?
-  payment_id             String?
-  status                 String?
-  aprovado               Boolean?
-  validado_por           String?   @db.Uuid
-  validado_em            DateTime? @db.Timestamptz(6)
-  observacao             String?
-  metadata               Json?
-  created_at             DateTime? @db.Timestamptz(6)
-  updated_at             DateTime? @db.Timestamptz(6)
-
-  @@ignore
-  @@schema("public")
-}
-
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model clube_compras_processadas {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference String   @unique
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
   usuario_id         String   @db.Uuid
   membro_id          String?  @db.Uuid
   cpf                String
@@ -757,72 +627,76 @@ model clube_compras_processadas {
   kg_alimentos       Decimal  @default(0) @db.Decimal
   created_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model clube_membros_pedidos {
-  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference String         @unique(map: "clube_membros_pedidos_external_reference_unique")
-  membro_id          String?        @db.Uuid
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
+  membro_id          String?  @db.Uuid
   nome               String?
   cpf                String?
   email              String?
   telefone           String?
   plano              String?
-  valor              Decimal        @default(0) @db.Decimal
-  ciclo              String?        @default("MENSAL")
-  kg_alimentos       Decimal        @default(0) @db.Decimal
-  status             String         @default("pago")
-  created_at         DateTime       @default(now()) @db.Timestamptz(6)
-  membros_clube      membros_clube? @relation(fields: [membro_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  valor              Decimal  @default(0) @db.Decimal
+  ciclo              String?  @default("MENSAL")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  status             String   @default("pago")
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model compras_clube {
-  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  external_reference String        @unique
-  membro_id          String        @db.Uuid
-  usuario_id         String        @db.Uuid
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  external_reference String
+  membro_id          String   @db.Uuid
+  usuario_id         String   @db.Uuid
   plano              String
-  valor              Decimal       @db.Decimal(10, 2)
-  ciclo              String        @default("MENSAL")
-  kg_alimentos       Decimal       @default(0) @db.Decimal
-  status             String        @default("pago")
-  created_at         DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime      @default(now()) @db.Timestamptz(6)
-  plano_id           String?       @db.Uuid
-  membros_clube      membros_clube @relation(fields: [membro_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  valor              Decimal  @db.Decimal(10, 2)
+  ciclo              String   @default("MENSAL")
+  kg_alimentos       Decimal  @default(0) @db.Decimal
+  status             String   @default("pago")
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  plano_id           String?  @db.Uuid
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model contador_paginas {
-  path                        String                        @id
-  titulo                      String?
-  total_acessos               BigInt                        @default(0)
-  visitantes_unicos           BigInt                        @default(0)
-  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
-  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
-  contador_paginas_visitantes contador_paginas_visitantes[]
+  path              String
+  titulo            String?
+  total_acessos     BigInt   @default(0)
+  visitantes_unicos BigInt   @default(0)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
 
-  @@index([total_acessos(sort: Desc)], map: "idx_contador_paginas_total_acessos")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model contador_paginas_visitantes {
-  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  path             String
-  visitante_id     String
-  created_at       DateTime         @default(now()) @db.Timestamptz(6)
-  contador_paginas contador_paginas @relation(fields: [path], references: [path], onDelete: Cascade, onUpdate: NoAction)
+  id           String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  path         String
+  visitante_id String
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
 
-  @@unique([path, visitante_id], map: "contador_paginas_visitantes_path_visitante_unique")
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ingressos_estoque {
-  numero                Int      @id
+  numero                Int
   nome                  String
   preco                 Decimal  @db.Decimal(10, 2)
   alimento_kg           Int
@@ -831,11 +705,13 @@ model ingressos_estoque {
   especial              Boolean  @default(false)
   criado_em             DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model parceiros_empresas {
-  id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                           String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nome_empresa                 String
   cnpj                         String?
   segmento                     String?
@@ -868,92 +744,92 @@ model parceiros_empresas {
   modalidade                   String?  @default("parceiro")
   observacoes                  String?
 
-  @@index([cnpj])
-  @@index([created_at(sort: Desc)])
-  @@index([email])
-  @@index([modalidade])
-  @@index([status])
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedido_itens_clube {
-  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  pedido_id            String        @db.Uuid
+  id                   String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedido_id            String   @db.Uuid
   numero               Int
   nome                 String
   quantidade           Int
-  valor_unitario       Decimal       @db.Decimal(10, 2)
+  valor_unitario       Decimal  @db.Decimal(10, 2)
   alimento_kg_unitario Int
-  valor_total          Decimal       @db.Decimal(10, 2)
+  valor_total          Decimal  @db.Decimal(10, 2)
   alimento_total_kg    Int
-  criado_em            DateTime      @default(now()) @db.Timestamptz(6)
-  pedidos_clube        pedidos_clube @relation(fields: [pedido_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  criado_em            DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model pedidos_clube {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  membro_id          String?              @db.Uuid
-  cpf                String
-  nome               String
-  email              String?
-  status             String               @default("reservado")
-  quantidade_comum   Int                  @default(0)
-  incluir_especial   Boolean              @default(false)
-  quantidade_total   Int                  @default(0)
-  valor_total        Decimal              @default(0) @db.Decimal(10, 2)
-  alimento_total_kg  Int                  @default(0)
-  criado_em          DateTime             @default(now()) @db.Timestamptz(6)
-  pedido_itens_clube pedido_itens_clube[]
-  membros_clube      membros_clube?       @relation(fields: [membro_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membro_id         String?  @db.Uuid
+  cpf               String
+  nome              String
+  email             String?
+  status            String   @default("reservado")
+  quantidade_comum  Int      @default(0)
+  incluir_especial  Boolean  @default(false)
+  quantidade_total  Int      @default(0)
+  valor_total       Decimal  @default(0) @db.Decimal(10, 2)
+  alimento_total_kg Int      @default(0)
+  criado_em         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ranking_contribuicoes_empresas {
-  id                      String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  empresa_nome            String
-  empresa_documento       String?
-  tipo_ranking            String
-  item_id                 String                  @db.Uuid
-  item_nome               String?
-  categoria_item          String?
-  quantidade              Decimal                 @db.Decimal(12, 2)
-  unidade                 String?
-  pontos_por_unidade      Decimal?                @db.Decimal(12, 2)
-  pontos_total            Decimal?                @db.Decimal(14, 2)
-  status                  String                  @default("aprovado")
-  data_contribuicao       DateTime                @default(dbgenerated("CURRENT_DATE")) @db.Date
-  observacao              String?
-  referencia_evento       String?
-  created_at              DateTime                @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime                @default(now()) @db.Timestamptz(6)
-  ranking_itens_pontuacao ranking_itens_pontuacao @relation(fields: [item_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_nome       String
+  empresa_documento  String?
+  tipo_ranking       String
+  item_id            String   @db.Uuid
+  item_nome          String?
+  categoria_item     String?
+  quantidade         Decimal  @db.Decimal(12, 2)
+  unidade            String?
+  pontos_por_unidade Decimal? @db.Decimal(12, 2)
+  pontos_total       Decimal? @db.Decimal(14, 2)
+  status             String   @default("aprovado")
+  data_contribuicao  DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  observacao         String?
+  referencia_evento  String?
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ranking_itens_pontuacao {
-  id                             String                           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug                           String                           @unique
-  tipo_ranking                   String
-  categoria_item                 String
-  nome                           String
-  unidade                        String
-  pontos_por_unidade             Decimal                          @db.Decimal(12, 2)
-  sugestao_minima                Decimal?                         @db.Decimal(12, 2)
-  ativo                          Boolean                          @default(true)
-  observacao                     String?
-  created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
-  updated_at                     DateTime                         @default(now()) @db.Timestamptz(6)
-  ranking_contribuicoes_empresas ranking_contribuicoes_empresas[]
+  id                 String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug               String
+  tipo_ranking       String
+  categoria_item     String
+  nome               String
+  unidade            String
+  pontos_por_unidade Decimal  @db.Decimal(12, 2)
+  sugestao_minima    Decimal? @db.Decimal(12, 2)
+  ativo              Boolean  @default(true)
+  observacao         String?
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
 
+  @@ignore
   @@schema("public")
 }
 
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model ranking_pontuacoes {
-  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                     String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id             String?   @db.Uuid
   participante_nome      String
   participante_documento String?
@@ -982,28 +858,8 @@ model ranking_pontuacoes {
   valor                  Decimal?  @default(0) @db.Decimal
   criado_em              DateTime? @default(now()) @db.Timestamptz(6)
   data_pontuacao         DateTime? @default(now()) @db.Timestamptz(6)
-  usuarios               usuarios? @relation(fields: [usuario_id], references: [id], onUpdate: NoAction)
 
-  @@index([aprovado], map: "idx_ranking_pontuacoes_aprovado")
-  @@index([categoria], map: "idx_ranking_pontuacoes_categoria")
-  @@index([created_at(sort: Desc)], map: "idx_ranking_pontuacoes_created_at")
-  @@index([criado_em], map: "idx_ranking_pontuacoes_criado_em")
-  @@index([external_reference], map: "idx_ranking_pontuacoes_external_reference")
-  @@index([participante_documento], map: "idx_ranking_pontuacoes_participante_documento")
-  @@index([participante_email], map: "idx_ranking_pontuacoes_participante_email")
-  @@index([payment_id], map: "idx_ranking_pontuacoes_payment_id")
-  @@index([pontos(sort: Desc)], map: "idx_ranking_pontuacoes_pontos")
-  @@index([status], map: "idx_ranking_pontuacoes_status")
-  @@index([tipo_acao], map: "idx_ranking_pontuacoes_tipo_acao")
-  @@index([usuario_id], map: "idx_ranking_pontuacoes_usuario_id")
-  @@index([categoria])
-  @@index([created_at(sort: Desc)])
-  @@index([participante_documento], map: "ranking_pontuacoes_documento_idx")
-  @@index([external_reference])
-  @@index([origem])
-  @@index([status])
-  @@index([tipo_acao])
-  @@index([usuario_id])
+  @@ignore
   @@schema("public")
 }
 
