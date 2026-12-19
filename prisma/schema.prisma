@@ -64,6 +64,10 @@ model usuarios {
   usuario_colecao           usuario_colecao[]
   usuarios_colecao          usuarios_colecao[]
 
+  ingressos          ingressos[]
+  notificacoes       notificacoes[]
+  ranking_pontuacoes ranking_pontuacoes[]
+
   @@schema("public")
 }
 
