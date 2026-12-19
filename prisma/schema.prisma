@@ -50,7 +50,7 @@ model usuarios {
   origem_cadastro          String?   @default("ranking_do_bem")
   metadata                 Json?     @default("{}")
 
-  @@ignore
+ 
   @@schema("public")
 }
 
