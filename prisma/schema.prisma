@@ -13,7 +13,7 @@ model usuarios {
   id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   auth_id                  String?   @db.Uuid
   nome                     String
-  email                    String
+  email                    String    @unique
   telefone                 String?
   cpf                      String?
   avatar_url               String?
