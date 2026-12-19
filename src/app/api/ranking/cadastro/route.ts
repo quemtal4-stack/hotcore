@@ -194,8 +194,17 @@ export async function POST(request: NextRequest) {
       return json(400, { ok: false, erro: "Informe um CPF valido." });
     }
 
-    if (perfil === "empresa" && (!cnpj || cnpj.length !== 14)) {
-      return json(400, { ok: false, erro: "Informe um CNPJ valido." });
+    if (perfil === "empresa") {
+      if (!nomeEmpresa || nomeEmpresa.length < 2) {
+        return json(400, {
+          ok: false,
+          erro: "Informe o nome da empresa.",
+        });
+      }
+
+      if (!cnpj || cnpj.length !== 14) {
+        return json(400, { ok: false, erro: "Informe um CNPJ valido." });
+      }
     }
 
     if (!autorizacao) {
@@ -205,8 +214,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Dados que serao salvos/atualizados
-    // Mapeados para as colunas reais existentes no banco
+    // Dados comuns para create ou update
     const dadosComuns = {
       nome: nomePublico,
       email,
@@ -229,12 +237,12 @@ export async function POST(request: NextRequest) {
       razao_social: perfil === "empresa" ? nomeEmpresa : null,
       nome_responsavel: responsavel || nomePublico,
 
-      autoriza_uso_nome_imagem: true,
-      autorizacao_imagem_nome: true,
-      autorizou_ranking: true,
-      autorizou_uso_nome: true,
-      autorizou_uso_imagem: true,
-      autorizacao_nome_imagem: true,
+      autoriza_uso_nome_imagem: autorizacao,
+      autorizacao_imagem_nome: autorizacao,
+      autorizou_ranking: autorizacao,
+      autorizou_uso_nome: autorizacao,
+      autorizou_uso_imagem: autorizacao,
+      autorizacao_nome_imagem: autorizacao,
 
       texto_autorizacao: textoAutorizacao,
       data_autorizacao: new Date(dataAutorizacao),
@@ -246,15 +254,25 @@ export async function POST(request: NextRequest) {
         tipoRanking: tipoRanking,
         perfil: perfil,
         cadastrado_via: "ranking-do-bem",
+        autorizado_em: dataAutorizacao,
       },
     };
 
     const agora = new Date();
 
-    // O modelo exige o campo id como chave única; busca o usuário pelo e-mail
-    // antes de decidir entre atualizar ou criar.
+    // Busca por e-mail, CPF ou CNPJ para evitar duplicatas
+    const filtrosWhere: Array<Record<string, unknown>> = [{ email }];
+
+    if (cpf) {
+      filtrosWhere.push({ cpf });
+    }
+
+    if (cnpj) {
+      filtrosWhere.push({ cnpj });
+    }
+
     const usuarioExistente = await prisma.usuarios.findFirst({
-      where: { email },
+      where: { OR: filtrosWhere },
     });
 
     const usuario = usuarioExistente
