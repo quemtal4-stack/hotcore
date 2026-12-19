@@ -51,7 +51,7 @@ type PedidoKitRankingDb = {
 
 type PedidoLivroRankingDb = {
   quantidade: number;
-  livros: {
+  livro: {
     numero_edicao: number;
     inclui_box: boolean | null;
   } | null;
@@ -472,7 +472,7 @@ function calcularPontuacaoUsuario(
   );
 
   const pontosLivros = usuario.pedidos_livro.reduce((total, pedido) => {
-    const livro = pedido.livros;
+    const livro = pedido.livro;
 
     if (!livro) return total;
 
@@ -594,7 +594,7 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
           where: { status: { in: STATUS_APROVADOS } },
           select: {
             quantidade: true,
-            livros: {
+            livro: {
               select: {
                 numero_edicao: true,
                 inclui_box: true,
@@ -654,9 +654,18 @@ async function carregarParticipantesBanco(): Promise<ParticipanteRanking[]> {
       }
     }
 
-    const participantesBase: ParticipanteRanking[] = [];
+        console.log("TIPO de usuarios:", typeof usuarios);
+        console.log("É array?", Array.isArray(usuarios));
+        console.log("usuarios:", usuarios);
 
-    (usuarios as UsuarioRankingDb[]).forEach((usuario) => {
+    const participantesBase: ParticipanteRanking[] = [];
+   if (!Array.isArray(usuarios)) {
+  console.error("usuarios não é um array:", usuarios);
+  return [];
+}
+
+usuarios.forEach((usuario) => {
+
       const categoria = obterCategoriaUsuario(usuario.tipo);
       const segmentoEmpresa =
         categoria === "empresa" ? obterSegmentoEmpresa(usuario.tipo) : undefined;
