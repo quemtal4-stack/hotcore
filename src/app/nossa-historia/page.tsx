@@ -440,13 +440,13 @@ export default function NossaHistoriaPage() {
                 className="relative block h-[280px] overflow-hidden rounded-[1.1rem] bg-[#F7ECD8] sm:h-[420px]"
               >
                 <Image
-                  src="/images/painel-hot-dogueres.png"
-                  alt="Painel com registros da Hot Dogueres"
-                  fill
-                  priority
-                  sizes="100vw"
-                  className="object-contain p-3"
-                />
+             
+  src="/images/painel-hot-dogueres.png"
+  alt="Painel Hot Dogueres"
+  fill
+  sizes="(max-width: 768px) 100vw, 50vw"
+  priority
+/>
                 <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-[#2D2A26]/85 px-4 py-2 text-xs font-bold text-white">
                   Clique para ampliar
                 </span>
