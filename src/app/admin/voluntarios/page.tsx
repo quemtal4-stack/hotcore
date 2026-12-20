@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AdminHeader } from "@/admin/AdminHeader";
+import { AdminHeader } from "@/app/admin/AdminHeader";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+
+
 import {
   Search,
   Phone,
