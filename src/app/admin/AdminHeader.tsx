@@ -24,6 +24,7 @@ const links = [
   { href: "/admin/relatorios", label: "Relatórios" },
   { href: "/admin/cotas-parcerias", label: "Cotas e Parcerias" },
   { href: "/admin/impacto-social", label: "Impacto Social" },
+  { href: "/admin/voluntarios", label: "Voluntários" },
   { href: "/admin/lives", label: "Lives" },
   { href: "/admin/teste-compra", label: "Teste Compra" },
 ];
@@ -40,7 +41,7 @@ export function AdminHeader({
   const textoSubtitulo =
     descricao ??
     subtitulo ??
-    "Gerencie pedidos, produtos, impacto social, cotas de parceria e lives da Hot Dogueres.";
+    "Gerencie pedidos, produtos, impacto social, cotas de parceria, voluntários e lives da Hot Dogueres.";
 
   async function handleLogout() {
     try {
