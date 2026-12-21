@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { AdminHeader } from "@/app/admin/AdminHeader";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-
-
 import {
   Search,
   Phone,
@@ -15,6 +13,10 @@ import {
   Loader2,
   UserCheck,
   UserX,
+  Printer,
+  Users,
+  UserPlus,
+  CheckCircle,
 } from "lucide-react";
 
 type Voluntario = {
@@ -31,6 +33,36 @@ type Voluntario = {
   created_at: string;
   inscricoes_count?: number;
 };
+
+function formatarData(data: string | null | undefined) {
+  if (!data) return "—";
+
+  try {
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).format(new Date(data));
+  } catch {
+    return data;
+  }
+}
+
+function contarPorStatus(voluntarios: Voluntario[]) {
+  const total = voluntarios.length;
+  const ativos = voluntarios.filter((v) => v.status === "ativo").length;
+  const selecionados = voluntarios.filter((v) => v.status === "selecionado").length;
+  const emAnalise = voluntarios.filter((v) => v.status === "em-analise").length;
+  const inativos = voluntarios.filter((v) => v.status === "inativo").length;
+
+  return {
+    total,
+    ativos,
+    selecionados,
+    emAnalise,
+    inativos,
+  };
+}
 
 export default function VoluntariosAdminPage() {
   const { usuario, carregando: carregandoAuth } = useAdminAuth();
@@ -92,6 +124,43 @@ export default function VoluntariosAdminPage() {
     }
   }
 
+  function imprimirListaAtivos() {
+    const conteudo = document.getElementById("lista-ativos-impressao");
+
+    if (!conteudo) return;
+
+    const janela = window.open("", "_blank", "width=800,height=600");
+
+    if (!janela) {
+      alert("Permita pop-ups para imprimir a lista de voluntários ativos.");
+      return;
+    }
+
+    janela.document.write(`
+      <html>
+        <head>
+          <title>Voluntários Ativos - Hot Dogueres</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #1f2937; }
+            h1 { font-size: 20px; margin-bottom: 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; }
+            th { background: #f3f4f6; font-weight: bold; }
+            tr:nth-child(even) { background: #f9fafb; }
+          </style>
+        </head>
+        <body>
+          <h1>Lista de Voluntários Ativos - Hot Dogueres</h1>
+          ${conteudo.innerHTML}
+          <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 500); };</script>
+        </body>
+      </html>
+    `);
+
+    janela.document.close();
+    janela.focus();
+  }
+
   const voluntariosFiltrados = voluntarios.filter((voluntario) => {
     const termoBusca = busca.toLowerCase();
     const correspondeBusca =
@@ -105,6 +174,9 @@ export default function VoluntariosAdminPage() {
 
     return correspondeBusca && correspondeStatus;
   });
+
+  const voluntariosAtivos = voluntarios.filter((v) => v.status === "ativo");
+  const resumo = contarPorStatus(voluntarios);
 
   if (carregandoAuth || carregando) {
     return (
@@ -131,6 +203,41 @@ export default function VoluntariosAdminPage() {
             {erro}
           </div>
         )}
+
+        {/* Painel de contadores */}
+        <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
+          <PainelCard
+            icone={<Users className="h-6 w-6 text-blue-600" />}
+            titulo="Total"
+            valor={resumo.total}
+            cor="bg-blue-100"
+          />
+          <PainelCard
+            icone={<CheckCircle className="h-6 w-6 text-green-600" />}
+            titulo="Ativos"
+            valor={resumo.ativos}
+            cor="bg-green-100"
+          />
+          <PainelCard
+            icone={<UserCheck className="h-6 w-6 text-emerald-600" />}
+            titulo="Selecionados"
+            valor={resumo.selecionados}
+            cor="bg-emerald-100"
+          />
+          <PainelCard
+            icone={<Loader2 className="h-6 w-6 text-yellow-600" />}
+            titulo="Em análise"
+            valor={resumo.emAnalise}
+            cor="bg-yellow-100"
+          />
+          <PainelCard
+            icone={<UserX className="h-6 w-6 text-gray-600" />}
+            titulo="Inativos"
+            valor={resumo.inativos}
+            cor="bg-gray-200"
+            className="col-span-2 md:col-span-1"
+          />
+        </section>
 
         {/* Filtros */}
         <section className="rounded-[2rem] bg-white p-6 shadow-xl">
@@ -231,9 +338,7 @@ export default function VoluntariosAdminPage() {
                         {voluntario.data_nascimento && (
                           <span className="flex items-center gap-1">
                             <Calendar size={14} />
-                            {new Date(
-                              voluntario.data_nascimento,
-                            ).toLocaleDateString("pt-BR")}
+                            {formatarData(voluntario.data_nascimento)}
                           </span>
                         )}
                       </div>
@@ -263,9 +368,7 @@ export default function VoluntariosAdminPage() {
 
                       <p className="text-xs font-bold text-gray-400">
                         Cadastrado em{" "}
-                        {new Date(voluntario.created_at).toLocaleDateString(
-                          "pt-BR",
-                        )}
+                        {formatarData(voluntario.created_at)}
                       </p>
                     </div>
 
@@ -304,6 +407,112 @@ export default function VoluntariosAdminPage() {
             </div>
           )}
         </section>
+
+        {/* Tabela de ativos para impressão */}
+        <section className="rounded-[2rem] bg-white p-6 shadow-xl">
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl font-black text-gray-950">
+                Voluntários Ativos
+              </h2>
+              <p className="text-sm font-bold text-gray-500">
+                Lista simplificada para impressão
+              </p>
+            </div>
+
+            <button
+              onClick={imprimirListaAtivos}
+              disabled={voluntariosAtivos.length === 0}
+              className="flex items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-3 text-sm font-black text-white transition hover:bg-red-700 disabled:opacity-50"
+            >
+              <Printer size={16} />
+              Imprimir lista
+            </button>
+          </div>
+
+          {voluntariosAtivos.length === 0 ? (
+            <div className="rounded-2xl bg-gray-50 p-8 text-center">
+              <p className="font-bold text-gray-600">
+                Nenhum voluntário ativo no momento.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto rounded-2xl border-2 border-gray-100">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-gray-50 text-xs font-black uppercase text-gray-500">
+                    <tr>
+                      <th className="px-4 py-3">Nome</th>
+                      <th className="px-4 py-3">E-mail</th>
+                      <th className="px-4 py-3">Telefone</th>
+                      <th className="px-4 py-3">Cidade</th>
+                      <th className="px-4 py-3">Nascimento</th>
+                      <th className="px-4 py-3">Disponibilidade</th>
+                      <th className="px-4 py-3">Habilidades</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {voluntariosAtivos.map((voluntario) => (
+                      <tr key={voluntario.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 font-black text-gray-950">
+                          {voluntario.nome}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {voluntario.email}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {voluntario.telefone}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {voluntario.cidade}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {formatarData(voluntario.data_nascimento)}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {voluntario.disponibilidade || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">
+                          {voluntario.habilidades || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Tabela oculta para impressão */}
+              <div id="lista-ativos-impressao" className="hidden">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nome</th>
+                      <th>E-mail</th>
+                      <th>Telefone</th>
+                      <th>Cidade</th>
+                      <th>Nascimento</th>
+                      <th>Disponibilidade</th>
+                      <th>Habilidades</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {voluntariosAtivos.map((voluntario) => (
+                      <tr key={`print-${voluntario.id}`}>
+                        <td>{voluntario.nome}</td>
+                        <td>{voluntario.email}</td>
+                        <td>{voluntario.telefone}</td>
+                        <td>{voluntario.cidade}</td>
+                        <td>{formatarData(voluntario.data_nascimento)}</td>
+                        <td>{voluntario.disponibilidade || "—"}</td>
+                        <td>{voluntario.habilidades || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </main>
   );
@@ -330,5 +539,33 @@ function StatusBadge({ status }: { status: string }) {
     >
       {labels[status] || status}
     </span>
+  );
+}
+
+function PainelCard({
+  icone,
+  titulo,
+  valor,
+  cor,
+  className,
+}: {
+  icone: React.ReactNode;
+  titulo: string;
+  valor: number;
+  cor: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-[2rem] ${cor} p-5 shadow-sm ${className || ""}`}
+    >
+      <div className="flex items-center gap-3">
+        {icone}
+        <div>
+          <p className="text-xs font-black uppercase text-gray-700">{titulo}</p>
+          <p className="text-2xl font-black text-gray-950">{valor}</p>
+        </div>
+      </div>
+    </div>
   );
 }
