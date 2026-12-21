@@ -922,18 +922,24 @@ model inscricoes_voluntariado {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model voluntarios {
-  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nome                    String
-  email                   String                    @unique
-  telefone                String                    @unique
-  cidade                  String?
-  status                  String?                   @default("ativo")
-  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome            String
+  email           String   @unique
+  telefone        String   @unique
+  cidade          String?
+  data_nascimento DateTime? @db.Date
+  disponibilidade String?
+  habilidades     String?
+  mensagem        String?
+  status          String?  @default("ativo")
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
   inscricoes_voluntariado inscricoes_voluntariado[]
 
   @@schema("public")
 }
+
 
 enum CategoriaLivro {
   JORNADA_HOT_DOGUERES
