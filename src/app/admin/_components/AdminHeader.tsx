@@ -37,6 +37,7 @@ const links = [
   { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/produtos", label: "Produtos" },
   { href: "/admin/relatorios", label: "Relatórios" },
+  { href: "/admin/voluntarios", label: "Voluntários" },
   { href: "/admin/cotas-parcerias", label: "Cotas/Parcerias" },
   { href: "/admin/impacto-social", label: "Impacto Social" },
   { href: "/admin/lives", label: "Lives" },
