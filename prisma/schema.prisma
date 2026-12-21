@@ -311,6 +311,7 @@ model camisas {
   nome          String    @db.VarChar(150)
   descricao     String?
   tecido        String    @db.VarChar(20)
+   tamanhos      camisa_tamanhos[]
   preco         Decimal   @db.Decimal(10, 2)
   imagem_url    String?
   pre_venda_ini DateTime? @db.Timestamptz(6)
