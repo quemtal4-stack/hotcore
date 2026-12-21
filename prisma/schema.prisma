@@ -325,13 +325,14 @@ model camisas {
 }
 
 model camisa_tamanhos {
-  id                 String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  camisa_id          String @db.Uuid
-  tamanho            String @db.VarChar(10)
-  quantidade_total   Int    @default(0)
-  quantidade_vendida Int?   @default(0)
+  id                 String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  camisa_id          String  @db.Uuid
+  tamanho            String  @db.VarChar(10)
+  quantidade_total   Int     @default(0)
+  quantidade_vendida Int?    @default(0)
+  camisas            camisas @relation(fields: [camisa_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@ignore
+  @@unique([camisa_id, tamanho])
   @@schema("public")
 }
 
