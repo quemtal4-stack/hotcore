@@ -10,6 +10,11 @@ const VALOR_HOT_DOG_DAY = 20;
 type PerfilRanking = "pessoa-fisica" | "empresa";
 type SegmentoEmpresarial = "alimentacao" | "racao" | "geral";
 
+type IngressoSelecionadoResumo = {
+  rotulos: string[];
+  quantidadeTotal: number;
+};
+
 function limparNumero(valor: string) {
   return valor.replace(/\D/g, "");
 }
@@ -37,7 +42,10 @@ function formatarCnpj(valor: string) {
     .replace(/^(\d{2})(\d)/, "$1.$2")
     .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
     .replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, "$1.$2.$3/$4")
-    .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/, "$1.$2.$3/$4-$5");
+    .replace(
+      /^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/,
+      "$1.$2.$3/$4-$5",
+    );
 }
 
 function formatarTelefone(valor: string) {
@@ -114,7 +122,11 @@ function validarCNPJ(cnpj: string) {
   const calcularDigito = (base: string, pesos: number[]) => {
     const soma = base
       .split("")
-      .reduce((total, numero, index) => total + Number(numero) * pesos[index], 0);
+      .reduce(
+        (acumulado, numero, index) =>
+          acumulado + Number(numero) * pesos[index],
+        0,
+      );
 
     const resto = soma % 11;
 
@@ -131,7 +143,10 @@ function validarCNPJ(cnpj: string) {
     [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
   );
 
-  return primeiroDigito === Number(limpo[12]) && segundoDigito === Number(limpo[13]);
+  return (
+    primeiroDigito === Number(limpo[12]) &&
+    segundoDigito === Number(limpo[13])
+  );
 }
 
 function booleanoParametro(valor: string | null) {
@@ -169,6 +184,200 @@ function inteiroParametro(valor: string | null, padrao: number) {
   return numero;
 }
 
+function obterTextoSeguro(valor: unknown) {
+  if (typeof valor === "string") {
+    return valor.trim();
+  }
+
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return String(valor);
+  }
+
+  return "";
+}
+
+function obterQuantidadeSeguro(valor: unknown) {
+  const numero = Number(valor);
+
+  if (!Number.isFinite(numero) || numero < 1) {
+    return 1;
+  }
+
+  return Math.floor(numero);
+}
+
+function normalizarRotuloIngresso(valor: string, anoColecao: number) {
+  const texto = valor.trim();
+
+  if (!texto) {
+    return "";
+  }
+
+  if (/ingresso/i.test(texto)) {
+    return texto;
+  }
+
+  const numero = texto.match(/\d+/)?.[0];
+
+  if (numero) {
+    return `ingresso ${numero.padStart(2, "0")} ${anoColecao}`;
+  }
+
+  return texto;
+}
+
+function interpretarIngressosSelecionados(
+  valorOriginal: string,
+  anoColecao: number,
+): IngressoSelecionadoResumo {
+  if (!valorOriginal) {
+    return {
+      rotulos: [],
+      quantidadeTotal: 0,
+    };
+  }
+
+  const rotulos: string[] = [];
+  let quantidadeTotal = 0;
+
+  function adicionarItem(nomeItem: unknown, quantidadeItem: unknown) {
+    const nome = obterTextoSeguro(nomeItem);
+    const quantidade = obterQuantidadeSeguro(quantidadeItem);
+
+    if (!nome) {
+      return;
+    }
+
+    const rotulo = normalizarRotuloIngresso(nome, anoColecao);
+
+    if (!rotulo) {
+      return;
+    }
+
+    rotulos.push(`${rotulo} (${quantidade}x)`);
+    quantidadeTotal += quantidade;
+  }
+
+  try {
+    const parsed = JSON.parse(valorOriginal) as unknown;
+
+    if (Array.isArray(parsed)) {
+      parsed.forEach((item) => {
+        if (typeof item === "string" || typeof item === "number") {
+          const texto = obterTextoSeguro(item);
+          const matchQuantidade = texto.match(/\((\d+)x\)/i);
+          const matchDoisPontos = texto.match(/^(.+):(\d+)$/);
+
+          if (matchQuantidade) {
+            const nome = texto.replace(/\s*\(\d+x\)\s*/i, "").trim();
+            adicionarItem(nome || texto, matchQuantidade[1]);
+            return;
+          }
+
+          if (matchDoisPontos) {
+            adicionarItem(matchDoisPontos[1], matchDoisPontos[2]);
+            return;
+          }
+
+          adicionarItem(texto, 1);
+          return;
+        }
+
+        if (typeof item === "object" && item !== null) {
+          const registro = item as Record<string, unknown>;
+
+          const nome =
+            registro.nome ||
+            registro.titulo ||
+            registro.title ||
+            registro.label ||
+            registro.id ||
+            registro.numero ||
+            registro.ingresso;
+
+          const quantidade =
+            registro.quantidade ||
+            registro.qtd ||
+            registro.quantity ||
+            registro.total ||
+            1;
+
+          adicionarItem(nome, quantidade);
+        }
+      });
+
+      return {
+        rotulos,
+        quantidadeTotal,
+      };
+    }
+
+    if (typeof parsed === "object" && parsed !== null) {
+      const registro = parsed as Record<string, unknown>;
+
+      Object.entries(registro).forEach(([chave, valor]) => {
+        if (typeof valor === "object" && valor !== null) {
+          const item = valor as Record<string, unknown>;
+
+          const nome =
+            item.nome ||
+            item.titulo ||
+            item.title ||
+            item.label ||
+            item.id ||
+            chave;
+
+          const quantidade =
+            item.quantidade || item.qtd || item.quantity || item.total || 1;
+
+          adicionarItem(nome, quantidade);
+          return;
+        }
+
+        adicionarItem(chave, valor);
+      });
+
+      return {
+        rotulos,
+        quantidadeTotal,
+      };
+    }
+  } catch {
+    const partes = valorOriginal
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    partes.forEach((item) => {
+      const matchQuantidade = item.match(/\((\d+)x\)/i);
+      const matchDoisPontos = item.match(/^(.+):(\d+)$/);
+
+      if (matchQuantidade) {
+        const nome = item.replace(/\s*\(\d+x\)\s*/i, "").trim();
+        adicionarItem(nome || item, matchQuantidade[1]);
+        return;
+      }
+
+      if (matchDoisPontos) {
+        adicionarItem(matchDoisPontos[1], matchDoisPontos[2]);
+        return;
+      }
+
+      adicionarItem(item, 1);
+    });
+
+    return {
+      rotulos,
+      quantidadeTotal,
+    };
+  }
+
+  return {
+    rotulos,
+    quantidadeTotal,
+  };
+}
+
 function salvarPastaColecionadorLocal(dados: {
   cpf: string;
   incluirSextoIngresso: boolean;
@@ -196,7 +405,10 @@ function salvarPastaColecionadorLocal(dados: {
   }
 }
 
-function obterPerfilInicial(tipoNormalizado: string, perfilParametro: string | null): PerfilRanking {
+function obterPerfilInicial(
+  tipoNormalizado: string,
+  perfilParametro: string | null,
+): PerfilRanking {
   const perfil = (perfilParametro || tipoNormalizado || "").toLowerCase().trim();
 
   if (
@@ -248,14 +460,21 @@ function CadastroPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const modoCadastro = searchParams.get("modo") || searchParams.get("origem") || "";
-  const tipoUrl = searchParams.get("tipo") || "ingresso-solidario-colecionavel";
+  const modoCadastro =
+    searchParams.get("modo") || searchParams.get("origem") || "";
+  const tipoUrl =
+    searchParams.get("tipo") || "ingresso-solidario-colecionavel";
   const tipoNormalizado = tipoUrl.toLowerCase().replace(/_/g, "-");
-  const perfilInicial = obterPerfilInicial(tipoNormalizado, searchParams.get("perfil"));
+  const perfilInicial = obterPerfilInicial(
+    tipoNormalizado,
+    searchParams.get("perfil"),
+  );
   const segmentoInicial = obterSegmentoPorTipo(tipoNormalizado);
 
-  const [perfilRanking, setPerfilRanking] = useState<PerfilRanking>(perfilInicial);
-  const [segmentoEmpresarial, setSegmentoEmpresarial] = useState<SegmentoEmpresarial>(segmentoInicial);
+  const [perfilRanking, setPerfilRanking] =
+    useState<PerfilRanking>(perfilInicial);
+  const [segmentoEmpresarial, setSegmentoEmpresarial] =
+    useState<SegmentoEmpresarial>(segmentoInicial);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -278,22 +497,43 @@ function CadastroPageContent() {
   const produtoParametro = searchParams.get("produto") || "";
   const projetoUrl = searchParams.get("projeto") || "";
   const planoUrl = searchParams.get("plano") || "";
-  const eventoId = searchParams.get("eventoId") || searchParams.get("evento_id") || "";
+  const eventoId =
+    searchParams.get("eventoId") || searchParams.get("evento_id") || "";
   const eventoNome = searchParams.get("evento") || "";
   const municipio = searchParams.get("municipio") || "";
   const anoColecao = inteiroParametro(
     searchParams.get("anoColecao") || searchParams.get("colecaoAno"),
     2026,
   );
-  const ingressosSelecionadosOriginal = searchParams.get("ingressosSelecionados") || "";
+  const ingressosSelecionadosOriginal =
+    searchParams.get("ingressosSelecionados") || "";
 
-  const quantidadeIngressosSegura = inteiroParametro(searchParams.get("quantidade"), 1);
+  const ingressosSelecionadosResumo = useMemo(() => {
+    return interpretarIngressosSelecionados(
+      ingressosSelecionadosOriginal,
+      anoColecao,
+    );
+  }, [anoColecao, ingressosSelecionadosOriginal]);
+
+  const quantidadeParametro = inteiroParametro(searchParams.get("quantidade"), 1);
+
+  const quantidadeIngressosSegura = Math.max(
+    quantidadeParametro,
+    ingressosSelecionadosResumo.quantidadeTotal || 0,
+    1,
+  );
+
   const incluirSextoIngresso =
     booleanoParametro(searchParams.get("sextoIngresso")) ||
     booleanoParametro(searchParams.get("ingressoEternizado"));
-  const colecionarIngresso = booleanoParametro(searchParams.get("colecionarIngresso"));
+
+  const colecionarIngresso = booleanoParametro(
+    searchParams.get("colecionarIngresso"),
+  );
+
   const modoAdminTeste =
-    booleanoParametro(searchParams.get("admin")) || booleanoParametro(searchParams.get("teste"));
+    booleanoParametro(searchParams.get("admin")) ||
+    booleanoParametro(searchParams.get("teste"));
 
   const ehRanking =
     modoCadastro.toLowerCase() === "ranking" ||
@@ -313,22 +553,20 @@ function CadastroPageContent() {
   const valorUrl = numeroParametro(searchParams.get("valor"), 0);
 
   const valorParaCheckout = useMemo(() => {
-    if (valorUrl > 0) {
-      return valorUrl;
-    }
-
     if (ehHotDogDay) {
       return VALOR_HOT_DOG_DAY;
     }
 
     if (ehProjetoRevela) {
-      return 20;
+      return valorUrl > 0 ? valorUrl : 20;
     }
 
     return VALOR_INGRESSO_COLECIONAVEL;
   }, [ehHotDogDay, ehProjetoRevela, valorUrl]);
 
-  const subtotalIngressos = quantidadeIngressosSegura * VALOR_INGRESSO_COLECIONAVEL;
+  const subtotalIngressos =
+    quantidadeIngressosSegura * VALOR_INGRESSO_COLECIONAVEL;
+
   const valorSexto = incluirSextoIngresso ? VALOR_SEXTO_INGRESSO : 0;
 
   const totalOriginal = useMemo(() => {
@@ -351,36 +589,12 @@ function CadastroPageContent() {
   ]);
 
   const total = modoAdminTeste ? 1 : totalOriginal;
+
   const quantidadeTotal = incluirSextoIngresso
     ? quantidadeIngressosSegura + 1
     : quantidadeIngressosSegura;
 
-  const kgAlimentos = quantidadeIngressosSegura;
-
-  const ingressosSelecionadosResumo = useMemo(() => {
-    if (!ingressosSelecionadosOriginal) {
-      return [];
-    }
-
-    try {
-      const parsed = JSON.parse(ingressosSelecionadosOriginal);
-
-      if (Array.isArray(parsed)) {
-        return parsed.map((item) => String(item)).filter(Boolean);
-      }
-
-      if (typeof parsed === "object" && parsed !== null) {
-        return Object.values(parsed).map((item) => String(item)).filter(Boolean);
-      }
-    } catch {
-      return ingressosSelecionadosOriginal
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
-
-    return [];
-  }, [ingressosSelecionadosOriginal]);
+  const kgAlimentos = quantidadeIngressosSegura + (incluirSextoIngresso ? 3 : 0);
 
   function voltarParaInicio() {
     router.push("/");
@@ -467,7 +681,9 @@ function CadastroPageContent() {
         perfilRanking === "empresa" ? nomeEmpresaLimpo : nomePessoaFisica;
 
       const nomeResponsavel =
-        perfilRanking === "empresa" ? responsavelEmpresaLimpo : nomePessoaFisica;
+        perfilRanking === "empresa"
+          ? responsavelEmpresaLimpo
+          : nomePessoaFisica;
 
       const dataAutorizacaoRanking = new Date().toISOString();
       const tipoRanking = obterTipoRanking(perfilRanking, segmentoEmpresarial);
@@ -489,8 +705,7 @@ function CadastroPageContent() {
         responsavelEmpresa:
           perfilRanking === "empresa" ? responsavelEmpresaLimpo : "",
 
-        segmento:
-          perfilRanking === "empresa" ? segmentoEmpresarial : "",
+        segmento: perfilRanking === "empresa" ? segmentoEmpresarial : "",
 
         email: emailLimpo,
         telefone: telefoneLimpo,
@@ -508,8 +723,6 @@ function CadastroPageContent() {
         origemAutorizacao: "cadastro-ranking-do-bem",
       };
 
-      console.log("Payload enviado:", payload);
-
       const resposta = await fetch("/api/ranking/cadastro", {
         method: "POST",
         headers: {
@@ -517,8 +730,6 @@ function CadastroPageContent() {
         },
         body: JSON.stringify(payload),
       });
-
-      console.log("Status da resposta:", resposta.status, resposta.statusText);
 
       let resultado: {
         ok?: boolean;
@@ -532,10 +743,8 @@ function CadastroPageContent() {
 
       try {
         resultado = await resposta.clone().json();
-        console.log("Resposta JSON:", resultado);
       } catch {
         respostaTexto = await resposta.text().catch(() => "");
-        console.log("Resposta texto:", respostaTexto);
       }
 
       const mensagemApi =
@@ -554,13 +763,6 @@ function CadastroPageContent() {
 
       setCadastroSucesso(true);
     } catch (error) {
-      console.error("Erro no cadastro do Ranking do Bem:", error);
-
-      if (error instanceof Error) {
-        console.error("Mensagem do erro:", error.message);
-        console.error("Stack:", error.stack);
-      }
-
       setErro(
         error instanceof Error
           ? error.message
@@ -624,8 +826,11 @@ function CadastroPageContent() {
     params.set("cpf", cpfLimpo);
 
     params.set("quantidade", String(quantidadeIngressosSegura));
-    params.set("valor", String(valorParaCheckout));
+    params.set("quantidadeTotal", String(quantidadeTotal));
+    params.set("ingressos", String(quantidadeIngressosSegura));
+    params.set("valor", String(total));
     params.set("total", String(total));
+    params.set("kgAlimentos", String(kgAlimentos));
 
     if (tituloParametro) {
       params.set("titulo", tituloParametro);
@@ -715,7 +920,9 @@ function CadastroPageContent() {
             </h1>
 
             <p className="mt-4 text-lg text-gray-700">
-              Você agora faz parte do <strong>Ranking do Bem</strong>. Sua pontuação solidária será atualizada conforme suas participações, compras e campanhas confirmadas.
+              Você agora faz parte do <strong>Ranking do Bem</strong>. Sua
+              pontuação solidária será atualizada conforme suas participações,
+              compras e campanhas confirmadas.
             </p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -840,7 +1047,9 @@ function CadastroPageContent() {
                       id="ranking-cpf"
                       type="text"
                       value={cpf}
-                      onChange={(event) => setCpf(formatarCpf(event.target.value))}
+                      onChange={(event) =>
+                        setCpf(formatarCpf(event.target.value))
+                      }
                       placeholder="000.000.000-00"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -876,7 +1085,9 @@ function CadastroPageContent() {
                       id="ranking-cnpj"
                       type="text"
                       value={cnpj}
-                      onChange={(event) => setCnpj(formatarCnpj(event.target.value))}
+                      onChange={(event) =>
+                        setCnpj(formatarCnpj(event.target.value))
+                      }
                       placeholder="00.000.000/0000-00"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -893,7 +1104,9 @@ function CadastroPageContent() {
                       id="ranking-responsavel"
                       type="text"
                       value={responsavelEmpresa}
-                      onChange={(event) => setResponsavelEmpresa(event.target.value)}
+                      onChange={(event) =>
+                        setResponsavelEmpresa(event.target.value)
+                      }
                       placeholder="Nome do responsável"
                       className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     />
@@ -911,7 +1124,9 @@ function CadastroPageContent() {
                       id="ranking-segmento"
                       value={segmentoEmpresarial}
                       onChange={(event) =>
-                        setSegmentoEmpresarial(event.target.value as SegmentoEmpresarial)
+                        setSegmentoEmpresarial(
+                          event.target.value as SegmentoEmpresarial,
+                        )
                       }
                       className="mt-2 w-full rounded-2xl border border-gray-200 bg-white px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                     >
@@ -921,7 +1136,8 @@ function CadastroPageContent() {
                     </select>
 
                     <p className="mt-2 text-sm font-bold text-gray-500">
-                      Esse segmento define em qual categoria a empresa aparece no Ranking do Bem.
+                      Esse segmento define em qual categoria a empresa aparece
+                      no Ranking do Bem.
                     </p>
                   </div>
                 </>
@@ -955,7 +1171,9 @@ function CadastroPageContent() {
                   id="ranking-telefone"
                   type="tel"
                   value={telefone}
-                  onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+                  onChange={(event) =>
+                    setTelefone(formatarTelefone(event.target.value))
+                  }
                   placeholder="(79) 99999-9999"
                   className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                 />
@@ -982,7 +1200,9 @@ function CadastroPageContent() {
                 <input
                   type="checkbox"
                   checked={autorizacaoRanking}
-                  onChange={(event) => setAutorizacaoRanking(event.target.checked)}
+                  onChange={(event) =>
+                    setAutorizacaoRanking(event.target.checked)
+                  }
                   className="mt-1 h-5 w-5 accent-red-600"
                 />
 
@@ -1150,7 +1370,9 @@ function CadastroPageContent() {
                 id="compra-telefone"
                 type="tel"
                 value={telefone}
-                onChange={(event) => setTelefone(formatarTelefone(event.target.value))}
+                onChange={(event) =>
+                  setTelefone(formatarTelefone(event.target.value))
+                }
                 placeholder="(79) 99999-9999"
                 className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
               />
@@ -1189,7 +1411,9 @@ function CadastroPageContent() {
                   id="compra-eternizado"
                   type="text"
                   value={nomeIngressoEternizado}
-                  onChange={(event) => setNomeIngressoEternizado(event.target.value)}
+                  onChange={(event) =>
+                    setNomeIngressoEternizado(event.target.value)
+                  }
                   placeholder="Digite o nome que aparecerá no ingresso especial"
                   className="mt-2 w-full rounded-2xl border border-gray-200 px-5 py-4 text-gray-900 outline-none focus:border-red-500"
                 />
@@ -1284,11 +1508,11 @@ function CadastroPageContent() {
                   <strong>{anoColecao}</strong>
                 </div>
 
-                {ingressosSelecionadosResumo.length > 0 && (
+                {ingressosSelecionadosResumo.rotulos.length > 0 && (
                   <div className="flex justify-between gap-4 text-gray-700">
                     <span>Modelos escolhidos</span>
-                    <strong className="max-w-[220px] text-right">
-                      {ingressosSelecionadosResumo.join(", ")}
+                    <strong className="max-w-[260px] text-right">
+                      {ingressosSelecionadosResumo.rotulos.join(", ")}
                     </strong>
                   </div>
                 )}
@@ -1304,7 +1528,7 @@ function CadastroPageContent() {
                 </div>
 
                 <div className="flex justify-between text-gray-700">
-                  <span>Subtotal</span>
+                  <span>Subtotal comuns</span>
                   <strong>{formatarMoeda(subtotalIngressos)}</strong>
                 </div>
 
@@ -1320,12 +1544,21 @@ function CadastroPageContent() {
                       <strong>{formatarMoeda(VALOR_SEXTO_INGRESSO)}</strong>
                     </div>
                   )}
+
+                  {incluirSextoIngresso && (
+                    <div className="mt-3 flex justify-between text-gray-700">
+                      <span>Impacto do 6º</span>
+                      <strong>3 kg</strong>
+                    </div>
+                  )}
                 </div>
               </>
             )}
 
             <div className="flex justify-between border-t border-gray-200 pt-4 text-gray-700">
-              <span>{ehHotDogDay ? "Quantidade total" : "Total de itens"}</span>
+              <span>
+                {ehHotDogDay ? "Quantidade total" : "Total de ingressos"}
+              </span>
               <strong>{quantidadeTotal}</strong>
             </div>
 
