@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type DadosCadastro = {
   nome: string;
@@ -139,8 +139,9 @@ function valorPadraoProjetoRevela(tipo: string, plano?: string): number {
     if (
       planoNormalizado.includes("adotante") ||
       planoNormalizado.includes("integral")
-    )
+    ) {
       return 650;
+    }
 
     return 0;
   }
@@ -162,18 +163,209 @@ function extrairUrlPagamento(resultado: ResultadoPagamento): string | null {
   return typeof url === "string" && url.trim().length > 0 ? url : null;
 }
 
-function lerDadosSessionStorage(): DadosCadastro | null {
-  if (typeof window === "undefined") return null;
+function textoSeguro(valor: unknown) {
+  if (typeof valor === "string") {
+    return valor.trim();
+  }
 
-  try {
-    const dadosSalvos = sessionStorage.getItem("hotdogueres_cadastro");
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return String(valor);
+  }
 
-    if (!dadosSalvos) return null;
+  return "";
+}
 
-    return JSON.parse(dadosSalvos) as DadosCadastro;
-  } catch {
+function numeroSeguro(valor: unknown, padrao = 0) {
+  const numero = Number(valor);
+
+  if (!Number.isFinite(numero)) {
+    return padrao;
+  }
+
+  return numero;
+}
+
+function booleanoOuNull(valor: unknown): boolean | null {
+  if (typeof valor === "boolean") {
+    return valor;
+  }
+
+  const texto = textoSeguro(valor).toLowerCase();
+
+  if (!texto) {
     return null;
   }
+
+  if (["sim", "true", "1", "yes"].includes(texto)) {
+    return true;
+  }
+
+  if (["nao", "não", "false", "0", "no"].includes(texto)) {
+    return false;
+  }
+
+  return null;
+}
+
+function obterCampoTexto(objeto: Record<string, unknown>, nomes: string[]) {
+  for (const nome of nomes) {
+    const valor = textoSeguro(objeto[nome]);
+
+    if (valor) {
+      return valor;
+    }
+  }
+
+  return "";
+}
+
+function normalizarDadosSalvos(valor: unknown): Partial<DadosCadastro> | null {
+  if (!valor || typeof valor !== "object") {
+    return null;
+  }
+
+  const objeto = valor as Record<string, unknown>;
+  const comprador =
+    objeto.comprador && typeof objeto.comprador === "object"
+      ? (objeto.comprador as Record<string, unknown>)
+      : null;
+
+  const origemPrincipal = objeto;
+  const origemComprador = comprador || {};
+
+  const nome =
+    obterCampoTexto(origemPrincipal, [
+      "nome",
+      "nomeComprador",
+      "nome_comprador",
+      "compradorNome",
+    ]) ||
+    obterCampoTexto(origemComprador, ["nome", "nomeComprador"]);
+
+  const email =
+    obterCampoTexto(origemPrincipal, [
+      "email",
+      "emailComprador",
+      "email_comprador",
+      "compradorEmail",
+    ]) || obterCampoTexto(origemComprador, ["email", "emailComprador"]);
+
+  const telefone =
+    obterCampoTexto(origemPrincipal, [
+      "telefone",
+      "whatsapp",
+      "whatsappComprador",
+      "whatsapp_comprador",
+      "celular",
+      "compradorTelefone",
+    ]) ||
+    obterCampoTexto(origemComprador, [
+      "telefone",
+      "whatsapp",
+      "whatsappComprador",
+      "celular",
+    ]);
+
+  const cpf =
+    obterCampoTexto(origemPrincipal, [
+      "cpf",
+      "cpfComprador",
+      "cpf_comprador",
+      "documento",
+      "compradorCpf",
+    ]) ||
+    obterCampoTexto(origemComprador, ["cpf", "cpfComprador", "documento"]);
+
+  return {
+    nome,
+    email,
+    telefone,
+    cpf,
+    ingressos: numeroSeguro(objeto.ingressos, 1),
+    ingressosSelecionados:
+      textoSeguro(objeto.ingressosSelecionados) ||
+      textoSeguro(objeto.ingressos_selecionados) ||
+      null,
+    sextoIngresso:
+      booleanoOuNull(objeto.sextoIngresso) ??
+      booleanoOuNull(objeto.sexto_ingresso) ??
+      false,
+    quantidadeTotal:
+      numeroSeguro(objeto.quantidadeTotal, 0) ||
+      numeroSeguro(objeto.quantidade_total, 0) ||
+      numeroSeguro(objeto.quantidade, 1),
+    kgAlimentos:
+      numeroSeguro(objeto.kgAlimentos, 0) ||
+      numeroSeguro(objeto.kg_alimentos, 0),
+    total:
+      numeroSeguro(objeto.total, 0) ||
+      numeroSeguro(objeto.valor, 0) ||
+      numeroSeguro(objeto.valorTotal, 0),
+    tipo: textoSeguro(objeto.tipo),
+    nomeProduto:
+      textoSeguro(objeto.nomeProduto) ||
+      textoSeguro(objeto.titulo) ||
+      textoSeguro(objeto.produto),
+    produtoId:
+      textoSeguro(objeto.produtoId) ||
+      textoSeguro(objeto.produto_id) ||
+      textoSeguro(objeto.produto),
+    eventoId:
+      textoSeguro(objeto.eventoId) ||
+      textoSeguro(objeto.evento_id) ||
+      textoSeguro(objeto.evento),
+    municipio: textoSeguro(objeto.municipio),
+    nomeIngressoEternizado: textoSeguro(objeto.nomeIngressoEternizado),
+    colecionarIngresso:
+      booleanoOuNull(objeto.colecionarIngresso) ??
+      booleanoOuNull(objeto.colecionar) ??
+      booleanoOuNull(objeto.enviarParaColecao),
+    modoAdminTeste: booleanoOuNull(objeto.modoAdminTeste) ?? false,
+    plano: textoSeguro(objeto.plano),
+    projeto: textoSeguro(objeto.projeto),
+  };
+}
+
+function lerDadosSessionStorage(): Partial<DadosCadastro> | null {
+  if (typeof window === "undefined") return null;
+
+  const chavesPossiveis = [
+    "hotdogueres_cadastro",
+    "hotdogueres_checkout_ingressos",
+    "hotdogueres_cadastro_comprador",
+    "hotdogueres_dados_comprador",
+    "hotdogueres_dados_checkout",
+    "checkout_ingressos",
+    "dadosCadastro",
+    "dados_comprador",
+  ];
+
+  for (const chave of chavesPossiveis) {
+    try {
+      const dadosSalvos = sessionStorage.getItem(chave);
+
+      if (!dadosSalvos) {
+        continue;
+      }
+
+      const parsed = JSON.parse(dadosSalvos);
+      const normalizado = normalizarDadosSalvos(parsed);
+
+      if (
+        normalizado &&
+        (normalizado.nome ||
+          normalizado.email ||
+          normalizado.telefone ||
+          normalizado.cpf)
+      ) {
+        return normalizado;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
 }
 
 function lerPedidosLocalStorage(): unknown[] {
@@ -189,6 +381,17 @@ function lerPedidosLocalStorage(): unknown[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
+  }
+}
+
+function salvarDadosCheckout(dados: DadosCadastro) {
+  if (typeof window === "undefined") return;
+
+  try {
+    sessionStorage.setItem("hotdogueres_cadastro", JSON.stringify(dados));
+    sessionStorage.setItem("hotdogueres_checkout_ingressos", JSON.stringify(dados));
+  } catch {
+    return;
   }
 }
 
@@ -223,7 +426,8 @@ export default function CheckoutIngressosPage() {
       const planoParam = params.get("plano") || "";
       const projetoParam = params.get("projeto") || "";
 
-      const ehRevela = ehProjetoRevela(tipo) || projetoParam === "hot-dogueres-revela";
+      const ehRevela =
+        ehProjetoRevela(tipo) || projetoParam === "hot-dogueres-revela";
 
       const produtoId =
         params.get("produto") ||
@@ -238,7 +442,9 @@ export default function CheckoutIngressosPage() {
           ? `Cota mensal — ${planoParam || "Projeto Hot Dogueres Revela"}`
           : tipo === "ingresso-projeto-revela"
             ? "Ingresso comemorativo — Projeto Hot Dogueres Revela"
-            : "Ingresso Solidário");
+            : params.get("evento") || params.get("eventoId")
+              ? "Ingresso de Evento Hot Dogueres"
+              : "Ingresso Solidário");
 
       let valorDaUrl = obterNumeroParametro(params, "valor", 0);
 
@@ -252,77 +458,98 @@ export default function CheckoutIngressosPage() {
 
       const dadosSalvos = lerDadosSessionStorage();
 
-      if (dadosSalvos) {
-        const valorFinal =
-          valorDaUrl > 0 ? valorDaUrl : dadosSalvos.total > 0 ? dadosSalvos.total : 20;
+      const nomeUrl =
+        params.get("nome") ||
+        params.get("nomeComprador") ||
+        params.get("nome_comprador") ||
+        "";
 
-        setDadosCadastro({
-          ...dadosSalvos,
-          total: valorFinal,
-          quantidadeTotal:
-            quantidadeUrl > 0 ? quantidadeUrl : dadosSalvos.quantidadeTotal || 1,
-          kgAlimentos: ehRevela
-            ? 0
-            : obterNumeroParametro(params, "kgAlimentos", dadosSalvos.kgAlimentos),
-          ingressosSelecionados:
-            params.get("ingressosSelecionados") ||
-            dadosSalvos.ingressosSelecionados ||
-            null,
-          nomeIngressoEternizado:
-            dadosSalvos.nomeIngressoEternizado ||
-            params.get("nomeIngressoEternizado") ||
-            "",
-          tipo,
-          nomeProduto: tituloParametro,
-          produtoId,
-          eventoId:
-            params.get("evento") ||
-            params.get("eventoId") ||
-            dadosSalvos.eventoId ||
-            "",
-          municipio: params.get("municipio") || dadosSalvos.municipio || "",
-          colecionarIngresso:
-            colecionarParametro !== null
-              ? colecionarParametro
-              : dadosSalvos.colecionarIngresso ?? null,
-          modoAdminTeste,
-          plano: planoParam || dadosSalvos.plano || "",
-          projeto: projetoParam || dadosSalvos.projeto || "",
-        });
+      const emailUrl =
+        params.get("email") ||
+        params.get("emailComprador") ||
+        params.get("email_comprador") ||
+        "";
 
-        return;
-      }
+      const telefoneUrl =
+        params.get("telefone") ||
+        params.get("whatsapp") ||
+        params.get("whatsappComprador") ||
+        params.get("whatsapp_comprador") ||
+        "";
+
+      const cpfUrl =
+        params.get("cpf") ||
+        params.get("cpfComprador") ||
+        params.get("cpf_comprador") ||
+        "";
 
       const ingressos = ehRevela
         ? 1
-        : obterNumeroParametro(params, "ingressos", 1);
+        : obterNumeroParametro(
+            params,
+            "ingressos",
+            numeroSeguro(dadosSalvos?.ingressos, 1),
+          );
 
-      const valorFinal = valorDaUrl > 0 ? valorDaUrl : 20;
+      const valorFinal =
+        valorDaUrl > 0
+          ? valorDaUrl
+          : numeroSeguro(dadosSalvos?.total, 0) > 0
+            ? numeroSeguro(dadosSalvos?.total, 0)
+            : ehRevela
+              ? valorPadraoProjetoRevela(tipo, planoParam)
+              : 20;
 
-      setDadosCadastro({
-        nome: "",
-        email: "",
-        telefone: "",
-        cpf: "",
+      const dadosMontados: DadosCadastro = {
+        nome: nomeUrl || dadosSalvos?.nome || "",
+        email: emailUrl || dadosSalvos?.email || "",
+        telefone: telefoneUrl || dadosSalvos?.telefone || "",
+        cpf: cpfUrl || dadosSalvos?.cpf || "",
         ingressos,
-        ingressosSelecionados: params.get("ingressosSelecionados"),
-        sextoIngresso: false,
-        quantidadeTotal: quantidadeUrl > 0 ? quantidadeUrl : 1,
+        ingressosSelecionados:
+          params.get("ingressosSelecionados") ||
+          dadosSalvos?.ingressosSelecionados ||
+          null,
+        sextoIngresso:
+          obterParametroBooleanoOpcional(params, "sextoIngresso") ??
+          dadosSalvos?.sextoIngresso ??
+          false,
+        quantidadeTotal:
+          quantidadeUrl > 0
+            ? quantidadeUrl
+            : numeroSeguro(dadosSalvos?.quantidadeTotal, 1),
         kgAlimentos: ehRevela
           ? 0
-          : obterNumeroParametro(params, "kgAlimentos", 0),
+          : obterNumeroParametro(
+              params,
+              "kgAlimentos",
+              numeroSeguro(dadosSalvos?.kgAlimentos, 0),
+            ),
         total: valorFinal,
-        tipo,
-        nomeProduto: tituloParametro,
-        produtoId,
-        eventoId: params.get("evento") || params.get("eventoId") || "",
-        municipio: params.get("municipio") || "",
-        nomeIngressoEternizado: params.get("nomeIngressoEternizado") || "",
-        colecionarIngresso: colecionarParametro,
+        tipo: tipo || dadosSalvos?.tipo || "ingresso-solidario-colecionavel",
+        nomeProduto: tituloParametro || dadosSalvos?.nomeProduto || "Ingresso Solidário",
+        produtoId: produtoId || dadosSalvos?.produtoId || "",
+        eventoId:
+          params.get("evento") ||
+          params.get("eventoId") ||
+          dadosSalvos?.eventoId ||
+          "",
+        municipio: params.get("municipio") || dadosSalvos?.municipio || "",
+        nomeIngressoEternizado:
+          params.get("nomeIngressoEternizado") ||
+          dadosSalvos?.nomeIngressoEternizado ||
+          "",
+        colecionarIngresso:
+          colecionarParametro !== null
+            ? colecionarParametro
+            : dadosSalvos?.colecionarIngresso ?? null,
         modoAdminTeste,
-        plano: planoParam,
-        projeto: projetoParam,
-      });
+        plano: planoParam || dadosSalvos?.plano || "",
+        projeto: projetoParam || dadosSalvos?.projeto || "",
+      };
+
+      salvarDadosCheckout(dadosMontados);
+      setDadosCadastro(dadosMontados);
     } catch {
       setErro("Não foi possível carregar os dados do checkout.");
     } finally {
@@ -331,9 +558,11 @@ export default function CheckoutIngressosPage() {
   }, []);
 
   const ehHotDogDay = dadosCadastro?.tipo === "hot-dog-day";
+
   const ehCotaRevela = dadosCadastro
     ? ehCotaProjetoRevela(dadosCadastro.tipo)
     : false;
+
   const ehIngressoRevela = dadosCadastro
     ? ehIngressoProjetoRevela(dadosCadastro.tipo)
     : false;
@@ -356,9 +585,11 @@ export default function CheckoutIngressosPage() {
     }
 
     if (dadosCadastro.tipo === "hot-dog-day") return "Ingresso Hot Dog Day";
+
     if (dadosCadastro.eventoId || dadosCadastro.tipo === "ingresso-evento") {
       return dadosCadastro.nomeProduto || "Ingresso de Evento Hot Dogueres";
     }
+
     return dadosCadastro.sextoIngresso
       ? "Ingresso Solidário Colecionável + 6º Especial"
       : "Ingresso Solidário Colecionável";
@@ -374,10 +605,14 @@ export default function CheckoutIngressosPage() {
         return dadosAtuais;
       }
 
-      return {
+      const atualizados = {
         ...dadosAtuais,
         colecionarIngresso: valor,
       };
+
+      salvarDadosCheckout(atualizados);
+
+      return atualizados;
     });
   }, []);
 
@@ -398,7 +633,7 @@ export default function CheckoutIngressosPage() {
       return "Telefone do comprador inválido. Volte ao cadastro e corrija o telefone.";
     }
 
-    if (!ehHotDogDay && limparNumero(dadosCadastro.cpf).length !== 11) {
+    if (limparNumero(dadosCadastro.cpf).length !== 11) {
       return "CPF do comprador inválido. Volte ao cadastro e corrija o CPF.";
     }
 
@@ -438,6 +673,8 @@ export default function CheckoutIngressosPage() {
     setProcessandoPagamento(true);
 
     try {
+      salvarDadosCheckout(dadosCadastro);
+
       const resposta = await fetch("/api/checkout/ingressos", {
         method: "POST",
         headers: {
@@ -445,28 +682,51 @@ export default function CheckoutIngressosPage() {
         },
         body: JSON.stringify({
           nome: dadosCadastro.nome,
+          nomeComprador: dadosCadastro.nome,
+          nome_comprador: dadosCadastro.nome,
+
           email: dadosCadastro.email,
+          emailComprador: dadosCadastro.email,
+          email_comprador: dadosCadastro.email,
+
           telefone: dadosCadastro.telefone,
+          whatsapp: dadosCadastro.telefone,
+          whatsappComprador: dadosCadastro.telefone,
+          whatsapp_comprador: dadosCadastro.telefone,
+
           cpf: dadosCadastro.cpf,
+          cpfComprador: dadosCadastro.cpf,
+          cpf_comprador: dadosCadastro.cpf,
+
           tipo: dadosCadastro.tipo,
           produto: dadosCadastro.produtoId || dadosCadastro.nomeProduto,
           produtoId: dadosCadastro.produtoId || "",
           eventoId: dadosCadastro.eventoId || "",
+          evento: dadosCadastro.eventoId || "",
           municipio: dadosCadastro.municipio || "",
           titulo: resumoProduto,
+
           quantidade: dadosCadastro.quantidadeTotal,
+          quantidadeTotal: dadosCadastro.quantidadeTotal,
           ingressos: dadosCadastro.ingressos,
           ingressosSelecionados: dadosCadastro.ingressosSelecionados || "",
+
           sextoIngresso: dadosCadastro.sextoIngresso,
           kgAlimentos: ehCotaRevela ? 0 : dadosCadastro.kgAlimentos,
+
           valor: dadosCadastro.total,
           total: dadosCadastro.total,
+
           nomeIngressoEternizado: dadosCadastro.nomeIngressoEternizado || "",
+
+          colecionar: dadosCadastro.colecionarIngresso === true,
           colecionarIngresso: dadosCadastro.colecionarIngresso === true,
           enviarParaColecao: dadosCadastro.colecionarIngresso === true,
           permitirResgateColecaoDepois: true,
+
           admin: dadosCadastro.modoAdminTeste ? "true" : "false",
           teste: dadosCadastro.modoAdminTeste ? "true" : "false",
+
           plano: dadosCadastro.plano || "",
           projeto: dadosCadastro.projeto || "",
           rankingPontos: ehIngressoRevela ? 100 : 0,
