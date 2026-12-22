@@ -12,32 +12,85 @@ const VALOR_HOT_DOG_DAY = 20;
 type TipoCompra =
   | "ingresso-solidario-colecionavel"
   | "ingresso-evento"
+  | "ingresso_evento"
   | "hot-dog-day"
   | "cota-projeto-revela"
   | "ingresso-projeto-revela";
 
-type BodyCheckout = {
-  tipo: TipoCompra;
-  nomeComprador: string;
-  emailComprador: string;
-  whatsappComprador: string;
-  cpfComprador: string;
-  quantidade: number;
-  valor?: number;
-  produto?: string;
-  produtoId?: string;
-  titulo?: string;
-  eventoId?: string;
-  evento_id?: string;
-  evento?: string;
-  municipio?: string;
-  plano?: string;
-  projeto?: string;
-  sextoIngresso?: boolean;
-  colecionarIngresso?: boolean;
-  nomeIngressoEternizado?: string;
-  ingressosSelecionados?: string;
-  external_reference?: string;
+type DadosCheckoutIngressos = {
+  tipo?: unknown;
+
+  nome?: unknown;
+  nomeComprador?: unknown;
+  nome_comprador?: unknown;
+
+  email?: unknown;
+  emailComprador?: unknown;
+  email_comprador?: unknown;
+
+  telefone?: unknown;
+  whatsapp?: unknown;
+  whatsappComprador?: unknown;
+  whatsapp_comprador?: unknown;
+
+  cpf?: unknown;
+  cpfComprador?: unknown;
+  cpf_comprador?: unknown;
+
+  produto?: unknown;
+  produtoId?: unknown;
+  produto_id?: unknown;
+
+  evento?: unknown;
+  eventoId?: unknown;
+  evento_id?: unknown;
+
+  municipio?: unknown;
+
+  titulo?: unknown;
+
+  ingressos?: unknown;
+  quantidade?: unknown;
+  quantidadeTotal?: unknown;
+  quantidade_total?: unknown;
+
+  sextoIngresso?: unknown;
+  sexto_ingresso?: unknown;
+  ingressoEternizado?: unknown;
+
+  kgAlimentos?: unknown;
+  kg_alimentos?: unknown;
+
+  valor?: unknown;
+  total?: unknown;
+  valorTotal?: unknown;
+  valor_total?: unknown;
+
+  ingressosSelecionados?: unknown;
+  ingressos_selecionados?: unknown;
+
+  nomeIngressoEternizado?: unknown;
+  nome_ingresso_eternizado?: unknown;
+
+  colecionar?: unknown;
+  colecionarIngresso?: unknown;
+  colecionar_ingresso?: unknown;
+
+  enviarParaColecao?: unknown;
+  enviar_para_colecao?: unknown;
+
+  permitirResgateColecaoDepois?: unknown;
+  permitir_resgate_colecao_depois?: unknown;
+
+  projeto?: unknown;
+  plano?: unknown;
+
+  anoColecao?: unknown;
+  ano_colecao?: unknown;
+  colecaoAno?: unknown;
+
+  admin?: unknown;
+  teste?: unknown;
 };
 
 type ItemMercadoPago = {
@@ -54,7 +107,11 @@ function transformarErroEmTexto(error: unknown) {
   }
 
   if (typeof error === "object" && error !== null) {
-    return JSON.stringify(error);
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return "Erro desconhecido.";
+    }
   }
 
   return String(error);
@@ -69,27 +126,27 @@ function textoSeguro(valor: unknown, padrao = "") {
     return String(valor);
   }
 
+  if (typeof valor === "boolean") {
+    return valor ? "true" : "false";
+  }
+
   return padrao;
 }
 
 function numeroSeguro(valor: unknown, padrao = 0) {
-  const numero = Number(valor);
-
-  if (!Number.isFinite(numero)) {
-    return padrao;
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return valor;
   }
 
-  return numero;
-}
+  if (typeof valor === "string") {
+    const numero = Number(valor.replace(",", "."));
 
-function inteiroSeguro(valor: unknown, padrao = 1) {
-  const numero = Math.floor(numeroSeguro(valor, padrao));
-
-  if (!Number.isFinite(numero) || numero < 1) {
-    return padrao;
+    if (Number.isFinite(numero)) {
+      return numero;
+    }
   }
 
-  return numero;
+  return padrao;
 }
 
 function limparNumero(valor: unknown) {
@@ -104,15 +161,13 @@ function normalizarTexto(valor: unknown) {
     .trim();
 }
 
-function normalizarTipoCompra(valor: unknown): string {
-  return normalizarTexto(valor)
-    .replace(/\s+/g, "-")
-    .replace(/_/g, "-");
-}
-
 function booleanoSeguro(valor: unknown) {
   if (typeof valor === "boolean") {
     return valor;
+  }
+
+  if (typeof valor === "number") {
+    return valor === 1;
   }
 
   const texto = normalizarTexto(valor);
@@ -121,7 +176,8 @@ function booleanoSeguro(valor: unknown) {
     texto === "sim" ||
     texto === "true" ||
     texto === "1" ||
-    texto === "yes"
+    texto === "yes" ||
+    texto === "s"
   );
 }
 
@@ -129,359 +185,284 @@ function validarEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function validarCPF(cpf: string): boolean {
-  const limpo = cpf.replace(/\D/g, "");
+function validarCPF(cpf: string) {
+  const numeros = limparNumero(cpf);
 
-  if (limpo.length !== 11) {
-    return false;
-  }
-
-  if (/^(\d)\1{10}$/.test(limpo)) {
-    return false;
-  }
+  if (numeros.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(numeros)) return false;
 
   let soma = 0;
 
-  for (let i = 0; i < 9; i++) {
-    soma += parseInt(limpo[i], 10) * (10 - i);
+  for (let i = 0; i < 9; i += 1) {
+    soma += Number(numeros[i]) * (10 - i);
   }
 
-  let resto = (soma * 10) % 11;
+  let primeiroDigito = 11 - (soma % 11);
+  if (primeiroDigito >= 10) primeiroDigito = 0;
 
-  if (resto === 10 || resto === 11) {
-    resto = 0;
-  }
-
-  if (resto !== parseInt(limpo[9], 10)) {
-    return false;
-  }
+  if (primeiroDigito !== Number(numeros[9])) return false;
 
   soma = 0;
 
-  for (let i = 0; i < 10; i++) {
-    soma += parseInt(limpo[i], 10) * (11 - i);
+  for (let i = 0; i < 10; i += 1) {
+    soma += Number(numeros[i]) * (11 - i);
   }
 
-  resto = (soma * 10) % 11;
+  let segundoDigito = 11 - (soma % 11);
+  if (segundoDigito >= 10) segundoDigito = 0;
 
-  if (resto === 10 || resto === 11) {
-    resto = 0;
+  return segundoDigito === Number(numeros[10]);
+}
+
+function validarTelefone(telefone: string) {
+  const numeros = limparNumero(telefone);
+
+  return numeros.length >= 10 && numeros.length <= 13;
+}
+
+function normalizarTipo(valor: unknown): TipoCompra {
+  const tipo = normalizarTexto(valor).replace(/_/g, "-");
+
+  if (tipo === "hot-dog-day") {
+    return "hot-dog-day";
   }
 
-  return resto === parseInt(limpo[10], 10);
+  if (tipo === "ingresso-evento") {
+    return "ingresso-evento";
+  }
+
+  if (tipo === "cota-projeto-revela") {
+    return "cota-projeto-revela";
+  }
+
+  if (tipo === "ingresso-projeto-revela") {
+    return "ingresso-projeto-revela";
+  }
+
+  return "ingresso-solidario-colecionavel";
 }
 
-function validarWhatsApp(whatsapp: string): boolean {
-  const limpo = whatsapp.replace(/\D/g, "");
+function primeiroTexto(...valores: unknown[]) {
+  for (const valor of valores) {
+    const texto = textoSeguro(valor);
 
-  return limpo.length >= 10 && limpo.length <= 13;
-}
-
-function criarExternalReference(tipo: string, prefixo?: string) {
-  const base = prefixo ? `${prefixo}-${tipo}` : tipo;
-
-  return `${base}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function obterPrimeiroTexto(
-  body: Record<string, unknown>,
-  nomes: string[],
-  padrao = "",
-) {
-  for (const nome of nomes) {
-    const valor = textoSeguro(body[nome]);
-
-    if (valor) {
-      return valor;
+    if (texto) {
+      return texto;
     }
   }
 
-  return padrao;
+  return "";
 }
 
-function obterPrimeiroNumero(
-  body: Record<string, unknown>,
-  nomes: string[],
-  padrao = 0,
-) {
-  for (const nome of nomes) {
-    const valor = numeroSeguro(body[nome], NaN);
+function primeiroNumero(...valores: unknown[]) {
+  for (const valor of valores) {
+    const numero = numeroSeguro(valor);
 
-    if (Number.isFinite(valor) && valor > 0) {
-      return valor;
+    if (numero > 0) {
+      return numero;
     }
   }
 
-  return padrao;
+  return 0;
 }
 
-function parseBody(
-  body: Record<string, unknown>,
-):
-  | {
-      ok: true;
-      dados: BodyCheckout;
-    }
-  | {
-      ok: false;
-      erro: string;
-    } {
-  const tipoRaw = normalizarTipoCompra(body.tipo);
+function inteiroSeguro(valor: unknown, padrao = 1) {
+  const numero = Math.floor(numeroSeguro(valor, padrao));
 
-  const tiposValidos: TipoCompra[] = [
-    "ingresso-solidario-colecionavel",
-    "ingresso-evento",
-    "hot-dog-day",
-    "cota-projeto-revela",
-    "ingresso-projeto-revela",
-  ];
-
-  if (!tiposValidos.includes(tipoRaw as TipoCompra)) {
-    return {
-      ok: false,
-      erro: `Tipo de compra inválido. Use um dos seguintes: ${tiposValidos.join(", ")}.`,
-    };
+  if (!Number.isFinite(numero) || numero < 1) {
+    return padrao;
   }
 
-  const tipo = tipoRaw as TipoCompra;
+  return numero;
+}
 
-  const nomeComprador = obterPrimeiroTexto(body, [
-    "nomeComprador",
-    "nome_comprador",
-    "nome",
-    "comprador",
-    "payerName",
-  ]);
+function criarExternalReference(tipo: TipoCompra, cpf: string) {
+  const cpfFinal = cpf ? cpf.slice(-4) : "semcpf";
 
-  if (!nomeComprador || nomeComprador.length < 3) {
-    return {
-      ok: false,
-      erro: "Nome do comprador é obrigatório e precisa ter pelo menos 3 caracteres.",
-    };
-  }
-
-  const emailComprador = obterPrimeiroTexto(body, [
-    "emailComprador",
-    "email_comprador",
-    "email",
-    "payerEmail",
-  ]).toLowerCase();
-
-  if (!emailComprador || !validarEmail(emailComprador)) {
-    return {
-      ok: false,
-      erro: "E-mail do comprador é obrigatório e precisa ser válido.",
-    };
-  }
-
-  const whatsappComprador = limparNumero(
-    obterPrimeiroTexto(body, [
-      "whatsappComprador",
-      "whatsapp_comprador",
-      "whatsapp",
-      "telefone",
-      "phone",
-      "celular",
-    ]),
-  );
-
-  if (!whatsappComprador || !validarWhatsApp(whatsappComprador)) {
-    return {
-      ok: false,
-      erro: "WhatsApp do comprador é obrigatório e precisa ser válido (DDD + número).",
-    };
-  }
-
-  const cpfComprador = limparNumero(
-    obterPrimeiroTexto(body, [
-      "cpfComprador",
-      "cpf_comprador",
-      "cpf",
-      "documento",
-      "cpfCnpj",
-    ]),
-  );
-
-  if (!cpfComprador || !validarCPF(cpfComprador)) {
-    return {
-      ok: false,
-      erro: "CPF do comprador é obrigatório e precisa ser válido.",
-    };
-  }
-
-  const quantidade = inteiroSeguro(
-    obterPrimeiroNumero(body, ["quantidade", "quantidadeTotal", "ingressos"], 1),
-    1,
-  );
-
-  if (quantidade < 1) {
-    return {
-      ok: false,
-      erro: "Quantidade precisa ser pelo menos 1.",
-    };
-  }
-
-  const eventoId =
-    textoSeguro(body.eventoId) ||
-    textoSeguro(body.evento_id) ||
-    textoSeguro(body.evento) ||
-    undefined;
-
-  const ehIngressoEvento = tipo === "ingresso-evento";
-
-  if (ehIngressoEvento && !eventoId) {
-    return {
-      ok: false,
-      erro: "ID do evento é obrigatório para compra de ingresso de evento.",
-    };
-  }
-
-  const plano = textoSeguro(body.plano) || undefined;
-
-  if (
-    (tipo === "cota-projeto-revela" || tipo === "ingresso-projeto-revela") &&
-    !plano
-  ) {
-    return {
-      ok: false,
-      erro: "Plano é obrigatório para contribuição no Projeto Revela.",
-    };
-  }
-
-  return {
-    ok: true,
-    dados: {
-      tipo,
-      nomeComprador,
-      emailComprador,
-      whatsappComprador,
-      cpfComprador,
-      quantidade,
-      valor: obterPrimeiroNumero(body, ["valor", "total", "valorTotal"], 0) || undefined,
-      produto:
-        textoSeguro(body.produto) ||
-        textoSeguro(body.produtoId) ||
-        textoSeguro(body.produto_id) ||
-        undefined,
-      produtoId:
-        textoSeguro(body.produtoId) ||
-        textoSeguro(body.produto_id) ||
-        undefined,
-      titulo: textoSeguro(body.titulo) || undefined,
-      eventoId,
-      municipio: textoSeguro(body.municipio) || undefined,
-      plano,
-      projeto: textoSeguro(body.projeto) || undefined,
-      sextoIngresso: booleanoSeguro(body.sextoIngresso),
-      colecionarIngresso:
-        booleanoSeguro(body.colecionarIngresso) ||
-        booleanoSeguro(body.colecionar) ||
-        booleanoSeguro(body.enviarParaColecao),
-      nomeIngressoEternizado:
-        textoSeguro(body.nomeIngressoEternizado) || undefined,
-      ingressosSelecionados:
-        textoSeguro(body.ingressosSelecionados) || undefined,
-      external_reference: textoSeguro(body.external_reference) || undefined,
-    },
-  };
+  return `${tipo}-${cpfFinal}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 10)}`;
 }
 
 function ehProjetoRevela(tipo: TipoCompra) {
   return tipo === "cota-projeto-revela" || tipo === "ingresso-projeto-revela";
 }
 
+function ehCotaProjetoRevela(tipo: TipoCompra) {
+  return tipo === "cota-projeto-revela";
+}
+
+function ehHotDogDay(tipo: TipoCompra) {
+  return tipo === "hot-dog-day";
+}
+
 function ehIngressoEvento(tipo: TipoCompra) {
-  return tipo === "ingresso-evento";
+  return tipo === "ingresso-evento" || tipo === "ingresso_evento";
 }
 
-function obterProduto(dados: BodyCheckout) {
-  if (dados.produto) {
-    return dados.produto;
+function obterValorPadraoProjetoRevela(body: DadosCheckoutIngressos, tipo: TipoCompra) {
+  if (tipo === "ingresso-projeto-revela") {
+    return 100;
   }
 
-  if (dados.produtoId) {
-    return dados.produtoId;
-  }
+  const texto = normalizarTexto(
+    `${body.plano || ""} ${body.titulo || ""} ${body.produto || ""}`,
+  );
 
-  if (dados.tipo === "hot-dog-day") {
-    return "hot-dog-day";
-  }
+  if (texto.includes("adotante") || texto.includes("integral")) return 650;
+  if (texto.includes("desenvolvedor")) return 325;
+  if (texto.includes("incentivador")) return 200;
 
-  if (ehIngressoEvento(dados.tipo)) {
-    return dados.eventoId || "ingresso-evento";
-  }
-
-  if (ehProjetoRevela(dados.tipo)) {
-    return dados.plano || "projeto-revela";
-  }
-
-  return "ingresso-solidario-colecionavel";
+  return 100;
 }
 
-function obterTitulo(dados: BodyCheckout) {
-  if (dados.titulo) {
-    return dados.titulo;
+function obterQuantidadeComum(body: DadosCheckoutIngressos, tipo: TipoCompra) {
+  if (ehProjetoRevela(tipo)) {
+    return 1;
   }
 
-  if (dados.tipo === "hot-dog-day") {
-    return "Ingresso Hot Dog Day";
+  const quantidade =
+    primeiroNumero(body.ingressos, body.quantidade, body.quantidadeTotal) || 1;
+
+  if (ehHotDogDay(tipo) || ehIngressoEvento(tipo)) {
+    return Math.max(1, inteiroSeguro(quantidade, 1));
   }
 
-  if (ehIngressoEvento(dados.tipo)) {
-    return "Ingresso de Evento Hot Dogueres";
-  }
-
-  if (ehProjetoRevela(dados.tipo)) {
-    return `Projeto Hot Dogueres Revela — ${dados.plano || "Contribuição"}`;
-  }
-
-  return "Ingresso Solidário Colecionável";
+  return Math.max(1, Math.min(inteiroSeguro(quantidade, 1), 5));
 }
 
-function obterTotal(dados: BodyCheckout) {
-  if (dados.valor && dados.valor > 0) {
-    return Number(dados.valor.toFixed(2));
+function obterSextoIngresso(
+  body: DadosCheckoutIngressos,
+  tipo: TipoCompra,
+  quantidadeComum: number,
+) {
+  if (ehProjetoRevela(tipo) || ehHotDogDay(tipo) || ehIngressoEvento(tipo)) {
+    return false;
   }
 
-  if (ehProjetoRevela(dados.tipo)) {
+  return (
+    quantidadeComum >= 5 &&
+    (booleanoSeguro(body.sextoIngresso) ||
+      booleanoSeguro(body.sexto_ingresso) ||
+      booleanoSeguro(body.ingressoEternizado))
+  );
+}
+
+function obterQuantidadeTotal(
+  body: DadosCheckoutIngressos,
+  tipo: TipoCompra,
+  quantidadeComum: number,
+  sextoIngresso: boolean,
+) {
+  const quantidadeTotalInformada = primeiroNumero(
+    body.quantidadeTotal,
+    body.quantidade_total,
+  );
+
+  if (quantidadeTotalInformada > 0) {
+    return inteiroSeguro(quantidadeTotalInformada, quantidadeComum);
+  }
+
+  if (ehProjetoRevela(tipo) || ehHotDogDay(tipo) || ehIngressoEvento(tipo)) {
+    return quantidadeComum;
+  }
+
+  return quantidadeComum + (sextoIngresso ? 1 : 0);
+}
+
+function obterKgAlimentos(
+  body: DadosCheckoutIngressos,
+  tipo: TipoCompra,
+  quantidadeComum: number,
+  sextoIngresso: boolean,
+) {
+  if (ehCotaProjetoRevela(tipo) || ehHotDogDay(tipo)) {
     return 0;
   }
 
-  if (dados.tipo === "hot-dog-day") {
-    return Number((dados.quantidade * VALOR_HOT_DOG_DAY).toFixed(2));
+  if (tipo === "ingresso-projeto-revela") {
+    return 0;
   }
 
-  if (ehIngressoEvento(dados.tipo)) {
-    return Number((dados.quantidade * VALOR_INGRESSO_COLECIONAVEL).toFixed(2));
+  const kgInformado = primeiroNumero(body.kgAlimentos, body.kg_alimentos);
+
+  if (kgInformado > 0) {
+    return kgInformado;
   }
 
-  const totalIngressos = dados.quantidade * VALOR_INGRESSO_COLECIONAVEL;
-  const totalSexto = dados.sextoIngresso ? VALOR_SEXTO_INGRESSO : 0;
+  if (ehIngressoEvento(tipo)) {
+    return quantidadeComum;
+  }
 
-  return Number((totalIngressos + totalSexto).toFixed(2));
+  return quantidadeComum + (sextoIngresso ? 3 : 0);
 }
 
-function obterItemsMercadoPago(dados: BodyCheckout): ItemMercadoPago[] {
-  const total = obterTotal(dados);
+function obterTotal(
+  body: DadosCheckoutIngressos,
+  tipo: TipoCompra,
+  quantidadeComum: number,
+  sextoIngresso: boolean,
+  quantidadeTotal: number,
+) {
+  const valorInformado = primeiroNumero(
+    body.valor,
+    body.total,
+    body.valorTotal,
+    body.valor_total,
+  );
 
-  const ehUnico =
-    ehIngressoEvento(dados.tipo) ||
-    dados.tipo === "hot-dog-day" ||
-    ehProjetoRevela(dados.tipo) ||
-    total <= 0;
+  if (valorInformado > 0) {
+    return Number(valorInformado.toFixed(2));
+  }
 
-  if (ehUnico) {
-    const quantidade = Math.max(1, dados.quantidade);
-    const unitPrice =
-      quantidade > 0 ? Number((total / quantidade).toFixed(2)) : total;
+  if (ehProjetoRevela(tipo)) {
+    return Number(obterValorPadraoProjetoRevela(body, tipo).toFixed(2));
+  }
+
+  if (ehHotDogDay(tipo)) {
+    return Number((quantidadeTotal * VALOR_HOT_DOG_DAY).toFixed(2));
+  }
+
+  if (ehIngressoEvento(tipo)) {
+    return Number((quantidadeTotal * VALOR_INGRESSO_COLECIONAVEL).toFixed(2));
+  }
+
+  return Number(
+    (
+      quantidadeComum * VALOR_INGRESSO_COLECIONAVEL +
+      (sextoIngresso ? VALOR_SEXTO_INGRESSO : 0)
+    ).toFixed(2),
+  );
+}
+
+function montarItemsMercadoPago({
+  tipo,
+  produto,
+  titulo,
+  quantidadeComum,
+  sextoIngresso,
+  quantidadeTotal,
+  total,
+}: {
+  tipo: TipoCompra;
+  produto: string;
+  titulo: string;
+  quantidadeComum: number;
+  sextoIngresso: boolean;
+  quantidadeTotal: number;
+  total: number;
+}) {
+  if (ehProjetoRevela(tipo) || ehHotDogDay(tipo) || ehIngressoEvento(tipo)) {
+    const quantidade = Math.max(1, quantidadeTotal);
+    const unitPrice = Number((total / quantidade).toFixed(2));
 
     return [
       {
-        id: obterProduto(dados),
-        title: obterTitulo(dados),
+        id: produto,
+        title: titulo,
         quantity: quantidade,
         unit_price: unitPrice,
-        currency_id: "BRL",
+        currency_id: "BRL" as const,
       },
     ];
   }
@@ -490,13 +471,13 @@ function obterItemsMercadoPago(dados: BodyCheckout): ItemMercadoPago[] {
     {
       id: "ingresso-solidario-colecionavel",
       title: "Ingresso Solidário Colecionável",
-      quantity: dados.quantidade,
+      quantity: quantidadeComum,
       unit_price: VALOR_INGRESSO_COLECIONAVEL,
       currency_id: "BRL",
     },
   ];
 
-  if (dados.sextoIngresso) {
+  if (sextoIngresso) {
     items.push({
       id: "ingresso-eternizados-250-metros",
       title: "Ingresso Especial Eternizados 250 Metros",
@@ -509,96 +490,22 @@ function obterItemsMercadoPago(dados: BodyCheckout): ItemMercadoPago[] {
   return items;
 }
 
-function obterKgAlimentos(dados: BodyCheckout) {
-  if (dados.tipo === "hot-dog-day" || ehProjetoRevela(dados.tipo)) {
-    return 0;
-  }
-
-  return dados.quantidade + (dados.sextoIngresso ? 3 : 0);
-}
-
-async function verificarPedidoExistente(externalReference: string) {
-  const { data: pedidoExistente, error } = await supabaseAdmin
+async function buscarPedidoExistente(externalReference: string) {
+  const { data, error } = await supabaseAdmin
     .from("pedidos")
-    .select(
-      "id, external_reference, mercado_pago_init_point, status, total_pedido, created_at",
-    )
+    .select("id, external_reference, mercado_pago_init_point, status, total_pedido")
     .eq("external_reference", externalReference)
     .maybeSingle();
 
   if (error) {
-    console.error("ERRO AO VERIFICAR PEDIDO EXISTENTE:", error);
+    console.error("Erro ao verificar pedido existente:", error);
     return null;
   }
 
-  return pedidoExistente;
+  return data;
 }
 
-async function verificarIngressoJaColecionado(dados: BodyCheckout) {
-  if (dados.tipo !== "ingresso-solidario-colecionavel") {
-    return null;
-  }
-
-  if (!dados.colecionarIngresso) {
-    return null;
-  }
-
-  if (dados.quantidade > 1) {
-    return {
-      bloqueado: true,
-      motivo: "Na área do colecionador você só pode adicionar 1 ingresso por vez.",
-    };
-  }
-
-  const produto = obterProduto(dados);
-
-  const { data: pedidosColecionados, error } = await supabaseAdmin
-    .from("pedidos")
-    .select("id, external_reference, status, metadata")
-    .eq("cpf", dados.cpfComprador)
-    .eq("tipo", "ingresso-solidario-colecionavel")
-    .not("metadata", "is", null);
-
-  if (error) {
-    console.error("ERRO AO VERIFICAR COLEÇÃO EXISTENTE:", error);
-    return null;
-  }
-
-  const jaTemIgual = (pedidosColecionados || []).some((pedido) => {
-    const metadata = pedido.metadata as Record<string, unknown> | null;
-
-    if (!metadata) {
-      return false;
-    }
-
-    const colecionado =
-      metadata.colecionar_ingresso === true ||
-      metadata.colecionarIngresso === true;
-
-    if (!colecionado) {
-      return false;
-    }
-
-    const produtoColecionado =
-      textoSeguro(metadata.produto) ||
-      textoSeguro(metadata.produto_id) ||
-      textoSeguro(metadata.produtoId);
-
-    return produtoColecionado === produto;
-  });
-
-  if (jaTemIgual) {
-    return {
-      bloqueado: true,
-      motivo:
-        "Você já possui esse ingresso na sua coleção. Cada pessoa pode ter apenas um de cada modelo.",
-    };
-  }
-
-  return null;
-}
-
-async function criarCheckoutIngressos(body: Record<string, unknown>) {
+async function criarCheckoutIngressos(body: DadosCheckoutIngressos) {
   const accessToken = process.env.MERCADO_PAGO_ACCESS_TOKEN;
 
   if (!accessToken) {
@@ -610,47 +517,123 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     );
   }
 
-  const parse = parseBody(body);
+  const tipo = normalizarTipo(body.tipo);
 
-  if (!parse.ok) {
+  const nome = primeiroTexto(
+    body.nomeComprador,
+    body.nome_comprador,
+    body.nome,
+  );
+
+  const email = primeiroTexto(
+    body.emailComprador,
+    body.email_comprador,
+    body.email,
+  ).toLowerCase();
+
+  const telefone = limparNumero(
+    primeiroTexto(
+      body.whatsappComprador,
+      body.whatsapp_comprador,
+      body.whatsapp,
+      body.telefone,
+    ),
+  );
+
+  const cpf = limparNumero(
+    primeiroTexto(body.cpfComprador, body.cpf_comprador, body.cpf),
+  );
+
+  if (!nome || nome.length < 3) {
     return NextResponse.json(
       {
-        error: parse.erro,
+        error:
+          "Nome do comprador é obrigatório e precisa ter pelo menos 3 caracteres.",
       },
       { status: 400 },
     );
   }
 
-  const dados = parse.dados;
-
-  console.log("CHECKOUT INGRESSOS — DADOS VALIDADOS:", {
-    tipo: dados.tipo,
-    nome: dados.nomeComprador,
-    email: dados.emailComprador,
-    cpf: dados.cpfComprador,
-    quantidade: dados.quantidade,
-    produto: obterProduto(dados),
-  });
-
-  const bloqueioColecao = await verificarIngressoJaColecionado(dados);
-
-  if (bloqueioColecao?.bloqueado) {
+  if (!email || !validarEmail(email)) {
     return NextResponse.json(
       {
-        error: bloqueioColecao.motivo,
+        error: "E-mail do comprador é obrigatório e precisa ser válido.",
       },
       { status: 400 },
     );
   }
 
-  const tipoNormalizado =
-    dados.tipo === "ingresso-evento" ? "ingresso_evento" : dados.tipo;
+  if (!telefone || !validarTelefone(telefone)) {
+    return NextResponse.json(
+      {
+        error: "WhatsApp do comprador é obrigatório e precisa ser válido.",
+      },
+      { status: 400 },
+    );
+  }
 
-  const produto = obterProduto(dados);
-  const titulo = obterTitulo(dados);
-  const total = obterTotal(dados);
+  if (!cpf || !validarCPF(cpf)) {
+    return NextResponse.json(
+      {
+        error: "CPF do comprador é obrigatório e precisa ser válido.",
+      },
+      { status: 400 },
+    );
+  }
 
-  if (!ehProjetoRevela(dados.tipo) && (!total || total <= 0)) {
+  const eventoId =
+    textoSeguro(body.eventoId) ||
+    textoSeguro(body.evento_id) ||
+    textoSeguro(body.evento);
+
+  const produto =
+    textoSeguro(body.produtoId) ||
+    textoSeguro(body.produto_id) ||
+    textoSeguro(body.produto) ||
+    eventoId ||
+    (ehProjetoRevela(tipo)
+      ? "projeto-revela"
+      : ehHotDogDay(tipo)
+        ? "hot-dog-day"
+        : "ingresso-solidario-colecionavel");
+
+  const titulo =
+    textoSeguro(body.titulo) ||
+    (ehCotaProjetoRevela(tipo)
+      ? `Cota Projeto Revela — ${textoSeguro(body.plano, "Apoio")}`
+      : tipo === "ingresso-projeto-revela"
+        ? "Ingresso Projeto Hot Dogueres Revela"
+        : ehHotDogDay(tipo)
+          ? "Ingresso Hot Dog Day"
+          : ehIngressoEvento(tipo)
+            ? "Ingresso de Evento Hot Dogueres"
+            : "Ingresso Solidário Colecionável");
+
+  const quantidadeComum = obterQuantidadeComum(body, tipo);
+  const sextoIngresso = obterSextoIngresso(body, tipo, quantidadeComum);
+  const quantidadeTotal = obterQuantidadeTotal(
+    body,
+    tipo,
+    quantidadeComum,
+    sextoIngresso,
+  );
+
+  const kgAlimentos = obterKgAlimentos(
+    body,
+    tipo,
+    quantidadeComum,
+    sextoIngresso,
+  );
+
+  const total = obterTotal(
+    body,
+    tipo,
+    quantidadeComum,
+    sextoIngresso,
+    quantidadeTotal,
+  );
+
+  if (!total || total <= 0) {
     return NextResponse.json(
       {
         error: "Valor inválido para gerar o pagamento.",
@@ -659,41 +642,49 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     );
   }
 
-  if (ehProjetoRevela(dados.tipo) && (!total || total <= 0)) {
-    return NextResponse.json(
-      {
-        error: "Valor inválido para contribuição no Projeto Revela.",
-      },
-      { status: 400 },
-    );
-  }
+  const colecionarIngresso =
+    !ehCotaProjetoRevela(tipo) &&
+    !ehHotDogDay(tipo) &&
+    (booleanoSeguro(body.colecionarIngresso) ||
+      booleanoSeguro(body.colecionar_ingresso) ||
+      booleanoSeguro(body.colecionar) ||
+      booleanoSeguro(body.enviarParaColecao) ||
+      booleanoSeguro(body.enviar_para_colecao));
 
-  const externalReference =
-    dados.external_reference ||
-    criarExternalReference(tipoNormalizado, dados.cpfComprador);
+  const permitirResgateColecaoDepois =
+    !ehCotaProjetoRevela(tipo) &&
+    !ehHotDogDay(tipo) &&
+    (booleanoSeguro(body.permitirResgateColecaoDepois) ||
+      booleanoSeguro(body.permitir_resgate_colecao_depois) ||
+      !colecionarIngresso);
 
-  const pedidoExistente = await verificarPedidoExistente(externalReference);
+  const ingressosSelecionados =
+    textoSeguro(body.ingressosSelecionados) ||
+    textoSeguro(body.ingressos_selecionados);
 
-  if (pedidoExistente) {
-    console.log(
-      "PEDIDO EXISTENTE ENCONTRADO:",
-      pedidoExistente.external_reference,
-    );
+  const nomeIngressoEternizado =
+    textoSeguro(body.nomeIngressoEternizado) ||
+    textoSeguro(body.nome_ingresso_eternizado);
 
+  const anoColecao =
+    inteiroSeguro(body.anoColecao || body.ano_colecao || body.colecaoAno, 2028);
+
+  const externalReference = criarExternalReference(tipo, cpf);
+  const pedidoExistente = await buscarPedidoExistente(externalReference);
+
+  if (pedidoExistente?.mercado_pago_init_point) {
     return NextResponse.json({
       ok: true,
       reutilizado: true,
-      mensagem: "Pedido já existente. Use o link abaixo para pagamento.",
-      url: pedidoExistente.mercado_pago_init_point,
+      initPoint: pedidoExistente.mercado_pago_init_point,
       init_point: pedidoExistente.mercado_pago_init_point,
+      url: pedidoExistente.mercado_pago_init_point,
       externalReference: pedidoExistente.external_reference,
       external_reference: pedidoExistente.external_reference,
       status: pedidoExistente.status,
       total: pedidoExistente.total_pedido,
     });
   }
-
-  const kgAlimentos = obterKgAlimentos(dados);
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"
@@ -702,39 +693,37 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
   const usarAutoReturn = siteUrl.startsWith("https://");
 
   const paramsSucesso = new URLSearchParams({
-    tipo: tipoNormalizado,
+    tipo,
     produto,
     titulo,
-    ingressos: String(dados.quantidade),
-    sextoIngresso: dados.sextoIngresso ? "sim" : "nao",
-    quantidadeTotal: String(dados.quantidade + (dados.sextoIngresso ? 1 : 0)),
+    ingressos: String(quantidadeComum),
+    quantidadeTotal: String(quantidadeTotal),
     kgAlimentos: String(kgAlimentos),
+    valor: String(total),
     external_reference: externalReference,
-    colecionar: dados.colecionarIngresso ? "sim" : "nao",
+    colecionar: colecionarIngresso ? "sim" : "nao",
   });
 
-  if (dados.eventoId) {
-    paramsSucesso.set("evento", dados.eventoId);
-    paramsSucesso.set("eventoId", dados.eventoId);
+  if (sextoIngresso) {
+    paramsSucesso.set("sextoIngresso", "sim");
   }
 
-  if (dados.municipio) {
-    paramsSucesso.set("municipio", dados.municipio);
+  if (eventoId) {
+    paramsSucesso.set("evento", eventoId);
+    paramsSucesso.set("eventoId", eventoId);
   }
 
-  if (dados.nomeIngressoEternizado) {
-    paramsSucesso.set("nomeIngressoEternizado", dados.nomeIngressoEternizado);
+  if (textoSeguro(body.municipio)) {
+    paramsSucesso.set("municipio", textoSeguro(body.municipio));
   }
 
-  if (dados.plano) {
-    paramsSucesso.set("plano", dados.plano);
+  if (textoSeguro(body.projeto)) {
+    paramsSucesso.set("projeto", textoSeguro(body.projeto));
   }
 
-  if (dados.projeto) {
-    paramsSucesso.set("projeto", dados.projeto);
+  if (textoSeguro(body.plano)) {
+    paramsSucesso.set("plano", textoSeguro(body.plano));
   }
-
-  const quantidadeTotal = dados.quantidade + (dados.sextoIngresso ? 1 : 0);
 
   const metadata = {
     origem: "checkout-ingressos",
@@ -742,8 +731,8 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     external_reference: externalReference,
     externalReference,
 
-    tipo: tipoNormalizado,
-    categoria: tipoNormalizado,
+    tipo,
+    categoria: tipo,
 
     produto,
     produto_id: produto,
@@ -751,45 +740,45 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
 
     titulo,
 
-    plano: dados.plano || null,
-    projeto: dados.projeto || null,
+    projeto: textoSeguro(body.projeto) || null,
+    plano: textoSeguro(body.plano) || null,
 
-    evento_id: dados.eventoId || null,
-    eventoId: dados.eventoId || null,
+    evento_id: eventoId || null,
+    eventoId: eventoId || null,
 
-    municipio: dados.municipio || null,
-    nome_evento: dados.municipio || null,
-    nomeEvento: dados.municipio || null,
+    municipio: textoSeguro(body.municipio) || null,
+    nome_evento: textoSeguro(body.municipio) || null,
+    nomeEvento: textoSeguro(body.municipio) || null,
 
-    nome: dados.nomeComprador,
-    nomeComprador: dados.nomeComprador,
-    nome_comprador: dados.nomeComprador,
+    nome,
+    nomeComprador: nome,
+    nome_comprador: nome,
 
-    email: dados.emailComprador,
-    emailComprador: dados.emailComprador,
-    email_comprador: dados.emailComprador,
+    email,
+    emailComprador: email,
+    email_comprador: email,
 
-    telefone: dados.whatsappComprador,
-    whatsapp: dados.whatsappComprador,
-    whatsappComprador: dados.whatsappComprador,
+    telefone,
+    whatsapp: telefone,
+    whatsappComprador: telefone,
 
-    cpf: dados.cpfComprador,
-    cpfComprador: dados.cpfComprador,
+    cpf,
+    cpfComprador: cpf,
 
-    ingressos: dados.quantidade,
-    quantidade: dados.quantidade,
+    ingressos: quantidadeComum,
+    quantidade: quantidadeComum,
 
-    quantidade_total: dados.quantidade,
-    quantidadeTotal: dados.quantidade,
+    quantidade_total: quantidadeComum,
+    quantidadeTotal: quantidadeComum,
 
     quantidade_total_compra: quantidadeTotal,
     quantidadeTotalCompra: quantidadeTotal,
 
-    sexto_ingresso: dados.sextoIngresso,
-    sextoIngresso: dados.sextoIngresso,
+    sexto_ingresso: sextoIngresso,
+    sextoIngresso,
 
-    nome_ingresso_eternizado: dados.nomeIngressoEternizado || null,
-    nomeIngressoEternizado: dados.nomeIngressoEternizado || null,
+    nome_ingresso_eternizado: nomeIngressoEternizado || null,
+    nomeIngressoEternizado: nomeIngressoEternizado || null,
 
     kg_alimentos: kgAlimentos,
     kgAlimentos,
@@ -798,19 +787,36 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     totalPedido: total,
     valor_total: total,
 
-    ingressos_selecionados: dados.ingressosSelecionados || null,
-    ingressosSelecionados: dados.ingressosSelecionados || null,
+    ano_colecao: anoColecao,
+    anoColecao,
 
-    colecionar_ingresso: dados.colecionarIngresso,
-    colecionarIngresso: dados.colecionarIngresso,
+    ingresso_modelo_id: produto,
+    ingressoModeloId: produto,
 
-    enviar_para_colecao: dados.colecionarIngresso,
-    enviarParaColecao: dados.colecionarIngresso,
+    ingressos_selecionados: ingressosSelecionados || null,
+    ingressosSelecionados: ingressosSelecionados || null,
 
-    eh_ingresso_colecionavel: dados.colecionarIngresso,
+    colecionar_ingresso: colecionarIngresso,
+    colecionarIngresso,
+
+    enviar_para_colecao: colecionarIngresso,
+    enviarParaColecao: colecionarIngresso,
+
+    permitir_resgate_colecao_depois: permitirResgateColecaoDepois,
+    permitirResgateColecaoDepois,
+
+    eh_ingresso_colecionavel: colecionarIngresso,
   };
 
-  const items = obterItemsMercadoPago(dados);
+  const items = montarItemsMercadoPago({
+    tipo,
+    produto,
+    titulo,
+    quantidadeComum,
+    sextoIngresso,
+    quantidadeTotal,
+    total,
+  });
 
   const client = new MercadoPagoConfig({
     accessToken,
@@ -826,21 +832,21 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
       metadata,
 
       payer: {
-        name: dados.nomeComprador,
-        email: dados.emailComprador,
+        name: nome,
+        email,
         phone: {
-          number: dados.whatsappComprador,
+          number: telefone,
         },
         identification: {
           type: "CPF",
-          number: dados.cpfComprador,
+          number: cpf,
         },
       },
 
       back_urls: {
         success: `${siteUrl}/pagamento/sucesso?${paramsSucesso.toString()}`,
-        failure: `${siteUrl}/pagamento/falha?tipo=${tipoNormalizado}&external_reference=${externalReference}`,
-        pending: `${siteUrl}/pagamento/pendente?tipo=${tipoNormalizado}&external_reference=${externalReference}`,
+        failure: `${siteUrl}/pagamento/falha?tipo=${tipo}&external_reference=${externalReference}`,
+        pending: `${siteUrl}/pagamento/pendente?tipo=${tipo}&external_reference=${externalReference}`,
       },
 
       notification_url: `${siteUrl}/api/mercado-pago/webhook`,
@@ -878,14 +884,14 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     mercado_pago_init_point: initPoint,
     mercado_pago_payment_id: null,
 
-    tipo: tipoNormalizado,
-    categoria: tipoNormalizado,
+    tipo,
+    categoria: tipo,
     produto: titulo,
 
-    nome_comprador: dados.nomeComprador,
-    email_comprador: dados.emailComprador,
-    whatsapp: dados.whatsappComprador,
-    cpf: dados.cpfComprador,
+    nome_comprador: nome,
+    email_comprador: email,
+    whatsapp: telefone,
+    cpf,
 
     quantidade: quantidadeTotal,
     valor_unitario: valorUnitarioMedio,
@@ -944,38 +950,41 @@ async function criarCheckoutIngressos(body: Record<string, unknown>) {
     externalReference,
     external_reference: externalReference,
 
-    tipo: tipoNormalizado,
+    tipo,
     produto,
     titulo,
 
-    eventoId: dados.eventoId,
-    evento_id: dados.eventoId,
-    municipio: dados.municipio,
+    eventoId,
+    evento_id: eventoId,
+    municipio: textoSeguro(body.municipio),
 
     total,
     valor: total,
     quantidadeTotal,
     quantidade_total: quantidadeTotal,
 
-    ingressos: dados.quantidade,
-    sextoIngresso: dados.sextoIngresso,
-    sexto_ingresso: dados.sextoIngresso,
+    ingressos: quantidadeComum,
+    sextoIngresso,
+    sexto_ingresso: sextoIngresso,
 
     kgAlimentos,
     kg_alimentos: kgAlimentos,
 
-    colecionarIngresso: dados.colecionarIngresso,
-    colecionar_ingresso: dados.colecionarIngresso,
+    colecionarIngresso,
+    colecionar_ingresso: colecionarIngresso,
 
-    enviarParaColecao: dados.colecionarIngresso,
-    enviar_para_colecao: dados.colecionarIngresso,
+    enviarParaColecao: colecionarIngresso,
+    enviar_para_colecao: colecionarIngresso,
+
+    permitirResgateColecaoDepois,
+    permitir_resgate_colecao_depois: permitirResgateColecaoDepois,
   });
 }
 
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => null)) as
-      | Record<string, unknown>
+      | DadosCheckoutIngressos
       | null;
 
     if (!body) {
