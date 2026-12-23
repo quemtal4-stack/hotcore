@@ -6,16 +6,43 @@ type GerarUrlCheckoutParams = {
   modoAdmin?: boolean;
 };
 
+function obterValorFinal({
+  produto,
+  membro,
+  modoAdmin,
+}: {
+  produto: Produto;
+  membro: boolean;
+  modoAdmin: boolean;
+}) {
+  if (modoAdmin) {
+    return 1;
+  }
+
+  if (membro && typeof produto.valorMembro === "number") {
+    return produto.valorMembro;
+  }
+
+  return produto.valor;
+}
+
+function produtoEhIngresso(produto: Produto) {
+  return (
+    produto.tipo === "ingresso-colecionavel" ||
+    produto.tipo === "ingresso-colecionavel-raro"
+  );
+}
+
 export function gerarUrlCheckout({
   produto,
   membro = false,
   modoAdmin = false,
 }: GerarUrlCheckoutParams) {
-  const valorFinal = modoAdmin
-    ? 1
-    : membro && produto.valorMembro
-      ? produto.valorMembro
-      : produto.valor;
+  const valorFinal = obterValorFinal({
+    produto,
+    membro,
+    modoAdmin,
+  });
 
   const tipoCheckout =
     produto.id === "hot-dog-day" ? "hot-dog-day" : produto.tipo;
@@ -32,8 +59,20 @@ export function gerarUrlCheckout({
     parametros.set("kit", produto.id);
   }
 
-  if (produto.kg) {
+  if (typeof produto.kg === "number") {
     parametros.set("kg", String(produto.kg));
+  }
+
+  if (typeof produto.numero === "number") {
+    parametros.set("numero", String(produto.numero));
+  }
+
+  if (typeof produto.colecaoAno === "number") {
+    parametros.set("colecaoAno", String(produto.colecaoAno));
+  }
+
+  if (typeof produto.especial === "boolean") {
+    parametros.set("especial", String(produto.especial));
   }
 
   if (membro) {
@@ -47,7 +86,7 @@ export function gerarUrlCheckout({
     parametros.set("modoTeste", "true");
   }
 
-  if (produto.tipo === "ingresso" || produto.tipo === "ingresso-colecionavel") {
+  if (produtoEhIngresso(produto)) {
     parametros.set("ingresso", produto.titulo);
   }
 
