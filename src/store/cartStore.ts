@@ -4,7 +4,7 @@
 // ==========================================
 
 import { create } from "zustand";
-import type { Produto } from "@/types/produto";
+import type { Produto } from "../types/produtos";
 
 export type CartItem = {
   id: string;
@@ -35,12 +35,12 @@ const generateId = () => Math.random().toString(36).substring(2, 9);
 const calculateTotals = (items: CartItem[]) => {
   const totalAmount = items.reduce(
     (sum, item) => sum + item.valorUnitario * item.quantidade,
-    0
+    0,
   );
 
   const totalItems = items.reduce(
     (sum, item) => sum + item.quantidade,
-    0
+    0,
   );
 
   return {
@@ -60,7 +60,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
     const quantidadeFinal = Math.max(1, quantidade);
 
     const existingItem = items.find(
-      (item) => item.produtoId === produto.id
+      (item) => item.produtoId === produto.id,
     );
 
     let updatedItems: CartItem[];
@@ -72,7 +72,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
               ...item,
               quantidade: item.quantidade + quantidadeFinal,
             }
-          : item
+          : item,
       );
     } else {
       const newItem: CartItem = {
@@ -102,7 +102,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
     const { items } = get();
 
     const updatedItems = items.filter(
-      (item) => item.produtoId !== produtoId
+      (item) => item.produtoId !== produtoId,
     );
 
     const totals = calculateTotals(updatedItems);
@@ -128,7 +128,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
             ...item,
             quantidade,
           }
-        : item
+        : item,
     );
 
     const totals = calculateTotals(updatedItems);
@@ -154,7 +154,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
 
   getItemQuantity: (produtoId: string) => {
     const item = get().items.find(
-      (cartItem) => cartItem.produtoId === produtoId
+      (cartItem) => cartItem.produtoId === produtoId,
     );
 
     return item?.quantidade ?? 0;
