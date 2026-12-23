@@ -1,4 +1,6 @@
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import "server-only";
+
+import { supabase } from "@/lib/supabase-admin";
 
 export const ANO_COLECAO = 2028;
 
@@ -119,7 +121,7 @@ async function criarOuAtualizarPastaSemOnConflict({
 }) {
   const agora = new Date().toISOString();
 
-  const { data: pastasExistentes, error: erroBusca } = await supabaseAdmin
+  const { data: pastasExistentes, error: erroBusca } = await supabase
     .from("colecionador_pastas")
     .select("*")
     .eq("cpf", cpfLimpo)
@@ -133,7 +135,7 @@ async function criarOuAtualizarPastaSemOnConflict({
   const pastaExistente = pastasExistentes?.[0];
 
   if (pastaExistente?.id) {
-    const { data: pastaAtualizada, error: erroAtualizar } = await supabaseAdmin
+    const { data: pastaAtualizada, error: erroAtualizar } = await supabase
       .from("colecionador_pastas")
       .update({
         nome: nome || pastaExistente.nome || null,
@@ -154,7 +156,7 @@ async function criarOuAtualizarPastaSemOnConflict({
     return pastaAtualizada;
   }
 
-  const { data: pastaCriada, error: erroCriar } = await supabaseAdmin
+  const { data: pastaCriada, error: erroCriar } = await supabase
     .from("colecionador_pastas")
     .insert({
       cpf: cpfLimpo,
@@ -188,7 +190,7 @@ async function salvarIngressoSemOnConflict(registro: {
   metadata: Record<string, unknown>;
   updated_at: string;
 }) {
-  const { data: existentes, error: erroBusca } = await supabaseAdmin
+  const { data: existentes, error: erroBusca } = await supabase
     .from("colecionador_ingressos")
     .select("id,nome_eternizado")
     .eq("pasta_id", registro.pasta_id)
@@ -203,7 +205,7 @@ async function salvarIngressoSemOnConflict(registro: {
   const ingressoExistente = existentes?.[0];
 
   if (ingressoExistente?.id) {
-    const { error: erroAtualizar } = await supabaseAdmin
+    const { error: erroAtualizar } = await supabase
       .from("colecionador_ingressos")
       .update({
         titulo: registro.titulo,
@@ -227,7 +229,7 @@ async function salvarIngressoSemOnConflict(registro: {
     return;
   }
 
-  const { error: erroInserir } = await supabaseAdmin
+  const { error: erroInserir } = await supabase
     .from("colecionador_ingressos")
     .insert(registro);
 
@@ -313,7 +315,7 @@ export async function buscarPastaColecionadorPorCpf(cpf: string) {
     throw new Error("CPF inválido.");
   }
 
-  const { data: pastas, error: erroPasta } = await supabaseAdmin
+  const { data: pastas, error: erroPasta } = await supabase
     .from("colecionador_pastas")
     .select("*")
     .eq("cpf", cpfLimpo)
@@ -333,7 +335,7 @@ export async function buscarPastaColecionadorPorCpf(cpf: string) {
     };
   }
 
-  const { data: ingressos, error: erroIngressos } = await supabaseAdmin
+  const { data: ingressos, error: erroIngressos } = await supabase
     .from("colecionador_ingressos")
     .select("*")
     .eq("pasta_id", pasta.id)
@@ -359,7 +361,7 @@ export async function atualizarNomeEternizadoPorCpf(
     throw new Error("CPF inválido.");
   }
 
-  const { data: pastas, error: erroPasta } = await supabaseAdmin
+  const { data: pastas, error: erroPasta } = await supabase
     .from("colecionador_pastas")
     .select("id")
     .eq("cpf", cpfLimpo)
@@ -376,7 +378,7 @@ export async function atualizarNomeEternizadoPorCpf(
     throw new Error("Pasta não encontrada.");
   }
 
-  const { error } = await supabaseAdmin
+  const { error } = await supabase
     .from("colecionador_ingressos")
     .update({
       nome_eternizado: nomeEternizado.trim(),
@@ -400,7 +402,7 @@ export async function atualizarStatusColecaoPorReferencia(
     throw new Error("Referência externa não informada.");
   }
 
-  const { error } = await supabaseAdmin
+  const { error } = await supabase
     .from("colecionador_ingressos")
     .update({
       status,
