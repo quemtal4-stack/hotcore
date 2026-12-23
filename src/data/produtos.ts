@@ -1,8 +1,16 @@
 import { ingressos } from "./ingressos";
 
+export type ProdutoTipo =
+  | "ingresso-colecionavel"
+  | "ingresso-colecionavel-raro"
+  | "kit-alimento"
+  | "kit-racao"
+  | "camisa-evento"
+  | "livro";
+
 export type Produto = {
   id: string;
-  tipo: string;
+  tipo: ProdutoTipo;
   titulo: string;
   descricao?: string;
   imagem?: string;
