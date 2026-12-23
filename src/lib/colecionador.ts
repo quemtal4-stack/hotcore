@@ -84,18 +84,18 @@ export const ingressosColecaoBase = [
 
 function selecionarIngressosDaCompra(
   quantidadeIngressos: number,
-  sextoIngresso: boolean
+  sextoIngresso: boolean,
 ) {
   const quantidadeSegura = Math.min(
     Math.max(Math.floor(Number(quantidadeIngressos) || 1), 1),
-    5
+    5,
   );
 
   const selecionados = ingressosColecaoBase.slice(0, quantidadeSegura);
 
   if (sextoIngresso) {
     const eternizado = ingressosColecaoBase.find(
-      (ingresso) => ingresso.id === "ingresso-eternizados"
+      (ingresso) => ingresso.id === "ingresso-eternizados",
     );
 
     if (eternizado) {
@@ -104,6 +104,136 @@ function selecionarIngressosDaCompra(
   }
 
   return selecionados;
+}
+
+async function criarOuAtualizarPastaSemOnConflict({
+  cpfLimpo,
+  nome,
+  email,
+  telefone,
+}: {
+  cpfLimpo: string;
+  nome?: string;
+  email?: string;
+  telefone?: string;
+}) {
+  const agora = new Date().toISOString();
+
+  const { data: pastasExistentes, error: erroBusca } = await supabaseAdmin
+    .from("colecionador_pastas")
+    .select("*")
+    .eq("cpf", cpfLimpo)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+
+  if (erroBusca) {
+    throw new Error(erroBusca.message || "Erro ao buscar pasta do colecionador.");
+  }
+
+  const pastaExistente = pastasExistentes?.[0];
+
+  if (pastaExistente?.id) {
+    const { data: pastaAtualizada, error: erroAtualizar } = await supabaseAdmin
+      .from("colecionador_pastas")
+      .update({
+        nome: nome || pastaExistente.nome || null,
+        email: email || pastaExistente.email || null,
+        telefone: telefone || pastaExistente.telefone || null,
+        updated_at: agora,
+      })
+      .eq("id", pastaExistente.id)
+      .select("*")
+      .single();
+
+    if (erroAtualizar || !pastaAtualizada) {
+      throw new Error(
+        erroAtualizar?.message || "Erro ao atualizar pasta do colecionador.",
+      );
+    }
+
+    return pastaAtualizada;
+  }
+
+  const { data: pastaCriada, error: erroCriar } = await supabaseAdmin
+    .from("colecionador_pastas")
+    .insert({
+      cpf: cpfLimpo,
+      nome: nome || null,
+      email: email || null,
+      telefone: telefone || null,
+      created_at: agora,
+      updated_at: agora,
+    })
+    .select("*")
+    .single();
+
+  if (erroCriar || !pastaCriada) {
+    throw new Error(erroCriar?.message || "Erro ao criar pasta do colecionador.");
+  }
+
+  return pastaCriada;
+}
+
+async function salvarIngressoSemOnConflict(registro: {
+  pasta_id: string;
+  external_reference: string;
+  ingresso_id: string;
+  titulo: string;
+  descricao: string;
+  imagem: string;
+  tag: string;
+  especial: boolean;
+  quantidade: number;
+  status: StatusIngressoColecionador;
+  metadata: Record<string, unknown>;
+  updated_at: string;
+}) {
+  const { data: existentes, error: erroBusca } = await supabaseAdmin
+    .from("colecionador_ingressos")
+    .select("id,nome_eternizado")
+    .eq("pasta_id", registro.pasta_id)
+    .eq("external_reference", registro.external_reference)
+    .eq("ingresso_id", registro.ingresso_id)
+    .limit(1);
+
+  if (erroBusca) {
+    throw new Error(erroBusca.message || "Erro ao buscar ingresso da pasta.");
+  }
+
+  const ingressoExistente = existentes?.[0];
+
+  if (ingressoExistente?.id) {
+    const { error: erroAtualizar } = await supabaseAdmin
+      .from("colecionador_ingressos")
+      .update({
+        titulo: registro.titulo,
+        descricao: registro.descricao,
+        imagem: registro.imagem,
+        tag: registro.tag,
+        especial: registro.especial,
+        quantidade: registro.quantidade,
+        status: registro.status,
+        metadata: registro.metadata,
+        updated_at: registro.updated_at,
+      })
+      .eq("id", ingressoExistente.id);
+
+    if (erroAtualizar) {
+      throw new Error(
+        erroAtualizar.message || "Erro ao atualizar ingresso na pasta.",
+      );
+    }
+
+    return;
+  }
+
+  const { error: erroInserir } = await supabaseAdmin
+    .from("colecionador_ingressos")
+    .insert(registro);
+
+  if (erroInserir) {
+    throw new Error(erroInserir.message || "Erro ao salvar ingresso na pasta.");
+  }
 }
 
 export async function criarOuAtualizarPastaColecionador({
@@ -134,34 +264,20 @@ export async function criarOuAtualizarPastaColecionador({
     };
   }
 
-  const { data: pasta, error: erroPasta } = await supabaseAdmin
-    .from("colecionador_pastas")
-    .upsert(
-      {
-        cpf: cpfLimpo,
-        nome: nome || null,
-        email: email || null,
-        telefone: telefone || null,
-        updated_at: new Date().toISOString(),
-      },
-      {
-        onConflict: "cpf",
-      }
-    )
-    .select("*")
-    .single();
-
-  if (erroPasta || !pasta) {
-    throw new Error(
-      erroPasta?.message || "Erro ao criar pasta do colecionador."
-    );
-  }
+  const pasta = await criarOuAtualizarPastaSemOnConflict({
+    cpfLimpo,
+    nome,
+    email,
+    telefone,
+  });
 
   const modelos = selecionarIngressosDaCompra(ingressos, sextoIngresso);
+  const agora = new Date().toISOString();
+  const referencia = externalReference || `manual-${cpfLimpo}-${Date.now()}`;
 
   const registros = modelos.map((ingresso) => ({
     pasta_id: pasta.id,
-    external_reference: externalReference || `manual-${Date.now()}`,
+    external_reference: referencia,
     ingresso_id: ingresso.id,
     titulo: ingresso.titulo,
     descricao: ingresso.descricao,
@@ -176,21 +292,11 @@ export async function criarOuAtualizarPastaColecionador({
       valor: valor || null,
       anoColecao: ANO_COLECAO,
     },
-    updated_at: new Date().toISOString(),
+    updated_at: agora,
   }));
 
-  if (registros.length > 0) {
-    const { error: erroIngressos } = await supabaseAdmin
-      .from("colecionador_ingressos")
-      .upsert(registros, {
-        onConflict: "pasta_id,external_reference,ingresso_id",
-      });
-
-    if (erroIngressos) {
-      throw new Error(
-        erroIngressos.message || "Erro ao salvar ingressos na pasta."
-      );
-    }
+  for (const registro of registros) {
+    await salvarIngressoSemOnConflict(registro);
   }
 
   return {
@@ -207,15 +313,18 @@ export async function buscarPastaColecionadorPorCpf(cpf: string) {
     throw new Error("CPF inválido.");
   }
 
-  const { data: pasta, error: erroPasta } = await supabaseAdmin
+  const { data: pastas, error: erroPasta } = await supabaseAdmin
     .from("colecionador_pastas")
     .select("*")
     .eq("cpf", cpfLimpo)
-    .maybeSingle();
+    .order("updated_at", { ascending: false })
+    .limit(1);
 
   if (erroPasta) {
     throw new Error(erroPasta.message || "Erro ao buscar pasta.");
   }
+
+  const pasta = pastas?.[0];
 
   if (!pasta) {
     return {
@@ -242,7 +351,7 @@ export async function buscarPastaColecionadorPorCpf(cpf: string) {
 
 export async function atualizarNomeEternizadoPorCpf(
   cpf: string,
-  nomeEternizado: string
+  nomeEternizado: string,
 ) {
   const cpfLimpo = limparNumero(cpf);
 
@@ -250,14 +359,21 @@ export async function atualizarNomeEternizadoPorCpf(
     throw new Error("CPF inválido.");
   }
 
-  const { data: pasta, error: erroPasta } = await supabaseAdmin
+  const { data: pastas, error: erroPasta } = await supabaseAdmin
     .from("colecionador_pastas")
     .select("id")
     .eq("cpf", cpfLimpo)
-    .maybeSingle();
+    .order("updated_at", { ascending: false })
+    .limit(1);
 
-  if (erroPasta || !pasta) {
-    throw new Error(erroPasta?.message || "Pasta não encontrada.");
+  if (erroPasta) {
+    throw new Error(erroPasta.message || "Erro ao buscar pasta.");
+  }
+
+  const pasta = pastas?.[0];
+
+  if (!pasta) {
+    throw new Error("Pasta não encontrada.");
   }
 
   const { error } = await supabaseAdmin
@@ -278,7 +394,7 @@ export async function atualizarNomeEternizadoPorCpf(
 
 export async function atualizarStatusColecaoPorReferencia(
   externalReference: string,
-  status: StatusIngressoColecionador
+  status: StatusIngressoColecionador,
 ) {
   if (!externalReference) {
     throw new Error("Referência externa não informada.");
