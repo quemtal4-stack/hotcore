@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import "./parceiros-empresas.css";
 
@@ -10,11 +12,79 @@ const patrocinadores = [
 
   {
     nome: "Empresa Exemplo",
-    categoria: "Parceiro Anual — Alimentação",
+    categoria: "Cota Alimentação — Plano Mensal",
     logo: "/assets/img/patrocinadores/empresa-exemplo.png",
     posicao: 1,
   },
   */
+];
+
+const cotasPrincipais = [
+  {
+    icone: "🥫",
+    modalidade: "Cota Alimentação — Plano Mensal",
+    vagas: "8",
+    investimento: "R$ 10.000/mês",
+    formato: "Mensal",
+  },
+  {
+    icone: "🍴",
+    modalidade: "Cota Alimentação — Festival Cultural",
+    vagas: "1",
+    investimento: "R$ 150.000",
+    formato: "Evento",
+  },
+  {
+    icone: "🏆",
+    modalidade: "Cota Alimentação — Vaga por Pontos",
+    vagas: "1",
+    investimento: "Conforme regulamento",
+    formato: "Desempenho",
+  },
+  {
+    icone: "🐾",
+    modalidade: "Cota Ração — Plano Mensal",
+    vagas: "9",
+    investimento: "R$ 9.000/mês",
+    formato: "Mensal",
+  },
+  {
+    icone: "🐶",
+    modalidade: "Cota Ração — Festival Cultural",
+    vagas: "1",
+    investimento: "R$ 120.000",
+    formato: "Evento",
+  },
+  {
+    icone: "🔄",
+    modalidade: "Permuta Anual ou por Grande Evento",
+    vagas: "Limitado",
+    investimento: "Conforme negociação",
+    formato: "Permuta",
+  },
+];
+
+const cotasProjetoRevela = [
+  {
+    icone: "🎭",
+    modalidade: "Projeto Revela — Adoção de 1 aluno",
+    investimento: "R$ 850/mês",
+  },
+  {
+    icone: "👥",
+    modalidade: "Projeto Revela — Adoção de 30 alunos",
+    investimento: "R$ 25.000/mês",
+  },
+  {
+    icone: "🚌",
+    modalidade: "Projeto Revela — Transporte para 30 crianças",
+    investimento: "R$ 8.000/mês",
+  },
+  {
+    icone: "🍎",
+    modalidade: "Projeto Revela — Alimentação mensal",
+    investimento: "R$ 8.000/mês",
+  },
 ];
 
 export default function ParceirosEmpresas() {
@@ -50,7 +120,8 @@ export default function ParceirosEmpresas() {
             <p>
               Seja parceiro dessa grande corrente do bem Hot Dogueres e
               participe de um ecossistema que une impacto social, educação,
-              proteção animal, meio ambiente, tecnologia e solidariedade.
+              proteção animal, meio ambiente, tecnologia, cultura e
+              solidariedade.
             </p>
 
             <div className="parceiros-hero-actions">
@@ -69,6 +140,13 @@ export default function ParceirosEmpresas() {
               >
                 Ver cotas e oportunidades
               </a>
+
+              <a
+                href="/contrato-parceiro"
+                className="parceiros-btn parceiros-btn-light"
+              >
+                Ver contrato
+              </a>
             </div>
           </div>
         </div>
@@ -82,7 +160,8 @@ export default function ParceirosEmpresas() {
             <p>
               A parceria não é apenas uma cota de mídia. É uma participação
               contínua na construção de ações, projetos e experiências que geram
-              visibilidade, relacionamento, impacto e reconhecimento público.
+              visibilidade, relacionamento, impacto social, reconhecimento
+              público e presença no Ranking do Bem.
             </p>
           </div>
         </section>
@@ -96,8 +175,8 @@ export default function ParceirosEmpresas() {
 
               <p>
                 A empresa pode participar de forma contínua durante o ano, apoiar
-                eventos específicos ou contribuir por meio de produtos e serviços
-                negociados conforme cada projeto.
+                eventos específicos, contribuir por produtos e serviços ou
+                fortalecer projetos sociais do ecossistema.
               </p>
             </div>
 
@@ -105,31 +184,29 @@ export default function ParceirosEmpresas() {
               <div className="parceiros-card">
                 <div className="parceiros-card-icon">📅</div>
 
-                <h3>Parceiro Anual</h3>
+                <h3>Cota mensal</h3>
 
                 <p>
-                  Presença durante o período contratado, com participação no
-                  ecossistema, benefícios previstos, programa de pontos e
-                  acompanhamento pela Área do Parceiro.
+                  Presença recorrente no ecossistema, benefícios previstos,
+                  programa de pontos e acompanhamento pela Área do Parceiro.
                 </p>
               </div>
 
               <div className="parceiros-card">
                 <div className="parceiros-card-icon">🎪</div>
 
-                <h3>Por Evento</h3>
+                <h3>Grande evento</h3>
 
                 <p>
-                  A empresa apoia uma ação, projeto ou evento específico. O
-                  valor varia conforme o tamanho, formato e necessidade do
-                  evento.
+                  Apoio estratégico em eventos específicos, como o Festival
+                  Cultural, com exposição e contrapartidas próprias.
                 </p>
               </div>
 
               <div className="parceiros-card">
                 <div className="parceiros-card-icon">🔄</div>
 
-                <h3>Por Permuta</h3>
+                <h3>Permuta</h3>
 
                 <p>
                   Parcerias com fornecimento de produtos ou serviços, como água
@@ -162,7 +239,7 @@ export default function ParceirosEmpresas() {
                 <h3>Exposição da marca</h3>
 
                 <p>
-                  Presença institucional nos canais, ações e materiais
+                  Presença institucional nos canais, ações, eventos e materiais
                   relacionados ao programa.
                 </p>
               </div>
@@ -181,11 +258,11 @@ export default function ParceirosEmpresas() {
               <div className="parceiros-card">
                 <div className="parceiros-card-icon">🏆</div>
 
-                <h3>Programa de pontos</h3>
+                <h3>Ranking do Bem</h3>
 
                 <p>
                   Empresas acumulam pontos por participação, impacto social,
-                  compromisso e envolvimento.
+                  compromisso, permutas e envolvimento.
                 </p>
               </div>
 
@@ -196,7 +273,7 @@ export default function ParceirosEmpresas() {
 
                 <p>
                   Participação em uma corrente do bem envolvendo pessoas,
-                  empresas, escolas e comunidades.
+                  empresas, escolas, comunidades e instituições.
                 </p>
               </div>
             </div>
@@ -211,9 +288,8 @@ export default function ParceirosEmpresas() {
               <h2>Como sua empresa pode ganhar pontos?</h2>
 
               <p>
-                O Programa de Pontos Hot Dogueres valoriza empresas que
-                participam, cumprem seus compromissos e se envolvem de verdade
-                nas ações do ecossistema.
+                O Ranking do Bem valoriza empresas que participam, cumprem seus
+                compromissos e se envolvem de verdade nas ações do ecossistema.
               </p>
             </div>
 
@@ -260,10 +336,10 @@ export default function ParceirosEmpresas() {
             </div>
 
             <div className="parceiros-notice">
-              Os pontos individuais das empresas não precisam ser divulgados
-              publicamente. O ranking público pode apresentar posições como 1º,
-              2º e 3º lugar, mantendo a disputa saudável até o final da
-              temporada.
+              O Ranking do Bem não é sorteio. Ele reconhece ações, pagamentos,
+              participação, permutas e contribuições validadas. O ranking
+              público pode apresentar posições como 1º, 2º e 3º lugar, mantendo
+              a disputa saudável até o final da temporada.
             </div>
           </div>
         </section>
@@ -322,88 +398,33 @@ export default function ParceirosEmpresas() {
                     <th>Vagas</th>
                     <th>Investimento</th>
                     <th>Formato</th>
+                    <th>Ação</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  <tr>
-                    <td>
-                      🥫 <strong>Parceiro Anual — Alimentação</strong>
-                    </td>
-                    <td>8</td>
-                    <td>R$ 10.000/mês</td>
-                    <td>
-                      <span className="parceiros-tag">Anual</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🍴 <strong>Patrocínio Especial — Alimentação</strong>
-                    </td>
-                    <td>1</td>
-                    <td>R$ 150.000</td>
-                    <td>
-                      <span className="parceiros-tag">Especial</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🏆 <strong>Vaga por Pontos — Alimentação</strong>
-                    </td>
-                    <td>1</td>
-                    <td>Conforme regulamento</td>
-                    <td>
-                      <span className="parceiros-tag">Desempenho</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🐾 <strong>Parceiro Anual — Alimentação Animal</strong>
-                    </td>
-                    <td>4</td>
-                    <td>R$ 9.000/mês</td>
-                    <td>
-                      <span className="parceiros-tag">Anual</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🐶{" "}
-                      <strong>Patrocínio Especial — Alimentação Animal</strong>
-                    </td>
-                    <td>1</td>
-                    <td>R$ 120.000</td>
-                    <td>
-                      <span className="parceiros-tag">Especial</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🏆{" "}
-                      <strong>Vaga por Pontos — Alimentação Animal</strong>
-                    </td>
-                    <td>1</td>
-                    <td>Conforme regulamento</td>
-                    <td>
-                      <span className="parceiros-tag">Desempenho</span>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      🔄 <strong>Parceiros por Permuta</strong>
-                    </td>
-                    <td>Limitado</td>
-                    <td>Conforme negociação</td>
-                    <td>
-                      <span className="parceiros-tag">Permuta</span>
-                    </td>
-                  </tr>
+                  {cotasPrincipais.map((cota) => (
+                    <tr key={cota.modalidade}>
+                      <td>
+                        {cota.icone} <strong>{cota.modalidade}</strong>
+                      </td>
+                      <td>{cota.vagas}</td>
+                      <td>{cota.investimento}</td>
+                      <td>
+                        <span className="parceiros-tag">{cota.formato}</span>
+                      </td>
+                      <td>
+                        <a
+                          href={`/contrato-parceiro?modalidade=${encodeURIComponent(
+                            cota.modalidade,
+                          )}&valor=${encodeURIComponent(cota.investimento)}`}
+                          className="parceiros-mini-link"
+                        >
+                          Contrato
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -413,6 +434,44 @@ export default function ParceirosEmpresas() {
               presença contínua ao longo de {anoPrograma}. Empresas que aderirem
               após janeiro poderão regularizar os meses já transcorridos no
               momento da assinatura, conforme as regras comerciais do programa.
+            </div>
+          </div>
+        </section>
+
+        <section className="parceiros-section parceiros-section-light" id="projeto-revela">
+          <div className="parceiros-container">
+            <div className="parceiros-section-title">
+              <span>Projeto Revela</span>
+
+              <h2>Cotas para educação, arte, cultura e desenvolvimento</h2>
+
+              <p>
+                Empresas também podem apoiar diretamente crianças e jovens por
+                meio do Projeto Hot Dogueres Revela.
+              </p>
+            </div>
+
+            <div className="parceiros-grid parceiros-grid-4">
+              {cotasProjetoRevela.map((cota) => (
+                <div className="parceiros-card" key={cota.modalidade}>
+                  <div className="parceiros-card-icon">{cota.icone}</div>
+
+                  <h3>{cota.modalidade}</h3>
+
+                  <p>
+                    <strong>{cota.investimento}</strong>
+                  </p>
+
+                  <a
+                    href={`/contrato-parceiro?modalidade=${encodeURIComponent(
+                      cota.modalidade,
+                    )}&valor=${encodeURIComponent(cota.investimento)}`}
+                    className="parceiros-btn parceiros-btn-primary parceiros-full-btn"
+                  >
+                    Abrir contrato
+                  </a>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -437,8 +496,8 @@ export default function ParceirosEmpresas() {
                   <h3>Escolha sua modalidade</h3>
 
                   <p>
-                    Defina se sua empresa deseja uma parceria anual, patrocínio
-                    especial por evento ou participação por permuta.
+                    Defina se sua empresa deseja uma cota mensal, patrocínio
+                    especial, Projeto Revela ou participação por permuta.
                   </p>
                 </div>
 
@@ -471,7 +530,7 @@ export default function ParceirosEmpresas() {
                 </div>
 
                 <div className="parceiros-step">
-                  <h3>Boleto e acompanhamento</h3>
+                  <h3>Boleto, nota fiscal e acompanhamento</h3>
 
                   <p>
                     Após formalizada, a empresa recebe os boletos, notas fiscais
@@ -486,8 +545,8 @@ export default function ParceirosEmpresas() {
                 <h3>Cadastro empresarial</h3>
 
                 <p>
-                  Para participar, a empresa precisará realizar um cadastro com
-                  os dados necessários para contrato, faturamento e emissão das
+                  Para participar, a empresa precisa realizar um cadastro com os
+                  dados necessários para contrato, faturamento e emissão das
                   notas fiscais.
                 </p>
 
@@ -506,6 +565,16 @@ export default function ParceirosEmpresas() {
                   className="parceiros-btn parceiros-btn-primary parceiros-full-btn"
                 >
                   Iniciar cadastro da empresa
+                </a>
+
+                <br />
+                <br />
+
+                <a
+                  href="/contrato-parceiro"
+                  className="parceiros-btn parceiros-btn-outline parceiros-full-btn"
+                >
+                  Abrir contrato
                 </a>
 
                 <br />
@@ -605,4 +674,3 @@ export default function ParceirosEmpresas() {
     </div>
   );
 }
-        
