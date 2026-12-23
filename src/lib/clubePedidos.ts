@@ -13,6 +13,30 @@ export type CriarPedidoClubeParams = {
   incluirEspecial?: boolean;
 };
 
+function limparCpf(cpf: string) {
+  return String(cpf || "").replace(/\D/g, "");
+}
+
+function validarEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function normalizarIngressos(ingressos: IngressoSelecionado[]) {
+  return ingressos
+    .map((item) => ({
+      numero: Math.floor(Number(item.numero)),
+      quantidade: Math.floor(Number(item.quantidade)),
+    }))
+    .filter((item) => {
+      return (
+        Number.isFinite(item.numero) &&
+        Number.isFinite(item.quantidade) &&
+        item.numero > 0 &&
+        item.quantidade > 0
+      );
+    });
+}
+
 export async function criarPedidoClube({
   cpf,
   nome,
@@ -20,19 +44,14 @@ export async function criarPedidoClube({
   ingressos,
   incluirEspecial = false,
 }: CriarPedidoClubeParams) {
-  const cpfLimpo = cpf.replace(/\D/g, "");
-  const nomeLimpo = nome.trim();
-  const emailLimpo = email.trim().toLowerCase();
+  const cpfLimpo = limparCpf(cpf);
+  const nomeLimpo = String(nome || "").trim();
+  const emailLimpo = String(email || "").trim().toLowerCase();
 
-  const ingressosNormalizados = ingressos
-    .filter((item) => Number(item.quantidade) > 0)
-    .map((item) => ({
-      numero: Number(item.numero),
-      quantidade: Number(item.quantidade),
-    }));
+  const ingressosNormalizados = normalizarIngressos(ingressos || []);
 
-  if (!cpfLimpo) {
-    throw new Error("CPF é obrigatório.");
+  if (cpfLimpo.length !== 11) {
+    throw new Error("CPF inválido.");
   }
 
   if (!nomeLimpo) {
@@ -41,6 +60,10 @@ export async function criarPedidoClube({
 
   if (!emailLimpo) {
     throw new Error("E-mail é obrigatório.");
+  }
+
+  if (!validarEmail(emailLimpo)) {
+    throw new Error("E-mail inválido.");
   }
 
   if (ingressosNormalizados.length === 0 && !incluirEspecial) {
