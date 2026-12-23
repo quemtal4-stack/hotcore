@@ -10,19 +10,20 @@ export {
 } from "@/lib/formatters";
 
 type Ingresso = (typeof ingressos)[number];
-type IngressoId = Ingresso["id"];
 
-export function buscarIngressoPorId(id: IngressoId) {
-  return ingressos.find((ingresso) => ingresso.id === id);
+export function buscarIngressoPorId(id: string) {
+  return ingressos.find((ingresso) => String(ingresso.id) === String(id));
 }
 
+
 export function calcularTotalIngressosDisponiveis() {
-  return ingressos.reduce((total, ingresso) => total + ingresso.quantidade, 0);
+  return ingressos.reduce((total, ingresso) => {
+    return total + ingresso.quantidade;
+  }, 0);
 }
 
 export function calcularPotencialTotalAlimentosKg() {
-  return ingressos.reduce(
-    (total, ingresso) => total + ingresso.quantidade * ingresso.alimentoKg,
-    0
-  );
+  return ingressos.reduce((total, ingresso) => {
+    return total + ingresso.quantidade * ingresso.alimentoKg;
+  }, 0);
 }
