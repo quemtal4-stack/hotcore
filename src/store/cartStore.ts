@@ -4,7 +4,7 @@
 // ==========================================
 
 import { create } from "zustand";
-import type { Produto } from "../types/produtos";
+import type { Produto } from "@/types/produtos";
 
 export type CartItem = {
   id: string;
