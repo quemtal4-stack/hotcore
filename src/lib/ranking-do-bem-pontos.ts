@@ -213,8 +213,7 @@ export function calcularPontosParceiroMensal(params: {
 
   if (
     modalidade.includes("alimentacao animal") ||
-    modalidade.includes("racao") ||
-    modalidade.includes("ração")
+    modalidade.includes("racao")
   ) {
     return PONTOS_RANKING_DO_BEM.PARCEIRO_MENSAL_ALIMENTACAO_ANIMAL;
   }
@@ -270,6 +269,10 @@ export function calcularPontosPedidoRanking(params: {
       params.metadata?.modalidade,
       params.metadata?.projeto,
       params.metadata?.origem,
+      params.metadata?.tipo_cota,
+      params.metadata?.item_nome,
+      params.metadata?.evento,
+      params.metadata?.descricao,
     ].join(" "),
   );
 
@@ -281,7 +284,8 @@ export function calcularPontosPedidoRanking(params: {
     texto.includes("projeto revela") &&
     (texto.includes("cota") || texto.includes("mensal"))
   ) {
-    const valorBase = valorUnitario > 0 ? valorUnitario : valorTotal;
+    const valorBase =
+      valorUnitario > 0 ? valorUnitario : valorTotal / quantidade;
 
     return calcularPontosCotaProjetoRevela(valorBase) * quantidade;
   }
