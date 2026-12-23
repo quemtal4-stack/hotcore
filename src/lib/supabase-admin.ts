@@ -1,14 +1,30 @@
-import { createBrowserClient } from "@supabase/ssr";
+import "server-only";
+
+import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl) {
-  throw new Error("NEXT_PUBLIC_SUPABASE_URL não foi configurada no .env.local");
+  throw new Error("NEXT_PUBLIC_SUPABASE_URL não configurada.");
 }
 
-if (!supabaseAnonKey) {
-  throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY não foi configurada no .env.local");
+if (!supabaseServiceRoleKey) {
+  throw new Error("SUPABASE_SERVICE_ROLE_KEY não configurada.");
 }
 
-export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+    detectSessionInUrl: false,
+  },
+});
+
+/**
+ * Alias temporário para compatibilidade com arquivos que importaram
+ * `supabase` de "@/lib/supabase-admin".
+ *
+ * Preferência no código server side: usar `supabaseAdmin`.
+ */
+export const supabase = supabaseAdmin;
