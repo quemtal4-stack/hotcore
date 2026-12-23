@@ -1,28 +1,46 @@
 export function formatarMoeda(valor: number) {
+  const numero = Number(valor);
+
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-  }).format(valor);
+  }).format(Number.isFinite(numero) ? numero : 0);
 }
 
 export function formatarNumero(valor: number) {
-  return new Intl.NumberFormat("pt-BR").format(valor);
+  const numero = Number(valor);
+
+  return new Intl.NumberFormat("pt-BR").format(
+    Number.isFinite(numero) ? numero : 0,
+  );
 }
 
 export function formatarData(data: string | Date) {
+  const dataFinal = new Date(data);
+
+  if (Number.isNaN(dataFinal.getTime())) {
+    return "";
+  }
+
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-  }).format(new Date(data));
+  }).format(dataFinal);
 }
 
 export function formatarDataHora(data: string | Date) {
+  const dataFinal = new Date(data);
+
+  if (Number.isNaN(dataFinal.getTime())) {
+    return "";
+  }
+
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(data));
+  }).format(dataFinal);
 }
