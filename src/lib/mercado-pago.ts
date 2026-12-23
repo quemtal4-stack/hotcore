@@ -3,6 +3,7 @@ import "server-only";
 import { MercadoPagoConfig, Preference } from "mercadopago";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+
 type ItemCheckoutMercadoPago = {
   id: string;
   titulo: string;
@@ -160,11 +161,7 @@ function obterCategoriaPedido(
     return "racao";
   }
 
-  return (
-    textoSeguro(metadata.categoria) ||
-    kit.categoria ||
-    "kit-alimentacao"
-  );
+  return textoSeguro(metadata.categoria) || kit.categoria || "kit-alimentacao";
 }
 
 function montarMetadataFinal({
@@ -378,12 +375,6 @@ export async function criarPreferenciaMercadoPago({
     metadata,
   });
 
-  /*
-    Modo teste/admin:
-    não cria pagamento real no Mercado Pago.
-    Como não haverá webhook de pagamento aprovado, o pedido é salvo como "pago"
-    para permitir testar os termômetros sem pagar para a própria loja.
-  */
   if (modoTeste) {
     await salvarPedidoPendente({
       externalReference,
