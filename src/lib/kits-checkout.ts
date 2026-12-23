@@ -1,10 +1,14 @@
+export type TipoKitCheckout = "alimento" | "racao";
+export type CategoriaKitCheckout = "kit-alimentacao" | "racao";
+
 export type KitCheckout = {
   id: string;
   titulo: string;
   descricao: string;
   valorNumero: number;
   kg: number;
-  tipo: "alimento" | "racao";
+  tipo: TipoKitCheckout;
+  categoria: CategoriaKitCheckout;
 };
 
 export const KITS_ALIMENTOS_CHECKOUT: KitCheckout[] = [
@@ -16,6 +20,7 @@ export const KITS_ALIMENTOS_CHECKOUT: KitCheckout[] = [
     valorNumero: 22,
     kg: 2,
     tipo: "alimento",
+    categoria: "kit-alimentacao",
   },
   {
     id: "cesta-solidaria-5kg",
@@ -24,6 +29,7 @@ export const KITS_ALIMENTOS_CHECKOUT: KitCheckout[] = [
     valorNumero: 55,
     kg: 5,
     tipo: "alimento",
+    categoria: "kit-alimentacao",
   },
   {
     id: "familia-protegida-10kg",
@@ -32,6 +38,7 @@ export const KITS_ALIMENTOS_CHECKOUT: KitCheckout[] = [
     valorNumero: 120,
     kg: 10,
     tipo: "alimento",
+    categoria: "kit-alimentacao",
   },
   {
     id: "cesta-basica-12kg",
@@ -40,6 +47,7 @@ export const KITS_ALIMENTOS_CHECKOUT: KitCheckout[] = [
     valorNumero: 150,
     kg: 12,
     tipo: "alimento",
+    categoria: "kit-alimentacao",
   },
 ];
 
@@ -52,6 +60,7 @@ export const KITS_RACAO_CHECKOUT: KitCheckout[] = [
     valorNumero: 20,
     kg: 1,
     tipo: "racao",
+    categoria: "racao",
   },
   {
     id: "patinhas-felizes-5kg",
@@ -60,6 +69,7 @@ export const KITS_RACAO_CHECKOUT: KitCheckout[] = [
     valorNumero: 75,
     kg: 5,
     tipo: "racao",
+    categoria: "racao",
   },
   {
     id: "protetor-animal-10kg",
@@ -68,6 +78,7 @@ export const KITS_RACAO_CHECKOUT: KitCheckout[] = [
     valorNumero: 150,
     kg: 10,
     tipo: "racao",
+    categoria: "racao",
   },
   {
     id: "ong-20kg",
@@ -76,6 +87,7 @@ export const KITS_RACAO_CHECKOUT: KitCheckout[] = [
     valorNumero: 285,
     kg: 20,
     tipo: "racao",
+    categoria: "racao",
   },
 ];
 
@@ -94,4 +106,12 @@ export function buscarKitRacao(id: string) {
 
 export function buscarKitCheckout(id: string) {
   return TODOS_KITS_CHECKOUT.find((kit) => kit.id === id);
+}
+
+export function ehKitAlimento(kit: KitCheckout) {
+  return kit.tipo === "alimento";
+}
+
+export function ehKitRacao(kit: KitCheckout) {
+  return kit.tipo === "racao";
 }
