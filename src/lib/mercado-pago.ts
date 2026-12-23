@@ -1,7 +1,8 @@
 import "server-only";
 
 import { MercadoPagoConfig, Preference } from "mercadopago";
-import { supabase } from "@/lib/supabase-admin";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+
 
 
 type ItemCheckoutMercadoPago = {
@@ -281,7 +282,8 @@ async function salvarPedidoPendente({
   const tipo = obterTipoPedido(kit, metadata);
   const categoria = obterCategoriaPedido(kit, metadata);
 
-  const { error } = await supabase.from("pedidos").insert({
+  const { error } = await supabaseAdmin.from("pedidos").insert({
+
     external_reference: externalReference,
     mercado_pago_preference_id: preferenceId,
     mercado_pago_init_point: initPoint,
