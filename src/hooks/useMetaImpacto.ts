@@ -174,6 +174,7 @@ function normalizarMetaImpacto(
       eventos: ingressosEventos,
       eternizados: ingressosEternizados,
       arquivo: ingressosArquivo,
+      arquivos: ingressosArquivo,
       restantes:
         normalizarNumero(json?.ingressos?.restantes) || ingressosRestantes,
       percentual:
@@ -276,6 +277,10 @@ export function useMetaImpacto() {
     }
   }, []);
 
+  const refetch = useCallback(() => {
+    return carregarMeta();
+  }, [carregarMeta]);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -302,6 +307,6 @@ export function useMetaImpacto() {
 
   return {
     ...estado,
-    refetch: carregarMeta,
+    refetch,
   };
 }
