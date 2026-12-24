@@ -16,7 +16,7 @@
   colecaoAno?: number;
 };
 
-export const ANO_COLECAO = 2028;
+export const ANO_COLECAO = 2027;
 
 export const VALOR_INGRESSO_COMUM = 20;
 export const VALOR_INGRESSO_ESPECIAL = 80;
