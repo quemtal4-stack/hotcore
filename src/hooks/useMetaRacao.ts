@@ -48,7 +48,7 @@ export function useMetaRacao() {
           throw new Error("Erro ao carregar meta de ração.");
         }
 
-        const json = await response.json();
+        const json = (await response.json()) as MetaRacaoData;
 
         if (ativo) {
           setData(json);
