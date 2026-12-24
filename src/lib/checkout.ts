@@ -28,6 +28,7 @@ function obterValorFinal({
 
 function produtoEhIngresso(produto: Produto) {
   return (
+    
     produto.tipo === "ingresso-colecionavel" ||
     produto.tipo === "ingresso-colecionavel-raro"
   );
