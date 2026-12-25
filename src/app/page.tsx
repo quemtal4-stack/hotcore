@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { SecaoIngressosColecionaveis } from "@/components/SecaoIngressosColecionaveis";
+import SecaoIngressosColecionaveis from "@/components/SecaoIngressosColecionaveis";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import SecaoCalendario2027 from "@/components/SecaoCalendario2027";
 import { TermometroImpacto } from "@/components/TermometroImpacto";
