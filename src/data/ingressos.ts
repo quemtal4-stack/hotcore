@@ -16,16 +16,22 @@
   colecaoAno?: number;
 };
 
+// CONSTANTES GERAIS DA CAMPANHA
 export const ANO_COLECAO = 2027;
+export const META_DOACAO_KG = 106000; // <- Adicionei esta linha que faltava
 
+// CONSTANTES DE PREÇO E VALOR
 export const VALOR_INGRESSO_COMUM = 20;
 export const VALOR_INGRESSO_ESPECIAL = 80;
 
+// CONSTANTES DE IMPACTO (KG DE ALIMENTOS)
 export const KG_INGRESSO_COMUM = 1;
 export const KG_INGRESSO_ESPECIAL = 3;
 
+// REGRAS DE NEGÓCIO
 export const QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO = 5;
 
+// LISTA PRINCIPAL DE INGRESSOS
 export const ingressos: Ingresso[] = [
   {
     id: 1,
@@ -118,6 +124,7 @@ export const ingressos: Ingresso[] = [
   },
 ];
 
+// DADOS DERIVADOS (para facilitar o uso em outros lugares)
 export const ingressosComuns = ingressos.filter(
   (ingresso) => !ingresso.especial,
 );
