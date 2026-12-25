@@ -1,5 +1,5 @@
 // src/components/ChamadaParceirosEmpresariais.tsx
-import Button from "@/components/Button"; // Importando nosso novo componente!
+import Button from "@/components/ButtonLink"; // Importando nosso novo componente!
 
 export default function ChamadaParceirosEmpresariais() {
   return (
