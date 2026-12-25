@@ -1,4 +1,5 @@
-import Link from "next/link";
+// src/components/ChamadaParceirosEmpresariais.tsx
+import ButtonLink from "@/components/ButtonLink"; // Importando nosso novo componente!
 
 export default function ChamadaParceirosEmpresariais() {
   return (
@@ -19,20 +20,16 @@ export default function ChamadaParceirosEmpresariais() {
             culturais e de proteção animal dentro do Ecossistema Hot Dogueres.
           </p>
 
+          {/* ANTES: Dois <Link> com classes longas e repetidas */}
+          {/* DEPOIS: Código limpo, declarativo e reutilizável */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/parceiros"
-              className="rounded-full bg-red-600 px-7 py-4 text-center text-sm font-black uppercase text-white shadow-lg transition hover:bg-red-700"
-            >
+            <ButtonLink href="/parceiros" variant="solid">
               Conhecer Programa Empresarial
-            </Link>
+            </ButtonLink>
 
-            <Link
-              href="/parceiros#como-participar"
-              className="rounded-full border-2 border-red-600 px-7 py-4 text-center text-sm font-black uppercase text-red-700 transition hover:bg-red-50"
-            >
+            <ButtonLink href="/parceiros#como-participar" variant="outline">
               Como participar
-            </Link>
+            </ButtonLink>
           </div>
         </div>
 
