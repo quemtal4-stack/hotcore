@@ -2,43 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { obterVisitanteId } from "@/lib/visitor";
 
 type RegistrarAcessoPaginaProps = {
   titulo?: string;
   incluirQueryString?: boolean;
 };
-
-const CHAVE_VISITANTE = "hotdogueres_visitante_id";
-
-function gerarVisitanteId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-
-  return `visitante-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-function obterVisitanteId() {
-  if (typeof window === "undefined") {
-    return "";
-  }
-
-  try {
-    const visitanteSalvo = window.localStorage.getItem(CHAVE_VISITANTE);
-
-    if (visitanteSalvo) {
-      return visitanteSalvo;
-    }
-
-    const novoVisitanteId = gerarVisitanteId();
-
-    window.localStorage.setItem(CHAVE_VISITANTE, novoVisitanteId);
-
-    return novoVisitanteId;
-  } catch {
-    return gerarVisitanteId();
-  }
-}
 
 export default function RegistrarAcessoPagina({
   titulo,
@@ -46,38 +15,34 @@ export default function RegistrarAcessoPagina({
 }: RegistrarAcessoPaginaProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const ultimoRegistroRef = useRef("");
+  const ultimoRegistroRef = useRef(""); // Ref para evitar registros duplicados
 
   useEffect(() => {
     if (!pathname) {
-      return;
+      return; // Ainda não navegou para uma rota
     }
 
     const queryString = searchParams.toString();
+    const path = incluirQueryString && queryString ? `${pathname}?${queryString}` : pathname;
 
-    const path =
-      incluirQueryString && queryString ? `${pathname}?${queryString}` : pathname;
-
+    // Se o path atual já foi registrado, não faz nada.
     if (ultimoRegistroRef.current === path) {
       return;
     }
 
+    // Marca o path atual como registrado para evitar re-chamadas
     ultimoRegistroRef.current = path;
 
     const visitanteId = obterVisitanteId();
-
-    const tituloPagina =
-      titulo ||
-      (typeof document !== "undefined" ? document.title : "") ||
-      pathname;
+    const tituloPagina = titulo || document.title || pathname;
 
     async function registrarAcesso() {
       try {
+        // A opção 'keepalive' permite que a requisição continue
+        // mesmo que o usuário navegue para outra página.
         await fetch("/api/acessos", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           cache: "no-store",
           keepalive: true,
           body: JSON.stringify({
@@ -91,8 +56,17 @@ export default function RegistrarAcessoPagina({
       }
     }
 
-    registrarAcesso();
+    // Usa requestIdleCallback para registrar o acesso quando o navegador
+    // estiver ocioso, minimizando o impacto na performance.
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      window.requestIdleCallback(registrarAcesso);
+    } else {
+      // Fallback para ambientes que não suportam a API
+      registrarAcesso();
+    }
+    
   }, [pathname, searchParams, titulo, incluirQueryString]);
 
+  // Este componente não renderiza nada
   return null;
 }
