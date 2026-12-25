@@ -1,22 +1,17 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+// src/components/BotaoCadastro.tsx (Refatorado)
+import ButtonLink from "@/components/ButtonLink";
 
 export default function BotaoCadastro() {
-  const router = useRouter();
-
-  function irParaCadastro() {
-    router.push("/cadastro");
-  }
-
   return (
-    <button
-      type="button"
-      onClick={irParaCadastro}
+    <ButtonLink
+      href="/cadastro"
+      variant="solid"
       aria-label="Ir para a página de cadastro"
-      className="inline-flex items-center justify-center rounded-full bg-red-600 px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-200 active:scale-95"
+      // Note que a maioria das classes de estilo sumiu, pois já estão no ButtonLink.
+      // Mantemos apenas as que são realmente específicas deste botão.
+      className="inline-flex items-center justify-center px-5 py-3 tracking-wide active:scale-95"
     >
       Ir para cadastro
-    </button>
+    </ButtonLink>
   );
 }
