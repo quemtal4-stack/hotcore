@@ -1,95 +1,17 @@
 "use client";
 
 import Link from "next/link";
-
-type EventoIngresso = {
-  id: string;
-  titulo: string;
-  municipio: string;
-  descricao: string;
-  abertura: Date;
-  encerramento: Date;
-  metaPrincipal: number;
-  metaSecundaria: number;
-  metaSuperada: number;
-  metaMunicipio: number;
-};
+import {
+  type EventoIngresso,
+  EVENTOS_CITY_QUEST,
+  META_TOTAL_ANUAL,
+} from "@/data/eventos";
 
 type SecaoIngressosEventosProps = {
   kgDoados?: number;
   metaKg?: number;
   ingressosVendidos?: number;
 };
-
-const META_TOTAL_ANUAL = 25000;
-
-const EVENTOS_CITY_QUEST: EventoIngresso[] = [
-  {
-    id: "hot-dogueres-city-quest-2027-01",
-    titulo: "Hot Dogueres City Quest",
-    municipio: "1º município de Sergipe",
-    descricao:
-      "Primeira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
-    abertura: new Date(2027, 0, 25, 0, 0, 0),
-    encerramento: new Date(2027, 2, 25, 23, 59, 59),
-    metaPrincipal: 5000,
-    metaSecundaria: 8000,
-    metaSuperada: 10000,
-    metaMunicipio: 5000,
-  },
-  {
-    id: "hot-dogueres-city-quest-2027-02",
-    titulo: "Hot Dogueres City Quest",
-    municipio: "2º município de Sergipe",
-    descricao:
-      "Segunda etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
-    abertura: new Date(2027, 2, 25, 0, 0, 0),
-    encerramento: new Date(2027, 4, 28, 23, 59, 59),
-    metaPrincipal: 5000,
-    metaSecundaria: 8000,
-    metaSuperada: 10000,
-    metaMunicipio: 5000,
-  },
-  {
-    id: "hot-dogueres-city-quest-2027-03",
-    titulo: "Hot Dogueres City Quest",
-    municipio: "3º município de Sergipe",
-    descricao:
-      "Terceira etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
-    abertura: new Date(2027, 4, 28, 0, 0, 0),
-    encerramento: new Date(2027, 6, 30, 23, 59, 59),
-    metaPrincipal: 5000,
-    metaSecundaria: 8000,
-    metaSuperada: 10000,
-    metaMunicipio: 5000,
-  },
-  {
-    id: "hot-dogueres-city-quest-2027-04",
-    titulo: "Hot Dogueres City Quest",
-    municipio: "4º município de Sergipe",
-    descricao:
-      "Quarta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
-    abertura: new Date(2027, 6, 30, 0, 0, 0),
-    encerramento: new Date(2027, 9, 1, 23, 59, 59),
-    metaPrincipal: 5000,
-    metaSecundaria: 8000,
-    metaSuperada: 10000,
-    metaMunicipio: 5000,
-  },
-  {
-    id: "hot-dogueres-city-quest-2027-05",
-    titulo: "Hot Dogueres City Quest",
-    municipio: "5º município de Sergipe",
-    descricao:
-      "Quinta etapa da gincana urbana Hot Dogueres City Quest em Sergipe.",
-    abertura: new Date(2027, 9, 1, 0, 0, 0),
-    encerramento: new Date(2027, 10, 30, 23, 59, 59),
-    metaPrincipal: 5000,
-    metaSecundaria: 8000,
-    metaSuperada: 10000,
-    metaMunicipio: 5000,
-  },
-];
 
 function formatarData(data: Date) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -175,11 +97,12 @@ function obterEventosParaDestaque(agora: Date) {
 function CardEvento({
   evento,
   tipo,
+  agora,
 }: {
   evento: EventoIngresso;
   tipo: "principal" | "proximo";
+  agora: Date;
 }) {
-  const agora = new Date();
   const status = obterStatus(evento, agora);
 
   const hrefCheckout = `/checkout/ingressos?evento=${encodeURIComponent(
@@ -352,10 +275,10 @@ export default function SecaoIngressosEventos({
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <CardEvento evento={principal} tipo="principal" />
+          <CardEvento evento={principal} tipo="principal" agora={agora} />
 
           {proximo ? (
-            <CardEvento evento={proximo} tipo="proximo" />
+            <CardEvento evento={proximo} tipo="proximo" agora={agora} />
           ) : (
             <article className="flex min-h-[280px] items-center justify-center rounded-[2rem] bg-white p-6 text-center shadow-xl ring-1 ring-gray-200">
               <div>
