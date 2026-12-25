@@ -1,4 +1,8 @@
-export function formatarMoeda(valor: number) {
+// src/lib/formatters.ts
+
+// --- FUNÇÕES EXISTENTES ---
+
+export function formatarMoeda(valor: number): string {
   const numero = Number(valor);
 
   return new Intl.NumberFormat("pt-BR", {
@@ -7,7 +11,7 @@ export function formatarMoeda(valor: number) {
   }).format(Number.isFinite(numero) ? numero : 0);
 }
 
-export function formatarNumero(valor: number) {
+export function formatarNumero(valor: number): string {
   const numero = Number(valor);
 
   return new Intl.NumberFormat("pt-BR").format(
@@ -15,7 +19,7 @@ export function formatarNumero(valor: number) {
   );
 }
 
-export function formatarData(data: string | Date) {
+export function formatarData(data: string | Date): string {
   const dataFinal = new Date(data);
 
   if (Number.isNaN(dataFinal.getTime())) {
@@ -29,7 +33,7 @@ export function formatarData(data: string | Date) {
   }).format(dataFinal);
 }
 
-export function formatarDataHora(data: string | Date) {
+export function formatarDataHora(data: string | Date): string {
   const dataFinal = new Date(data);
 
   if (Number.isNaN(dataFinal.getTime())) {
@@ -43,4 +47,30 @@ export function formatarDataHora(data: string | Date) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(dataFinal);
+}
+
+
+// --- NOVAS FUNÇÕES PARA O FORMULÁRIO ---
+
+export function limparNumero(valor: string): string {
+  return valor.replace(/\D/g, "");
+}
+
+export function formatarTelefone(valor: string): string {
+  const limpo = limparNumero(valor).slice(0, 11);
+
+  if (limpo.length <= 10) {
+    return limpo
+      .replace(/^(\d{2})(\d)/, "($1) $2")
+      .replace(/(\d{4})(\d)/, "$1-$2");
+  }
+
+  return limpo
+    .replace(/^(\d{2})(\d)/, "($1) $2")
+    .replace(/(\d{5})(\d)/, "$1-$2");
+}
+
+export function validarEmail(email: string): boolean {
+  // Regex padrão e robusto para validação de email
+  return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/.test(email);
 }
