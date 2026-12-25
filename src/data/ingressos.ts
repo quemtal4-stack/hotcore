@@ -1,4 +1,6 @@
-﻿export type Ingresso = {
+﻿// src/data/ingressos.ts
+
+export type Ingresso = {
   id: number;
   numero: number;
   nome: string;
@@ -16,20 +18,21 @@
   colecaoAno?: number;
 };
 
-// CONSTANTES GERAIS DA CAMPANHA
+// --- CONSTANTES GERAIS DA CAMPANHA ---
 export const ANO_COLECAO = 2027;
-export const META_DOACAO_KG = 106000; // <- Adicionei esta linha que faltava
+export const META_DOACAO_KG = 106000;
 
-// CONSTANTES DE PREÇO E VALOR
+// --- REGRAS DE NEGÓCIO E PREÇOS ---
 export const VALOR_INGRESSO_COMUM = 20;
 export const VALOR_INGRESSO_ESPECIAL = 80;
 
-// CONSTANTES DE IMPACTO (KG DE ALIMENTOS)
+// --- REGRAS DE QUANTIDADE (NOVAS CONSTANTES) ---
+export const MIN_INGRESSOS_COMUNS_PARA_COMPRA = 1;
+export const MAX_INGRESSOS_COMUNS_POR_CPF = 5; // Nome mais descritivo para a lógica do carrinho
+
+// --- CONSTANTES DE IMPACTO (KG DE ALIMENTOS) ---
 export const KG_INGRESSO_COMUM = 1;
 export const KG_INGRESSO_ESPECIAL = 3;
-
-// REGRAS DE NEGÓCIO
-export const QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO = 5;
 
 // LISTA PRINCIPAL DE INGRESSOS
 export const ingressos: Ingresso[] = [
@@ -38,8 +41,7 @@ export const ingressos: Ingresso[] = [
     numero: 1,
     nome: `Ingresso 01 ${ANO_COLECAO}`,
     subtitulo: "Primeiro ingresso da coleção especial",
-    descricao:
-      "Primeiro ingresso da Coleção Especial Hot Dogueres Solidário.",
+    descricao: "Primeiro ingresso da Coleção Especial Hot Dogueres Solidário.",
     quantidade: 15000,
     preco: VALOR_INGRESSO_COMUM,
     alimentoKg: KG_INGRESSO_COMUM,
@@ -53,8 +55,7 @@ export const ingressos: Ingresso[] = [
     numero: 2,
     nome: `Ingresso 02 ${ANO_COLECAO}`,
     subtitulo: "Segundo ingresso da coleção especial",
-    descricao:
-      "Segundo ingresso da Coleção Especial Hot Dogueres Solidário.",
+    descricao: "Segundo ingresso da Coleção Especial Hot Dogueres Solidário.",
     quantidade: 15000,
     preco: VALOR_INGRESSO_COMUM,
     alimentoKg: KG_INGRESSO_COMUM,
@@ -67,8 +68,7 @@ export const ingressos: Ingresso[] = [
     numero: 3,
     nome: `Ingresso 03 ${ANO_COLECAO}`,
     subtitulo: "Terceiro ingresso da coleção especial",
-    descricao:
-      "Terceiro ingresso da Coleção Especial Hot Dogueres Solidário.",
+    descricao: "Terceiro ingresso da Coleção Especial Hot Dogueres Solidário.",
     quantidade: 15000,
     preco: VALOR_INGRESSO_COMUM,
     alimentoKg: KG_INGRESSO_COMUM,
@@ -81,8 +81,7 @@ export const ingressos: Ingresso[] = [
     numero: 4,
     nome: `Ingresso 04 ${ANO_COLECAO}`,
     subtitulo: "Quarto ingresso da coleção especial",
-    descricao:
-      "Quarto ingresso da Coleção Especial Hot Dogueres Solidário.",
+    descricao: "Quarto ingresso da Coleção Especial Hot Dogueres Solidário.",
     quantidade: 15000,
     preco: VALOR_INGRESSO_COMUM,
     alimentoKg: KG_INGRESSO_COMUM,
@@ -95,8 +94,7 @@ export const ingressos: Ingresso[] = [
     numero: 5,
     nome: `Ingresso 05 ${ANO_COLECAO}`,
     subtitulo: "Quinto ingresso da coleção especial",
-    descricao:
-      "Quinto ingresso da Coleção Especial Hot Dogueres Solidário.",
+    descricao: "Quinto ingresso da Coleção Especial Hot Dogueres Solidário.",
     quantidade: 15000,
     preco: VALOR_INGRESSO_COMUM,
     alimentoKg: KG_INGRESSO_COMUM,
@@ -109,15 +107,13 @@ export const ingressos: Ingresso[] = [
     numero: 6,
     nome: `Eternizados ${ANO_COLECAO}`,
     subtitulo: "Seu nome no ingresso e na história",
-    descricao:
-      "O ingresso especial da coleção. Ele representa a peça mais exclusiva e eterniza o apoiador na campanha Hot Dogueres Solidário.",
+    descricao: "O ingresso especial da coleção. Ele representa a peça mais exclusiva e eterniza o apoiador na campanha Hot Dogueres Solidário.",
     quantidade: 2000,
     preco: VALOR_INGRESSO_ESPECIAL,
     alimentoKg: KG_INGRESSO_ESPECIAL,
     impacto: "Cada ingresso especial reduz 3 kg na meta solidária.",
     imagem: `/ingressos/${ANO_COLECAO}/ingresso-eternizados-${ANO_COLECAO}.png`,
-    detalheEspecial:
-      "Liberado somente para quem adquirir 5 ingressos comuns com o mesmo CPF.",
+    detalheEspecial: "Liberado somente para quem adquirir 5 ingressos comuns com o mesmo CPF.",
     raro: true,
     especial: true,
     colecaoAno: ANO_COLECAO,
