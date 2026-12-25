@@ -1,5 +1,5 @@
 // src/components/ChamadaParceirosEmpresariais.tsx
-import ButtonLink from "@/components/ButtonLink"; // Importando nosso novo componente!
+import Button from "@/components/Button"; // Importando nosso novo componente!
 
 export default function ChamadaParceirosEmpresariais() {
   return (
@@ -23,13 +23,13 @@ export default function ChamadaParceirosEmpresariais() {
           {/* ANTES: Dois <Link> com classes longas e repetidas */}
           {/* DEPOIS: Código limpo, declarativo e reutilizável */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/parceiros" variant="solid">
+            <Button href="/parceiros" variant="solid">
               Conhecer Programa Empresarial
-            </ButtonLink>
+            </Button>
 
-            <ButtonLink href="/parceiros#como-participar" variant="outline">
+            <Button href="/parceiros#como-participar" variant="outline">
               Como participar
-            </ButtonLink>
+            </Button>
           </div>
         </div>
 
