@@ -1,113 +1,102 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, ChangeEvent } from "react";
+import { formatarTelefone, validarEmail, limparNumero } from "@/lib/formatters";
 
+// Interfaces e Tipos
 interface FormularioVoluntarioProps {
   eventoId?: string;
   eventoNome?: string;
   onSucesso?: () => void;
 }
 
-function limparNumero(valor: string) {
-  return valor.replace(/\D/g, "");
-}
+const initialFormState = {
+  nome: "",
+  email: "",
+  telefone: "",
+  cidade: "",
+  areaInteresse: "",
+  mensagem: "",
+};
 
-function formatarTelefone(valor: string) {
-  const limpo = limparNumero(valor).slice(0, 11);
-
-  if (limpo.length <= 10) {
-    return limpo
-      .replace(/^(\d{2})(\d)/, "($1) $2")
-      .replace(/(\d{4})(\d)/, "$1-$2");
-  }
-
-  return limpo
-    .replace(/^(\d{2})(\d)/, "($1) $2")
-    .replace(/(\d{5})(\d)/, "$1-$2");
-}
-
-function validarEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
-
+// Componente Principal
 export default function FormularioVoluntario({
   eventoId,
   eventoNome,
   onSucesso,
 }: FormularioVoluntarioProps) {
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-  const [telefone, setTelefone] = useState("");
-  const [cidade, setCidade] = useState("");
-  const [areaInteresse, setAreaInteresse] = useState("");
-  const [mensagem, setMensagem] = useState("");
+  // Estado unificado para o formulário e controle de UI
+  const [dados, setDados] = useState(initialFormState);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
 
+  // Manipulador de mudança genérico
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = e.target;
+    setDados((prev) => ({
+      ...prev,
+      [name]: name === "telefone" ? formatarTelefone(value) : value,
+    }));
+  };
+
+  // Lógica de validação separada
+  const validarFormulario = () => {
+    const { nome, email, telefone, cidade } = dados;
+
+    if (nome.trim().length < 3) {
+      return "Informe seu nome completo.";
+    }
+    if (!validarEmail(email.trim())) {
+      return "Informe um e-mail válido.";
+    }
+    if (limparNumero(telefone).length < 10) {
+      return "Informe um telefone/WhatsApp válido com DDD.";
+    }
+    if (cidade.trim().length < 2) {
+      return "Informe sua cidade/estado.";
+    }
+    return null; // Sem erros
+  };
+
+  // Submissão do formulário
   async function enviar(event: FormEvent) {
     event.preventDefault();
-
     if (enviando) return;
+
     setErro("");
-
-    const nomeLimpo = nome.trim();
-    const emailLimpo = email.trim().toLowerCase();
-    const telefoneLimpo = limparNumero(telefone);
-    const cidadeLimpa = cidade.trim();
-
-    if (nomeLimpo.length < 3) {
-      setErro("Informe seu nome completo.");
-      return;
-    }
-
-    if (!validarEmail(emailLimpo)) {
-      setErro("Informe um e-mail válido.");
-      return;
-    }
-
-    if (telefoneLimpo.length < 10) {
-      setErro("Informe um telefone/WhatsApp válido com DDD.");
-      return;
-    }
-
-    if (cidadeLimpa.length < 2) {
-      setErro("Informe sua cidade/estado.");
+    const erroValidacao = validarFormulario();
+    if (erroValidacao) {
+      setErro(erroValidacao);
       return;
     }
 
     setEnviando(true);
-
     try {
       const resposta = await fetch("/api/voluntarios/cadastro", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nome: nomeLimpo,
-          email: emailLimpo,
-          telefone: telefoneLimpo,
-          cidade: cidadeLimpa,
-          areaInteresse,
-          mensagem: mensagem.trim(),
+          nome: dados.nome.trim(),
+          email: dados.email.trim().toLowerCase(),
+          telefone: limparNumero(dados.telefone),
+          cidade: dados.cidade.trim(),
+          areaInteresse: dados.areaInteresse,
+          mensagem: dados.mensagem.trim(),
           eventoId: eventoId || null,
         }),
       });
 
       const resultado = await resposta.json();
-
       if (!resposta.ok || resultado?.ok === false) {
         throw new Error(resultado?.erro || `Erro HTTP ${resposta.status}`);
       }
 
       setSucesso(true);
       onSucesso?.();
-
-      setNome("");
-      setEmail("");
-      setTelefone("");
-      setCidade("");
-      setAreaInteresse("");
-      setMensagem("");
+      setDados(initialFormState); // Limpa o formulário
     } catch (error) {
       setErro(
         error instanceof Error
@@ -118,6 +107,8 @@ export default function FormularioVoluntario({
       setEnviando(false);
     }
   }
+
+  // --- RENDERIZAÇÃO ---
 
   if (sucesso) {
     return (
@@ -146,14 +137,16 @@ export default function FormularioVoluntario({
         </div>
       )}
 
+      {/* Campos do Formulário */}
       <div>
         <label className="text-xs font-black uppercase tracking-wide text-[#83796C]">
           Nome completo
         </label>
         <input
           type="text"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
+          name="nome"
+          value={dados.nome}
+          onChange={handleChange}
           placeholder="Digite seu nome completo"
           className="mt-2 w-full rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
         />
@@ -165,8 +158,9 @@ export default function FormularioVoluntario({
         </label>
         <input
           type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          name="email"
+          value={dados.email}
+          onChange={handleChange}
           placeholder="seuemail@exemplo.com"
           className="mt-2 w-full rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
         />
@@ -178,8 +172,9 @@ export default function FormularioVoluntario({
         </label>
         <input
           type="tel"
-          value={telefone}
-          onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+          name="telefone"
+          value={dados.telefone}
+          onChange={handleChange}
           placeholder="(79) 99999-9999"
           className="mt-2 w-full rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
         />
@@ -191,8 +186,9 @@ export default function FormularioVoluntario({
         </label>
         <input
           type="text"
-          value={cidade}
-          onChange={(e) => setCidade(e.target.value)}
+          name="cidade"
+          value={dados.cidade}
+          onChange={handleChange}
           placeholder="Aracaju/SE"
           className="mt-2 w-full rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
         />
@@ -203,8 +199,9 @@ export default function FormularioVoluntario({
           Área de interesse
         </label>
         <select
-          value={areaInteresse}
-          onChange={(e) => setAreaInteresse(e.target.value)}
+          name="areaInteresse"
+          value={dados.areaInteresse}
+          onChange={handleChange}
           className="mt-2 w-full rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
         >
           <option value="">Escolha uma área</option>
@@ -223,8 +220,9 @@ export default function FormularioVoluntario({
           Mensagem (opcional)
         </label>
         <textarea
-          value={mensagem}
-          onChange={(e) => setMensagem(e.target.value)}
+          name="mensagem"
+          value={dados.mensagem}
+          onChange={handleChange}
           placeholder="Conte um pouco sobre você, disponibilidade ou experiência"
           rows={3}
           className="mt-2 w-full resize-none rounded-2xl border border-[#E9DDC9] bg-white px-4 py-3 text-[#2D2A26] outline-none focus:border-[#47764C]"
