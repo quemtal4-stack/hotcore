@@ -1,4 +1,7 @@
-// Em: src/app/transparencia/page.tsx (VERSÃO FINAL COM PAINÉIS)
+// Em: src/app/transparencia/page.tsx (VERSÃO FINAL COM TODOS OS PAINÉIS)
+
+// NOVO IMPORT
+import PainelImpactoAcumulado from "@/components/PainelImpactoAcumulado";
 
 import { PainelDeMetas } from "@/components/PainelDeMetas";
 import { TermometroCityQuest } from "@/components/TermometroCityQuest";
@@ -7,7 +10,7 @@ import SetasNavegacao from "@/components/SetasNavegacao";
 
 export default function PaginaTransparencia() {
   return (
-    // Aumentamos o espaçamento geral entre as seções para melhor organização
+    // Mantemos o espaçamento geral para uma boa organização
     <main className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       
       {/* 1. Cabeçalho Principal (Existente) */}
@@ -19,14 +22,17 @@ export default function PaginaTransparencia() {
           Confiança se constrói com clareza. Acompanhe em tempo real o impacto das nossas ações e a evolução das nossas metas.
         </p>
       </header>
+      
+      {/* 2. NOVA SEÇÃO: Painel de Impacto Acumulado */}
+      <PainelImpactoAcumulado />
 
-      {/* 2. NOVA SEÇÃO: Painéis de Metas em Tempo Real */}
+      {/* 3. Seção: Painéis de Metas em Tempo Real */}
       <section id="metas-tempo-real" className="space-y-10 scroll-mt-20">
         <PainelDeMetas />
         <TermometroCityQuest eventoId="hot-dogueres-city-quest-2027-01" />
       </section>
 
-      {/* 3. Seção da Política de Impacto (Existente) */}
+      {/* 4. Seção da Política de Impacto (Existente) */}
       <section id="politica-financeira" className="scroll-mt-20">
         <h2 className="text-center text-3xl font-bold text-gray-800 md:text-left">
           Nossa Política Financeira e de Impacto
@@ -57,7 +63,7 @@ export default function PaginaTransparencia() {
         </div>
       </section>
 
-      {/* 4. Seção de Cadastro de Instituições (Existente) */}
+      {/* 5. Seção de Cadastro de Instituições (Existente) */}
       <section id="cadastro-ajuda" className="scroll-mt-20">
         <header className="text-center">
           <h2 className="text-3xl font-bold text-gray-800">
@@ -73,7 +79,7 @@ export default function PaginaTransparencia() {
         </div>
       </section>
 
-      {/* 5. Seta de Navegação (Existente) */}
+      {/* 6. Seta de Navegação (Existente) */}
       <div className="mt-8">
         <SetasNavegacao
           anterior="/calendario-2027"
