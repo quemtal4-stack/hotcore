@@ -1,32 +1,36 @@
-// src/components/ActionButton.tsx
+// Em: src/components/ActionButton.tsx (VERSÃO CORRIGIDA)
 
-import { type ReactNode, type ButtonHTMLAttributes } from "react";
+"use client";
 
-type ActionButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  children: ReactNode;
-  variant?: "solid" | "outline";
-};
+import { ComponentProps } from "react";
+import { FaSpinner } from "react-icons/fa"; // Usaremos um ícone de carregamento
+
+// Definimos as propriedades que nosso botão aceita
+interface ActionButtonProps extends ComponentProps<"button"> {
+  children: React.ReactNode;
+  loading?: boolean;
+}
 
 export default function ActionButton({
   children,
-  variant = "solid",
-  className = "",
+  className,
+  loading = false, // Valor padrão é `false`
   ...props
 }: ActionButtonProps) {
-  const baseClasses =
-    "rounded-full px-7 py-4 text-center text-sm font-black uppercase shadow-lg transition disabled:cursor-not-allowed disabled:opacity-60";
+  const defaultClassName =
+    "flex items-center justify-center rounded-full bg-[#47764C] px-6 py-3.5 text-sm font-black uppercase tracking-wide text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#365D3A] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:hover:translate-y-0";
 
-  const variantClasses = {
-    solid: "bg-red-600 text-white hover:bg-red-700",
-    outline: "border-2 border-red-600 text-red-700 hover:bg-red-50",
-  };
-
-  const finalClasses = `${baseClasses} ${variantClasses[variant]} ${className}`;
-
-  // Este é um <button> simples. Sem truques, sem erros.
   return (
-    <button {...props} className={finalClasses}>
-      {children}
+    <button
+      className={`${defaultClassName} ${className}`}
+      disabled={loading} // O botão fica desabilitado enquanto `loading` for true
+      {...props}
+    >
+      {loading ? (
+        <FaSpinner className="animate-spin" /> // Se estiver carregando, mostra o spinner
+      ) : (
+        children // Senão, mostra o texto normal
+      )}
     </button>
   );
 }
