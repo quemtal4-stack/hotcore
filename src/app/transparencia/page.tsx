@@ -1,27 +1,37 @@
-// Em: src/app/transparencia/page.tsx (VERSÃO ATUALIZADA)
+// Em: src/app/transparencia/page.tsx (VERSÃO FINAL COM PAINÉIS)
 
+import { PainelDeMetas } from "@/components/PainelDeMetas";
+import { TermometroCityQuest } from "@/components/TermometroCityQuest";
 import FormularioCadastroInstituicao from "@/components/FormularioCadastroInstituicao";
-import SetasNavegacao from "@/components/SetasNavegacao"; // Importando o componente de navegação
+import SetasNavegacao from "@/components/SetasNavegacao";
 
 export default function PaginaTransparencia() {
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    // Aumentamos o espaçamento geral entre as seções para melhor organização
+    <main className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      
+      {/* 1. Cabeçalho Principal (Existente) */}
       <header className="text-center">
         <h1 className="text-4xl font-black text-gray-900 md:text-5xl">
           Portal da Transparência
         </h1>
         <p className="mt-4 text-lg text-gray-600 md:text-xl">
-          Confiança se constrói com clareza. Aqui você encontra todas as
-          informações sobre nosso ecossistema financeiro e de impacto.
+          Confiança se constrói com clareza. Acompanhe em tempo real o impacto das nossas ações e a evolução das nossas metas.
         </p>
       </header>
 
-      {/* SEÇÃO DA POLÍTICA DE IMPACTO (ATUALIZADA COM TRANSPARÊNCIA RADICAL) */}
-      <section className="mt-12 md:mt-16">
-        <h2 className="text-3xl font-bold text-gray-800">
+      {/* 2. NOVA SEÇÃO: Painéis de Metas em Tempo Real */}
+      <section id="metas-tempo-real" className="space-y-10 scroll-mt-20">
+        <PainelDeMetas />
+        <TermometroCityQuest eventoId="hot-dogueres-city-quest-2027-01" />
+      </section>
+
+      {/* 3. Seção da Política de Impacto (Existente) */}
+      <section id="politica-financeira" className="scroll-mt-20">
+        <h2 className="text-center text-3xl font-bold text-gray-800 md:text-left">
           Nossa Política Financeira e de Impacto
         </h2>
-        <div className="prose prose-lg mt-6 max-w-none rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="prose prose-lg mt-6 max-w-none rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
           <p>
             A sustentabilidade e a transparência são os pilares do nosso
             trabalho. Para garantir a continuidade dos eventos e maximizar o
@@ -41,32 +51,14 @@ export default function PaginaTransparencia() {
             </li>
             <li>
               <strong>35% para o Fundo de Impacto Social:</strong> Este é o valor
-              que é diretamente direcionado para nossa missão. Ele é dividido
-              em duas frentes:
-              <ul>
-                <li>
-                  <strong>30% para Doações Imediatas:</strong> Valor usado para a
-                  compra de alimentos e ração que são distribuídos após o ciclo
-                  de eventos.
-                </li>
-                <li>
-                  <strong>5% para Fundo de Reserva:</strong> Uma reserva
-                  estratégica para emergências e para garantir a
-                  sustentabilidade do instituto a longo prazo.
-                </li>
-              </ul>
+              que é diretamente direcionado para nossa missão, usado para a compra de alimentos, ração e outras ações.
             </li>
           </ul>
-          <p>
-            Este modelo garante que, além de criar eventos incríveis, estamos
-            construindo uma fundação sólida para continuar ajudando cada vez
-            mais pessoas e animais.
-          </p>
         </div>
       </section>
 
-      {/* Seção de Cadastro de Instituições */}
-      <section id="cadastro-ajuda" className="mt-12 scroll-mt-20 md:mt-16">
+      {/* 4. Seção de Cadastro de Instituições (Existente) */}
+      <section id="cadastro-ajuda" className="scroll-mt-20">
         <header className="text-center">
           <h2 className="text-3xl font-bold text-gray-800">
             Sua ONG ou Instituição Precisa de Ajuda?
@@ -81,8 +73,8 @@ export default function PaginaTransparencia() {
         </div>
       </section>
 
-      {/* SETA DE NAVEGAÇÃO PARA VOLTAR AO CALENDÁRIO */}
-      <div className="mt-16">
+      {/* 5. Seta de Navegação (Existente) */}
+      <div className="mt-8">
         <SetasNavegacao
           anterior="/calendario-2027"
           labelAnterior="Voltar para Calendário 2027"
