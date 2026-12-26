@@ -48,7 +48,13 @@ export function formatarDataHora(data: string | Date): string {
     minute: "2-digit",
   }).format(dataFinal);
 }
-
+export function formatarPercentual(valor: number): string {
+  // Uma pequena melhoria para evitar "NaN%" se o valor for inválido
+  if (!Number.isFinite(valor)) {
+    return "0,00%";
+  }
+  return `${valor.toFixed(2).replace(".", ",")}%`;
+}
 
 // --- NOVAS FUNÇÕES PARA O FORMULÁRIO ---
 

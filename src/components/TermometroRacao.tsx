@@ -1,35 +1,10 @@
+// Em: src/components/TermometroRacao.tsx (Refatorado)
+
 "use client";
 
 import { useMetaRacao } from "@/hooks/useMetaRacao";
-
-function formatarNumero(valor: number) {
-  return new Intl.NumberFormat("pt-BR").format(valor);
-}
-
-function formatarPercentual(valor: number) {
-  return `${valor.toFixed(2).replace(".", ",")}%`;
-}
-
-function BarraProgresso({
-  percentual,
-  cor = "bg-blue-600",
-}: {
-  percentual: number;
-  cor?: string;
-}) {
-  const largura = Math.min(Math.max(percentual, 0), 100);
-
-  return (
-    <div className="h-5 w-full overflow-hidden rounded-full bg-zinc-200 md:h-6">
-      <div
-        className={`h-full rounded-full ${cor} transition-all duration-700`}
-        style={{
-          width: `${largura}%`,
-        }}
-      />
-    </div>
-  );
-}
+import { formatarNumero, formatarPercentual } from "@/lib/formatters";
+import BarraProgresso from "@/components/ui/BarraProgresso"; // Nosso novo componente!
 
 export function TermometroRacao() {
   const { data, loading, error } = useMetaRacao();
@@ -92,17 +67,14 @@ export function TermometroRacao() {
           <p className="text-base font-bold text-zinc-600 md:text-lg">
             Por kits
           </p>
-
           <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
             {formatarNumero(data.fontes.kits_kg)} kg
           </p>
         </div>
-
         <div className="rounded-2xl bg-zinc-50 p-4 shadow-sm">
           <p className="text-base font-bold text-zinc-600 md:text-lg">
             Outros
           </p>
-
           <p className="mt-1 text-2xl font-black text-zinc-950 md:text-3xl">
             {formatarNumero(data.fontes.outros_kg)} kg
           </p>
