@@ -926,7 +926,7 @@ export default function Calendario2027Page() {
       
          <SetasNavegacao
                 anterior="/cadastro-parceiro"
-                proxima="/tranparencia"
+                proxima="/transparencia"
                 labelAnterior="Voltar para Cadastro de Parceiro"
                 labelProxima="Ir para Transparência"
               />
