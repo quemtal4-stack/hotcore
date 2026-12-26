@@ -930,7 +930,7 @@ export default function Calendario2027Page() {
                 labelAnterior="Voltar para Cadastro de Parceiro"
                 labelProxima="Ir para Voluntários"
               />
-        
+    
 
       <main>
         <section className="relative overflow-hidden px-4 pb-10 pt-24 md:pt-28">
