@@ -74,3 +74,31 @@ export function validarEmail(email: string): boolean {
   // Regex padrão e robusto para validação de email
   return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/.test(email);
 }
+// Em: src/lib/formatters.ts
+
+// ... (as funções formatarNumero e formatarMoeda já existentes)
+
+export function converterParaNumero(valor: unknown): number {
+  if (typeof valor === 'number' && Number.isFinite(valor)) {
+    return valor;
+  }
+  if (typeof valor === 'string') {
+    const textoLimpo = valor.replace('R$', '').replace(/\s/g, '').trim();
+    const textoNormalizado = textoLimpo.includes(',')
+      ? textoLimpo.replace(/\./g, '').replace(',', '.')
+      : textoLimpo;
+    const numero = Number(textoNormalizado);
+    return Number.isFinite(numero) ? numero : 0;
+  }
+  return 0;
+}
+
+export function obterPrimeiroNumeroValido(...valores: unknown[]): number {
+  for (const valor of valores) {
+    const numero = converterParaNumero(valor);
+    if (numero > 0) {
+      return numero;
+    }
+  }
+  return 0;
+}
