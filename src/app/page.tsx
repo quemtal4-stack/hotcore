@@ -6,8 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import SecaoIngressosColecionaveis from "@/components/SecaoIngressosColecionaveis";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import SecaoCalendario2027 from "@/components/SecaoCalendario2027";
-import { TermometroImpacto } from "@/components/TermometroImpacto";
-import { TermometroRacao } from "@/components/TermometroRacao";
+import { PainelDeMetas } from "@/components/PainelDeMetas";
 import SecaoCamisasEventos from "@/components/SecaoCamisasEventos";
 import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
@@ -1343,18 +1342,20 @@ function BlocosImpacto() {
   return (
     <div className="mx-auto mt-6 flex w-full max-w-6xl flex-col items-center gap-6 px-4">
       <div className="w-full overflow-hidden">
-        <TermometroImpacto />
+        <PainelDeMetas />
+
       </div>
 
       <div className="w-full overflow-hidden">
-        <TermometroRacao />
+     <PainelDeMetas />
+
       </div>
 
       <div
         id="projeto-revela"
         className="flex w-full flex-col items-center justify-center overflow-hidden"
       >
-        <BlocoProjetoRevelaHome />
+  
       </div>
 
       <section className="px-4 pb-10">
