@@ -2,10 +2,9 @@
 "use client";
 
 import { useCityQuest } from "@/hooks/useCityQuest";
-import { QuestProgressBar } from "./QuestProgressBar";
-import { QuestStatCard } from "./QuestStatCard";
+import { QuestProgressBar } from "@/components/QuestProgressBar"; 
+import { QuestStatCard } from "@/components/QuestStatCard";  
 
-// Funções utilitárias podem ficar aqui ou em /lib/formatters.ts
 function formatarNumero(valor: number): string {
   return new Intl.NumberFormat("pt-BR").format(valor);
 }
