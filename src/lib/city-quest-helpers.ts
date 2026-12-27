@@ -110,6 +110,11 @@ function obterValorPedido(pedido: Pedido): number {
 
 
 // --- Função Principal de Orquestração ---
+// Em: src/lib/city-quest-helpers.ts
+
+// ... (todo o código anterior da função)
+
+// --- Função Principal de Orquestração ---
 export function processarPedidosCityQuest(pedidosRaw: unknown[], eventoId: string) {
   const pedidosValidos = z.array(PedidoSchema).safeParse(pedidosRaw);
   if (!pedidosValidos.success) {
@@ -128,6 +133,11 @@ export function processarPedidosCityQuest(pedidosRaw: unknown[], eventoId: strin
     arrecadadoReais += obterValorPedido(pedido);
   }
 
+  // ===================================================================
+  // == PONTO DE ATUALIZAÇÃO MANUAL (FÁBIO) ==
+  // Aqui você pode alterar as metas de ingressos para o evento atual.
+  // Para o próximo City Quest, basta atualizar os valores abaixo.
+  // ===================================================================
   const metas = {
       minima: 5000,
       ideal: 8000,
@@ -147,12 +157,6 @@ export function processarPedidosCityQuest(pedidosRaw: unknown[], eventoId: strin
       percentual_ideal: calcularPercentual(ingressosVendidos, metas.ideal),
       percentual_superacao: calcularPercentual(ingressosVendidos, metas.superacao),
     },
-    alimentos: { kg: alimentosKg },
-    financeiro: { arrecadado_reais: arrecadadoReais },
-    resumo: {
-      pedidos_contabilizados: pedidosFiltrados.length,
-      status_contabilizados: STATUS_PAGOS,
-    },
-    atualizado_em: new Date().toISOString(),
+    // ... (resto do retorno)
   };
 }
