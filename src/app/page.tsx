@@ -6,11 +6,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import SecaoIngressosColecionaveis from "@/components/SecaoIngressosColecionaveis";
 import SetasNavegacao from "@/components/SetasNavegacao";
 import SecaoCalendario2027 from "@/components/SecaoCalendario2027";
-import { PainelDeMetas } from "@/components/PainelDeMetas";
+import { PainelDeMetas } from '@/components/PainelDeMetas';
 import SecaoCamisasEventos from "@/components/SecaoCamisasEventos";
 import SecaoIngressosEventos from "@/components/SecaoIngressosEventos";
 import BlocoProjetoRevelaHome from "@/components/BlocoProjetoRevelaHome";
-import TermometroCityQuest from "@/components/TermometroCityQuest";
+import { TermometroCityQuest } from '@/components/TermometroCityQuest';
 
 
 const META_DOACAO_KG = 106000;

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import {
   KG_INGRESSO_COMUM,
   KG_INGRESSO_ESPECIAL,
-  QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO,
+  MAX_INGRESSOS_COMUNS_POR_CPF,
   VALOR_INGRESSO_COMUM,
   VALOR_INGRESSO_ESPECIAL,
   ingressos,
@@ -33,7 +33,7 @@ export const useIngressosColecionaveisStore = create<
   adicionar: (id) => {
     const { quantidades } = get();
     const totalAtual = Object.values(quantidades).reduce((acc, q) => acc + q, 0);
-    if (totalAtual >= QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO) return;
+    if (totalAtual >= MAX_INGRESSOS_COMUNS_POR_CPF) return;
 
     set((state) => ({
       quantidades: {
@@ -60,7 +60,7 @@ export const useIngressosColecionaveisStore = create<
       );
       const incluirSextoIngresso =
         state.incluirSextoIngresso &&
-        totalAposRemover === QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO;
+        totalAposRemover === MAX_INGRESSOS_COMUNS_POR_CPF;
 
       return { quantidades: novasQuantidades, incluirSextoIngresso };
     });
@@ -69,7 +69,7 @@ export const useIngressosColecionaveisStore = create<
   alternarSextoIngresso: () => {
     const { quantidades } = get();
     const totalComuns = Object.values(quantidades).reduce((acc, q) => acc + q, 0);
-    if (totalComuns !== QUANTIDADE_INGRESSOS_COMUNS_PARA_ETERNIZADO) return;
+    if (totalComuns !== MAX_INGRESSOS_COMUNS_POR_CPF) return;
 
     set((state) => ({ incluirSextoIngresso: !state.incluirSextoIngresso }));
   },

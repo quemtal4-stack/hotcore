@@ -30,6 +30,7 @@ export const VALOR_INGRESSO_ESPECIAL = 80;
 export const MIN_INGRESSOS_COMUNS_PARA_COMPRA = 1;
 export const MAX_INGRESSOS_COMUNS_POR_CPF = 5; // Nome mais descritivo para a lógica do carrinho
 
+
 // --- CONSTANTES DE IMPACTO (KG DE ALIMENTOS) ---
 export const KG_INGRESSO_COMUM = 1;
 export const KG_INGRESSO_ESPECIAL = 3;
