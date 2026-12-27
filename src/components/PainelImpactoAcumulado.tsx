@@ -57,9 +57,10 @@ const dadosDeImpacto = [
   },
 ] as const;
 
-// --- Sub-componente para o Card Individual ---
-function ImpactoCard({ icone, valor, descricao, cor }: (typeof dadosDeImpacto)[number]) {
+// --- Tipagem e Sub-componente para o Card Individual ---
+type ImpactoCardProps = (typeof dadosDeImpacto)[number];
 
+function ImpactoCard({ icone, valor, descricao, cor }: ImpactoCardProps) {
   const temasDeCor = {
     vermelho: "from-red-50 to-red-100 text-vermelho-hotdogueres ring-red-200",
     azul: "from-blue-50 to-blue-100 text-azul-hotdogueres ring-blue-200",
@@ -80,8 +81,25 @@ function ImpactoCard({ icone, valor, descricao, cor }: (typeof dadosDeImpacto)[n
   );
 }
 
+// --- Sub-componente para o Skeleton do Card ---
+function ImpactoCardSkeleton() {
+  return (
+    <div className="flex animate-pulse flex-col items-center justify-center gap-2 rounded-3xl bg-gray-100 p-6 text-center">
+      <div className="h-10 w-10 rounded-full bg-gray-200"></div>
+      <div className="h-10 w-24 rounded-md bg-gray-200"></div>
+      <div className="h-5 w-32 rounded-md bg-gray-200"></div>
+    </div>
+  );
+}
+
 // --- Componente Principal ---
-export default function PainelImpactoAcumulado() {
+interface PainelImpactoAcumuladoProps {
+  loading?: boolean;
+}
+
+export default function PainelImpactoAcumulado({
+  loading = false,
+}: PainelImpactoAcumuladoProps) {
   return (
     <section id="impacto-acumulado" className="scroll-mt-20">
       <header className="text-center">
@@ -91,9 +109,9 @@ export default function PainelImpactoAcumulado() {
         </p>
       </header>
       <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
-        {dadosDeImpacto.map((item) => (
-          <ImpactoCard key={item.descricao} {...item} />
-        ))}
+        {loading
+          ? dadosDeImpacto.map((item) => <ImpactoCardSkeleton key={item.descricao} />)
+          : dadosDeImpacto.map((item) => <ImpactoCard key={item.descricao} {...item} />)}
       </div>
     </section>
   );
