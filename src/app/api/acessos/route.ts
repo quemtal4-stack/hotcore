@@ -1,4 +1,4 @@
-// Em: src/app/api/acesso/route.ts (Refatorada)
+// Em: src/app/api/acesso/route.ts (Com Cache de 60s no GET)
 
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -12,15 +12,18 @@ import {
 } from "@/lib/api-helpers";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+// Removido: export const dynamic = "force-dynamic";
+// Adicionado: Define um cache de 60 segundos como padrão para o método GET.
+// O método POST continuará dinâmico por natureza.
+export const revalidate = 60;
 
 // --- Handler POST ---
+// Este handler permanecerá dinâmico porque é um método POST.
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const referer = request.headers.get("referer");
 
-    // Validação e normalização centralizada com Zod
     const validation = AcessoPostSchema.safeParse(body);
     if (!validation.success) {
       return createErrorResponse("Dados de entrada inválidos.", validation.error.message, 400);
@@ -39,16 +42,18 @@ export async function POST(request: Request) {
       });
 
       if (error) {
+        // Importante: Limpar o cache da página específica após um novo acesso ser registrado.
+        // Isso garante que a próxima leitura (GET) busque o valor atualizado.
+        // A função revalidatePath está disponível em 'next/cache'.
+        // No entanto, para APIs, a estratégia de revalidação por tempo no GET é mais simples.
+        // Vamos manter assim por enquanto e observar.
         return createErrorResponse("Erro ao registrar acesso no Supabase.", error.message);
       }
 
-      // A resposta do RPC pode ser um array ou um objeto único
       const contador = Array.isArray(data) ? data[0] : data;
-      // Usamos nosso helper para retornar uma resposta de sucesso padronizada
       return createSuccessResponse({ contador: contador || getContadorVazio(path) });
 
     } catch (networkError) {
-      // Tratamento elegante para falhas de rede/SSL, não quebra a navegação
       const message = networkError instanceof Error ? networkError.message : String(networkError);
       const detail = isCertError(networkError)
         ? "Certificado SSL do Supabase pode ter expirado."
@@ -56,7 +61,6 @@ export async function POST(request: Request) {
 
       console.error("[api/acesso] Falha de comunicação com Supabase:", networkError);
       
-      // Retorna sucesso para o cliente, mas com um aviso
       return createSuccessResponse({
         contador: getContadorVazio(path),
         aviso: "Contador de acessos temporariamente indisponível.",
@@ -70,12 +74,12 @@ export async function POST(request: Request) {
 }
 
 // --- Handler GET ---
+// Este handler agora usará o cache com revalidação de 60 segundos.
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const path = url.searchParams.get("path");
 
-    // Validação centralizada com Zod
     const validation = AcessoGetSchema.safeParse({ path });
     if (!validation.success) {
       return createErrorResponse("Parâmetro 'path' inválido.", validation.error.message, 400);
@@ -92,7 +96,6 @@ export async function GET(request: Request) {
       return createErrorResponse("Erro ao consultar contador no Supabase.", error.message);
     }
 
-    // Resposta de sucesso padronizada
     return createSuccessResponse({ contador: data || getContadorVazio(safePath) });
 
   } catch (error) {
