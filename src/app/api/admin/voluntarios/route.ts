@@ -1,10 +1,19 @@
+// Em: src/app/api/admin/voluntarios/route.ts (Refatorado)
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { createSuccessResponse, createErrorResponse } from "@/lib/api-helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // 🚨 TODO: Adicionar verificação de autenticação de administrador aqui!
+    // Exemplo: const { user } = await getUserSession(request);
+    // if (!user || user.role !== 'admin') {
+    //   return createErrorResponse("Acesso não autorizado.", null, 403);
+    // }
+
+    // 1. A consulta ao banco permanece a mesma, pois já é eficiente.
     const voluntarios = await prisma.voluntarios.findMany({
       where: {
         status: {
@@ -23,35 +32,20 @@ export async function GET() {
       },
     });
 
-    const voluntariosFormatados = voluntarios.map((voluntario) => ({
-      id: voluntario.id,
-      nome: voluntario.nome,
-      email: voluntario.email,
-      telefone: voluntario.telefone,
-      cidade: voluntario.cidade,
-      data_nascimento: voluntario.data_nascimento,
-      disponibilidade: voluntario.disponibilidade,
-      habilidades: voluntario.habilidades,
-      mensagem: voluntario.mensagem,
-      status: voluntario.status,
-      created_at: voluntario.created_at,
-      inscricoes_count: voluntario._count?.inscricoes_voluntariado || 0,
+    // 2. Mapeamento modernizado: conciso, legível e robusto a mudanças no schema.
+    const voluntariosFormatados = voluntarios.map(({ _count, ...restoDoVoluntario }) => ({
+      ...restoDoVoluntario,
+      inscricoes_count: _count.inscricoes_voluntariado || 0,
     }));
 
-    return NextResponse.json({
-      ok: true,
-      voluntarios: voluntariosFormatados,
-    });
+    // 3. Resposta de sucesso padronizada usando nosso helper.
+    return createSuccessResponse({ voluntarios: voluntariosFormatados });
+    
   } catch (error) {
-    console.error("[API admin/voluntarios] Erro ao listar voluntários:", error);
-
-    return NextResponse.json(
-      {
-        ok: false,
-        erro: "Não foi possível carregar os voluntários.",
-        detalhe: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
+    // 4. Resposta de erro padronizada usando nosso helper.
+    return createErrorResponse(
+      "Não foi possível carregar os voluntários.",
+      error instanceof Error ? error.message : String(error)
     );
   }
 }
