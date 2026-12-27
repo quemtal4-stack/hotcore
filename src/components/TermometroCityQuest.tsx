@@ -1,12 +1,14 @@
-// Em: src/components/TermometroCityQuest.tsx
+// Em: src/components/TermometroCityQuest.tsx (Refatorado e Corrigido)
 "use client";
 
 import { useCityQuest } from "@/hooks/useCityQuest";
-import { QuestProgressBar } from "@/components/QuestProgressBar"; 
-import { QuestStatCard } from "@/components/QuestStatCard";  
+import { QuestProgressBar } from "@/components/QuestProgressBar";
+import { QuestStatCard } from "@/components/QuestStatCard";
 
 function formatarNumero(valor: number): string {
-  return new Intl.NumberFormat("pt-BR").format(valor);
+  // Garantir que não tentaremos formatar um valor não-numérico
+  const numeroSeguro = Number.isFinite(valor) ? valor : 0;
+  return new Intl.NumberFormat("pt-BR").format(numeroSeguro);
 }
 
 function formatarKg(valor: number): string {
@@ -77,31 +79,28 @@ export function TermometroCityQuest({ className = "", eventoId }: TermometroCity
         />
       </div>
 
-      {/* --- Barras de Progresso --- */}
+      {/* --- Barras de Progresso (AGORA CORRIGIDAS) --- */}
       <div className="mt-5 space-y-4 rounded-3xl bg-white p-4 shadow-inner ring-1 ring-yellow-100">
         <QuestProgressBar
           label="Meta mínima"
           percentage={percentualMinima}
           barColor="bg-yellow-400"
-          currentValue={vendidos}
-          targetValue={metaMinima}
-          formatValue={formatarNumero}
+          valueLabel={`${formatarNumero(vendidos)} de ${formatarNumero(metaMinima)} ingressos`}
+          loading={loading}
         />
         <QuestProgressBar
           label="Meta ideal"
           percentage={percentualIdeal}
           barColor="bg-orange-400"
-          currentValue={vendidos}
-          targetValue={metaIdeal}
-          formatValue={formatarNumero}
+          valueLabel={`${formatarNumero(vendidos)} de ${formatarNumero(metaIdeal)} ingressos`}
+          loading={loading}
         />
         <QuestProgressBar
           label="Superação"
           percentage={percentualSuperacao}
           barColor="bg-green-500"
-          currentValue={vendidos}
-          targetValue={metaSuperacao}
-          formatValue={formatarNumero}
+          valueLabel={`${formatarNumero(vendidos)} de ${formatarNumero(metaSuperacao)} ingressos`}
+          loading={loading}
         />
       </div>
 
@@ -117,5 +116,3 @@ export function TermometroCityQuest({ className = "", eventoId }: TermometroCity
     </section>
   );
 }
-
-export default TermometroCityQuest;
