@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import SetasNavegacao from "@/components/SetasNavegacao";
-import TermometroCityQuest from "@/components/TermometroCityQuest";
+import { TermometroCityQuest } from '@/components/TermometroCityQuest';
+
 
 type VideoVotacao = {
   id: string;
