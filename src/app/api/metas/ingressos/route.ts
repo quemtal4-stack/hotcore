@@ -10,21 +10,23 @@ const STATUS_PAGOS_QUERY = ['pago', 'approved', 'aprovado', 'accredited', 'confi
 
 export async function GET() {
   try {
-    // 1. Buscar dados do Supabase
+    // 1. Buscar dados do Supabase com consulta OTIMIZADA
     const { data: pedidos, error } = await supabaseAdmin
       .from("pedidos")
-      .select("status, tipo, categoria, produto, plano, quantidade, metadata")
+      .select("quantidade, metadata") // <<<--- SÓ PRECISAMOS DISSO AGORA
       .in("status", STATUS_PAGOS_QUERY)
+      // <<<--- TRANSFERÊNCIA DE INTELIGÊNCIA APLICADA AQUI ---<<<
+      .or("tipo.ilike.%ingresso%, produto.ilike.%ingresso%, categoria.ilike.%evento%, produto.ilike.%city-quest%, produto.ilike.%city quest%")
       .range(0, 9999);
 
     if (error) {
       return createErrorResponse("Erro ao buscar os pedidos de ingressos no Supabase.", error.message);
     }
 
-    // 2. Delegar todo o processamento para o "cérebro"
+    // 2. Delegar o processamento para o "cérebro" simplificado
     const resultado = processarPedidosIngressos(pedidos || []);
 
-    // 3. Retornar a resposta de sucesso padronizada
+    // 3. Retornar a resposta de sucesso
     return createSuccessResponse(resultado);
 
   } catch (error) {
@@ -35,3 +37,4 @@ export async function GET() {
     );
   }
 }
+  
