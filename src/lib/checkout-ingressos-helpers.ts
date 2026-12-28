@@ -5,6 +5,28 @@ import { MercadoPagoConfig, Preference } from "mercadopago";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+// --- NOVOS TIPOS DE RESPOSTA (A CORREÇÃO) ---
+// Define um contrato rígido para o retorno da função.
+
+// Se sucesso, 'data' é OBRIGATÓRIO.
+type CheckoutSuccessResponse = {
+  success: true;
+  data: {
+    id: string;
+    url: string;
+    externalReference: string;
+  };
+};
+
+// Se falha, 'error' e 'details' são OBRIGATÓRIOS.
+type CheckoutErrorResponse = {
+  success: false;
+  error: string;
+  details: any;
+  status?: number;
+};
+
+
 // --- Constantes de Negócio ---
 const VALOR_INGRESSO_COLECIONAVEL = 20;
 const VALOR_SEXTO_INGRESSO = 80;
@@ -106,9 +128,17 @@ export const CheckoutIngressosSchema = z
 type CheckoutData = z.infer<typeof CheckoutIngressosSchema>;
 
 // --- O Orquestrador Principal ---
-export async function processarCheckoutIngressos(data: CheckoutData) {
+// Aplicamos nosso "contrato" de retorno aqui na assinatura da função.
+export async function processarCheckoutIngressos(data: CheckoutData): Promise<CheckoutSuccessResponse | CheckoutErrorResponse> {
   const accessToken = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-  if (!accessToken) return { success: false, error: "Token do Mercado Pago não configurado.", status: 503 };
+  if (!accessToken) {
+    return { 
+      success: false, 
+      error: "Token do Mercado Pago não configurado.", 
+      details: "A variável de ambiente MERCADO_PAGO_ACCESS_TOKEN não está definida no servidor.", 
+      status: 503 
+    };
+  }
 
   const {
     nome, email, cpf, telefone, tipo, total, quantidadeComum,
@@ -173,12 +203,17 @@ export async function processarCheckoutIngressos(data: CheckoutData) {
 
     return {
       success: true,
-      data: { id: mpResult.id, url: urlCheckout, externalReference },
+      data: { id: mpResult.id!, url: urlCheckout, externalReference }, // Adicionado '!' para garantir que id é string
     };
 
   } catch (error) {
     console.error("ERRO AO PROCESSAR CHECKOUT DE INGRESSOS:", error);
     const errorMessage = error instanceof Error ? error.message : "Erro desconhecido no servidor.";
-    return { success: false, error: "Falha ao criar o link de pagamento.", details: errorMessage, status: 500 };
+    return { 
+        success: false, 
+        error: "Falha ao criar o link de pagamento.", 
+        details: errorMessage, 
+        status: 500 
+    };
   }
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 // --- Validação e Normalização com Zod ---
 
+// Normaliza um path, garantindo que comece com "/"
 const pathNormalizer = z
   .string()
   .trim()
@@ -22,33 +23,40 @@ const pathNormalizer = z
   })
   .default("/");
 
+// Schema para o corpo do POST
 export const AcessoPostSchema = z.object({
   path: pathNormalizer.optional(),
   pathname: pathNormalizer.optional(),
   titulo: z.string().trim().optional(),
   title: z.string().trim().optional(),
-  // --- CORREÇÃO 2 e 3 ---
-  // Trocamos .slice(0, 160) por .max(160), que é o método correto do Zod para limitar o tamanho.
+  // Usando .max() do Zod, que é a forma correta de validar o tamanho.
   visitorId: z.string().trim().max(160).optional(),
   visitor_id: z.string().trim().max(160).optional(),
 });
 
+// Schema para a query do GET
 export const AcessoGetSchema = z.object({
   path: pathNormalizer,
 });
 
 // --- Respostas de API Padronizadas ---
 
-// --- CORREÇÃO 1 ---
-// Em vez de usar spread (...) com um tipo `unknown`, definimos um "envelope" padrão para a resposta.
-// Agora, toda resposta de sucesso terá o formato { ok: true, data: ... }, o que é uma prática excelente.
-export function createSuccessResponse(data: unknown, status = 200) {
-  return NextResponse.json({ ok: true, data }, { status });
+/**
+ * Cria uma resposta de sucesso padronizada.
+ * O payload é espalhado no corpo da resposta.
+ * Ex: createSuccessResponse({ contador: 5 }) => { ok: true, contador: 5 }
+ */
+export function createSuccessResponse(payload: object, status = 200) {
+  return NextResponse.json({ ok: true, ...payload }, { status });
 }
 
+/**
+ * Cria uma resposta de erro padronizada e loga o erro no servidor.
+ * O parâmetro 'details' agora é 'any' para aceitar objetos de erro do Zod.
+ */
 export function createErrorResponse(
   message: string,
-  details: string | null = null,
+  details: any = null,
   status = 500,
 ) {
   console.error(`[API Error] ${message}`, details);
