@@ -1,165 +1,68 @@
-import { NextResponse } from "next/server";
+// Em: src/app/api/colecionador/route.ts (Refatorado)
+import { createSuccessResponse, createErrorResponse } from "@/lib/api-helpers";
+import {
+  obterDadosColecionador,
+  atualizarNomeEternizado,
+  GetColecionadorSchema,
+  PatchColecionadorSchema,
+} from "@/lib/colecionador-helpers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function limparNumero(valor: string) {
-  return valor.replace(/\D/g, "");
-}
-
-function obterMensagemErro(error: unknown) {
-  if (error instanceof Error) return error.message;
-
-  try {
-    return JSON.stringify(error);
-  } catch {
-    return "Erro desconhecido.";
-  }
-}
-
 export async function GET(request: Request) {
   try {
-    const { supabaseAdmin } = await import("@/lib/supabase-admin");
-
     const { searchParams } = new URL(request.url);
-    const cpf = limparNumero(searchParams.get("cpf") || "");
+    const cpf = searchParams.get("cpf");
 
-    if (cpf.length !== 11) {
-      return NextResponse.json(
-        { error: "Informe um CPF válido." },
-        { status: 400 }
-      );
+    // 1. Validação centralizada com Zod
+    const validation = GetColecionadorSchema.safeParse({ cpf });
+    if (!validation.success) {
+      return createErrorResponse("CPF inválido.", validation.error.flatten(), 400);
     }
 
-    const { data: pasta, error: erroPasta } = await supabaseAdmin
-      .from("colecionador_pastas")
-      .select("id, cpf, nome, email, telefone")
-      .eq("cpf", cpf)
-      .maybeSingle();
-
-    if (erroPasta) {
-      return NextResponse.json(
-        {
-          error: "Erro ao buscar pasta do colecionador.",
-          detalhe: erroPasta.message,
-        },
-        { status: 500 }
-      );
+    // 2. Delega a lógica para o "cérebro"
+    const resultado = await obterDadosColecionador(validation.data.cpf);
+    if (!resultado.success) {
+      return createErrorResponse(resultado.error, resultado.details, resultado.status);
     }
 
-    if (!pasta) {
-      return NextResponse.json({
-        pasta: null,
-        ingressos: [],
-      });
-    }
+    // 3. Retorna a resposta padronizada
+    return createSuccessResponse(resultado.data);
 
-    const { data: ingressos, error: erroIngressos } = await supabaseAdmin
-      .from("colecionador_ingressos")
-      .select(
-        "id, ingresso_id, titulo, descricao, imagem, tag, especial, quantidade, status, nome_eternizado"
-      )
-      .eq("pasta_id", pasta.id)
-      .order("especial", { ascending: true })
-      .order("ingresso_id", { ascending: true });
-
-    if (erroIngressos) {
-      return NextResponse.json(
-        {
-          error: "Erro ao buscar ingressos da pasta.",
-          detalhe: erroIngressos.message,
-        },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      pasta,
-      ingressos: ingressos || [],
-    });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: "Erro inesperado ao acessar pasta.",
-        detalhe: obterMensagemErro(error),
-      },
-      { status: 500 }
+    return createErrorResponse(
+      "Erro inesperado ao buscar dados do colecionador.",
+      error instanceof Error ? error.message : String(error)
     );
   }
 }
 
 export async function PATCH(request: Request) {
   try {
-    const { supabaseAdmin } = await import("@/lib/supabase-admin");
+    const body = await request.json().catch(() => ({}));
 
-    const body = (await request.json()) as {
-      cpf?: string;
-      nomeEternizado?: string;
-    };
-
-    const cpf = limparNumero(body.cpf || "");
-    const nomeEternizado = String(body.nomeEternizado || "").trim();
-
-    if (cpf.length !== 11) {
-      return NextResponse.json(
-        { error: "Informe um CPF válido." },
-        { status: 400 }
-      );
+    // 1. Validação centralizada com Zod
+    const validation = PatchColecionadorSchema.safeParse(body);
+    if (!validation.success) {
+      return createErrorResponse("Dados inválidos para atualização.", validation.error.flatten(), 400);
     }
 
-    const { data: pasta, error: erroPasta } = await supabaseAdmin
-      .from("colecionador_pastas")
-      .select("id")
-      .eq("cpf", cpf)
-      .maybeSingle();
+    // 2. Delega a lógica para o "cérebro"
+    const { cpf, nomeEternizado } = validation.data;
+    const resultado = await atualizarNomeEternizado(cpf, nomeEternizado);
 
-    if (erroPasta) {
-      return NextResponse.json(
-        {
-          error: "Erro ao buscar pasta.",
-          detalhe: erroPasta.message,
-        },
-        { status: 500 }
-      );
+    if (!resultado.success) {
+      return createErrorResponse(resultado.error, resultado.details, resultado.status);
     }
 
-    if (!pasta) {
-      return NextResponse.json(
-        { error: "Pasta não encontrada para este CPF." },
-        { status: 404 }
-      );
-    }
+    // 3. Retorna a resposta padronizada
+    return createSuccessResponse(resultado.data);
 
-    const { error: erroUpdate } = await supabaseAdmin
-      .from("colecionador_ingressos")
-      .update({
-        nome_eternizado: nomeEternizado,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("pasta_id", pasta.id)
-      .eq("especial", true);
-
-    if (erroUpdate) {
-      return NextResponse.json(
-        {
-          error: "Erro ao salvar nome eternizado.",
-          detalhe: erroUpdate.message,
-        },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      nomeEternizado,
-    });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: "Erro inesperado ao salvar nome.",
-        detalhe: obterMensagemErro(error),
-      },
-      { status: 500 }
+    return createErrorResponse(
+      "Erro inesperado ao atualizar nome eternizado.",
+      error instanceof Error ? error.message : String(error)
     );
   }
 }
