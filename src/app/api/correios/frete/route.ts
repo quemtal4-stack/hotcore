@@ -1,70 +1,42 @@
-import { NextResponse } from "next/server";
+// Em: src/app/api/correios/frete/route.ts (Refatorado)
+import { createSuccessResponse, createErrorResponse } from "@/lib/api-helpers";
+import { FretePostSchema, calcularFrete } from "@/lib/frete-helpers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const FRETE_LOCAL_SERGIPE = 20;
-
-function limparCep(cep: string) {
-  return cep.replace(/\D/g, "");
-}
-
-function formatarMoeda(valor: number) {
-  return valor.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => null);
+    // 1. Receber o corpo da requisição de forma segura.
+    const body = await request.json().catch(() => ({}));
 
-    const cep = limparCep(String(body?.cep || ""));
+    // 2. Validar e normalizar os dados com Zod.
+    const validation = FretePostSchema.safeParse(body);
 
-    if (cep.length !== 8) {
-      return NextResponse.json(
-        {
-          error: "CEP inválido.",
-        },
-        { status: 400 }
+    if (!validation.success) {
+      return createErrorResponse(
+        "Dados inválidos para cálculo do frete.",
+        validation.error.flatten(),
+        400,
       );
     }
 
-    if (cep.startsWith("49")) {
-      return NextResponse.json({
-        titulo: "Entrega local / Sergipe",
-        valorTexto: formatarMoeda(FRETE_LOCAL_SERGIPE),
-        valorNumero: FRETE_LOCAL_SERGIPE,
-        prazo: "até 5 dias úteis após a produção",
-        podePagarOnline: true,
-      });
-    }
+    // 3. Delegar a lógica de negócio para o "cérebro".
+    const resultadoFrete = calcularFrete(validation.data);
 
-    return NextResponse.json({
-      titulo: "Envio pelos Correios",
-      valorTexto: "A calcular",
-      valorNumero: null,
-      prazo: "prazo conforme Correios",
-      podePagarOnline: false,
-      mensagem:
-        "Para entregas fora de Sergipe, o frete precisa ser confirmado pelo WhatsApp.",
-    });
+    // 4. Retornar a resposta de sucesso padronizada.
+    return createSuccessResponse(resultadoFrete);
+
   } catch (error) {
-    console.error("ERRO AO CALCULAR FRETE:", error);
-
-    return NextResponse.json(
-      {
-        error: "Erro ao calcular frete.",
-      },
-      { status: 500 }
+    // 5. Capturar qualquer erro inesperado.
+    return createErrorResponse(
+      "Erro inesperado ao calcular frete.",
+      error instanceof Error ? error.message : String(error),
     );
   }
 }
 
+// O GET handler foi mantido e refatorado para usar o helper de sucesso.
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    rota: "/api/correios/frete",
-  });
+  return createSuccessResponse({ rota: "/api/correios/frete" });
 }
