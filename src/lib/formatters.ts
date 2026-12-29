@@ -19,11 +19,17 @@ export function formatarNumero(valor: number): string {
   );
 }
 
-export function formatarData(data: string | Date): string {
+export function formatarData(data: string | Date | null | undefined): string {
+  // 1. Guarda de proteção: Se a data for nula ou indefinida, retorna um placeholder.
+  if (!data) {
+    return "—"; // Ou "N/A", ou "", o que fizer mais sentido na sua UI.
+  }
+
   const dataFinal = new Date(data);
 
   if (Number.isNaN(dataFinal.getTime())) {
-    return "";
+    // 2. Retorna a string original se não conseguir converter, ou o placeholder.
+    return typeof data === 'string' ? data : "—";
   }
 
   return new Intl.DateTimeFormat("pt-BR", {
@@ -33,7 +39,12 @@ export function formatarData(data: string | Date): string {
   }).format(dataFinal);
 }
 
-export function formatarDataHora(data: string | Date): string {
+export function formatarDataHora(data: string | Date | null | undefined): string {
+  // 1. Guarda de proteção: Se a data for nula ou indefinida, retorna um placeholder.
+  if (!data) {
+    return "—"; // Ou "N/A", ou "", o que fizer mais sentido na sua UI.
+  }
+
   const dataFinal = new Date(data);
 
   if (Number.isNaN(dataFinal.getTime())) {
