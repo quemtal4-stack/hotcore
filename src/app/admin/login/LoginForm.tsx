@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation"; // NOVO: Hooks do Next.js
 import { supabase } from "@/lib/supabaseClient";
 
 export function LoginForm() {
@@ -9,6 +10,18 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
+  
+  const router = useRouter(); // NOVO: Instância do roteador
+  const searchParams = useSearchParams(); // NOVO: Para ler parâmetros da URL
+
+  // NOVO: Verifica se há uma mensagem de erro na URL ao carregar a página
+  useEffect(() => {
+    const erroParam = searchParams.get("erro");
+    if (erroParam === "nao-autorizado") {
+      setErro("Você não tem permissão de administrador.");
+    }
+  }, [searchParams]);
+
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -20,13 +33,16 @@ export function LoginForm() {
       password,
     });
 
+    setCarregando(false);
+
     if (error) {
-      setErro("E-mail ou senha inválidos.");
-      setCarregando(false);
+      setErro("E-mail ou senha inválidos. Verifique os dados e tente novamente.");
       return;
     }
 
-    window.location.href = "/admin/painel";
+    // ALTERADO: Lógica de redirecionamento inteligente
+    const redirectTo = searchParams.get("redirect") || "/admin/painel";
+    router.push(redirectTo); // Usa o roteador do Next.js
   }
 
   return (
@@ -43,6 +59,7 @@ export function LoginForm() {
           id="email"
           type="email"
           required
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-950 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-200"
@@ -61,6 +78,7 @@ export function LoginForm() {
           id="password"
           type="password"
           required
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-950 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-200"
