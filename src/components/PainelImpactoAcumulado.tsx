@@ -1,118 +1,144 @@
 // Em: src/components/PainelImpactoAcumulado.tsx
 
-import {
-  FaHeartbeat,
-  FaPaw,
-  FaRecycle,
-  FaTree,
-  FaUniversity,
-  FaBook,
-  FaBoxOpen,
-} from "react-icons/fa";
+"use client";
 
-// --- DADOS PARA ATUALIZAÇÃO MANUAL ---
-// Fábio, é aqui que você pode atualizar os números sempre que tiver novos dados.
-const dadosDeImpacto = [
-  {
-    icone: <FaHeartbeat />,
-    valor: "60",
-    descricao: "Doações de Sangue Extras",
-    cor: "vermelho",
-  },
-  {
-    icone: <FaPaw />,
-    valor: "1.200 kg",
-    descricao: "Ração para Animais",
-    cor: "azul",
-  },
-  {
-    icone: <FaRecycle />,
-    valor: "350 kg",
-    descricao: "Lixo Reciclado",
-    cor: "verde",
-  },
-  {
-    icone: <FaTree />,
-    valor: "85",
-    descricao: "Árvores Plantadas",
-    cor: "verde",
-  },
-  {
-    icone: <FaUniversity />,
-    valor: "12",
-    descricao: "Instituições Ajudadas",
-    cor: "amarelo",
-  },
-  {
-    icone: <FaBook />,
-    valor: "400",
-    descricao: "Livros Arrecadados",
-    cor: "roxo",
-  },
-  {
-    icone: <FaBoxOpen />,
-    valor: "650",
-    descricao: "Brinquedos Doados",
-    cor: "laranja",
-  },
-] as const;
+import { useState, useEffect } from "react";
+import { PainelCard } from "@/components/admin/PainelCard";
+import { Heart, UtensilsCrossed, Dog, Package, Recycle, Trees, University, Book, PackageOpen, AlertCircle } from "lucide-react";
 
-// --- Tipagem e Sub-componente para o Card Individual ---
-type ImpactoCardProps = (typeof dadosDeImpacto)[number];
+// --- Tipagem ---
+// ERRO 7: A prop `valor` em PainelCard espera string ou number. Ajustamos o tipo aqui para refletir isso.
+type Indicador = {
+  titulo: string;
+  valor: string | number;
+  icone: string;
+  tema?: "blue" | "green" | "emerald" | "yellow" | "gray" | "red";
+};
 
-function ImpactoCard({ icone, valor, descricao, cor }: ImpactoCardProps) {
-  const temasDeCor = {
-    vermelho: "from-red-50 to-red-100 text-vermelho-hotdogueres ring-red-200",
-    azul: "from-blue-50 to-blue-100 text-azul-hotdogueres ring-blue-200",
-    verde: "from-green-50 to-green-100 text-verde-hotdogueres ring-green-200",
-    amarelo: "from-yellow-50 to-yellow-100 text-amarelo-hotdogueres ring-yellow-200",
-    roxo: "from-purple-50 to-purple-100 text-roxo-hotdogueres ring-purple-200",
-    laranja: "from-orange-50 to-orange-100 text-orange-500 ring-orange-200",
-  };
+type Acao = {
+  titulo: string;
+  status: string;
+};
 
-  return (
-    <div
-      className={`flex transform flex-col items-center justify-center gap-2 rounded-3xl bg-gradient-to-br p-6 text-center shadow-lg ring-1 transition-transform hover:-translate-y-1 hover:shadow-2xl ${temasDeCor[cor]}`}
-    >
-      <div className="text-4xl">{icone}</div>
-      <p className="text-4xl font-black text-gray-900">{valor}</p>
-      <p className="text-sm font-bold leading-tight">{descricao}</p>
-    </div>
-  );
-}
+// --- Mapeamento de Ícones ---
+// ERROS 8 e 9: O mapa agora armazena o *componente* do ícone, não o elemento JSX.
+const icones: Record<string, React.ElementType> = {
+  familias: Heart,
+  cestas: UtensilsCrossed,
+  animais: Dog,
+  alimentos: Package,
+  reciclagem: Recycle,
+  arvores: Trees, // Nome corrigido de 'Tree' para 'Trees'
+  instituicoes: University,
+  livros: Book,
+  brinquedos: PackageOpen, // Nome corrigido de 'BoxOpen' para 'PackageOpen'
+};
 
-// --- Sub-componente para o Skeleton do Card ---
-function ImpactoCardSkeleton() {
-  return (
-    <div className="flex animate-pulse flex-col items-center justify-center gap-2 rounded-3xl bg-gray-100 p-6 text-center">
-      <div className="h-10 w-10 rounded-full bg-gray-200"></div>
-      <div className="h-10 w-24 rounded-md bg-gray-200"></div>
-      <div className="h-5 w-32 rounded-md bg-gray-200"></div>
-    </div>
-  );
-}
+export function PainelImpactoAcumulado() {
+  // ERROS 1, 2, 4, 5: As declarações duplicadas foram removidas.
+  const [indicadores, setIndicadores] = useState<Indicador[]>([]);
+  const [acoes, setAcoes] = useState<Acao[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-// --- Componente Principal ---
-interface PainelImpactoAcumuladoProps {
-  loading?: boolean;
-}
+  useEffect(() => {
+    let isMounted = true;
 
-export default function PainelImpactoAcumulado({
-  loading = false,
-}: PainelImpactoAcumuladoProps) {
-  return (
-    <section id="impacto-acumulado" className="scroll-mt-20">
-      <header className="text-center">
-        <h2 className="text-3xl font-bold text-gray-800">Nosso Impacto em Números</h2>
-        <p className="mt-2 text-lg text-gray-600">
-          Cada ação, cada ingresso, cada voluntário gera resultados reais.
-        </p>
-      </header>
-      <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
-        {loading
-          ? dadosDeImpacto.map((item) => <ImpactoCardSkeleton key={item.descricao} />)
-          : dadosDeImpacto.map((item) => <ImpactoCard key={item.descricao} {...item} />)}
+    async function fetchData() {
+      try {
+        const response = await fetch("/api/metas/impacto");
+        if (!isMounted) return;
+
+        if (!response.ok) {
+          throw new Error("Falha ao carregar os dados de impacto.");
+        }
+        const data = await response.json();
+
+        if (data.ok && data.indicadores && data.acoes) {
+          setIndicadores(data.indicadores);
+          setAcoes(data.acoes);
+        } else {
+          throw new Error(data.error || "Formato de dados da API é inválido.");
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : "Ocorreu um erro desconhecido.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchData();
+
+    return () => { isMounted = false; };
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="animate-pulse rounded-3xl bg-white p-6 shadow-xl">
+            <div className="mb-3 h-8 w-8 rounded-lg bg-gray-200"></div>
+            <div className="mb-2 h-9 w-24 rounded-md bg-gray-300"></div>
+            <div className="h-5 w-32 rounded-md bg-gray-200"></div>
+          </div>
+        ))}
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center gap-4 rounded-3xl bg-red-100 p-6 text-center shadow-xl">
+        <AlertCircle className="h-8 w-8 text-red-700" />
+        <p className="font-black text-red-800">Erro: {error}</p>
       </div>
-    </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        {indicadores.map((indicador, index) => {
+          // ERROS 8 e 9: A seleção do ícone agora é segura e sempre retorna um componente válido.
+          const Icone = icones[indicador.icone] || Heart; 
+          // O tema 'red' é tratado para não quebrar a tipagem do PainelCard.
+          const temaValido = indicador.tema === "red" ? "gray" : indicador.tema;
+          const valorNumerico = typeof indicador.valor === "number"
+            ? indicador.valor
+            : Number(indicador.valor);
+
+          return (
+            <PainelCard
+              key={`${indicador.titulo}-${index}`}
+              titulo={indicador.titulo}
+              valor={Number.isFinite(valorNumerico) ? valorNumerico : 0}
+              icone={<Icone />} // Agora <Icone /> é uma renderização JSX válida.
+              tema={temaValido || "gray"}
+            />
+          );
+        })}
+      </section>
+
+      <section className="mt-8 rounded-3xl bg-white p-6 shadow-xl">
+        <h2 className="text-2xl font-black text-gray-950">Ações solidárias</h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {acoes.map((acao, index) => (
+            <article
+              key={`${acao.titulo}-${index}`}
+              className="rounded-2xl border border-green-200 bg-green-50 p-5"
+            >
+              <h3 className="text-lg font-black text-green-900">{acao.titulo}</h3>
+              <p className="mt-3 inline-block rounded-full bg-green-700 px-4 py-2 text-xs font-black text-white">
+                {acao.status}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
