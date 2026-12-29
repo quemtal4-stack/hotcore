@@ -1,75 +1,80 @@
+// Em: src/app/admin/lives/page.tsx (Refatorado)
 import { verificarAdmin } from "../lib/auth";
-import { AdminHeader } from "../_components/AdminHeader";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { LiveCard } from "./LiveCard";
+import { AdicionarLiveButton } from "./AdicionarLiveButton";
+import { AlertCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-const proximasLives = [
-  {
-    titulo: "Live de lançamento do Ecossistema",
-    data: "Em breve",
-    status: "Planejamento",
-  },
-  {
-    titulo: "Live com parceiros e apoiadores",
-    data: "Em breve",
-    status: "Planejamento",
-  },
-  {
-    titulo: "Live de atualização de impacto social",
-    data: "Em breve",
-    status: "Planejamento",
-  },
-];
+// Exportamos o tipo para ser usado pelo LiveCard
+export type Live = {
+    id: string;
+    titulo: string;
+    descricao: string | null;
+    data_hora: string | null;
+    youtube_url: string | null;
+    status: string;
+};
+
+async function getLives(): Promise<{ lives: Live[], error: string | null }> {
+    const { data, error } = await supabaseAdmin
+        .from("lives")
+        .select("id, titulo, descricao, data_hora, youtube_url, status")
+        .order("data_hora", { ascending: false, nullsFirst: false });
+
+    if (error) {
+        console.error("Erro ao buscar lives:", error.message);
+        return { lives: [], error: error.message };
+    }
+
+    return { lives: data || [], error: null };
+}
+
 
 export default async function AdminLivesPage() {
   const usuario = await verificarAdmin("/admin/lives");
+  const { lives, error } = await getLives();
 
   return (
-    <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
+    <main className="min-h-screen bg-gray-50 px-4 py-8 text-gray-950 md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
         <AdminHeader
-          titulo="Lives"
-          subtitulo="Gerencie transmissões ao vivo, agendas, links do YouTube e coberturas de eventos."
+          titulo="Lives e Vídeos"
+          subtitulo="Gerencie transmissões, agendas e links do YouTube."
           usuario={usuario}
         />
 
         <section className="rounded-3xl bg-white p-6 shadow-xl">
-          <h2 className="text-2xl font-black text-gray-950">
-            Próximas lives
-          </h2>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {proximasLives.map((live) => (
-              <article
-                key={live.titulo}
-                className="rounded-2xl border border-purple-200 bg-purple-50 p-5"
-              >
-                <h3 className="text-lg font-black text-purple-900">
-                  {live.titulo}
-                </h3>
-
-                <p className="mt-2 text-sm font-bold text-gray-600">
-                  {live.data}
-                </p>
-
-                <p className="mt-3 inline-block rounded-full bg-purple-700 px-4 py-2 text-xs font-black text-white">
-                  {live.status}
-                </p>
-              </article>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl font-black text-gray-950">
+              Conteúdo Agendado e Passado
+            </h2>
+            <AdicionarLiveButton />
           </div>
-        </section>
 
-        <section className="rounded-3xl border-4 border-purple-200 bg-purple-50 p-6 shadow-xl">
-          <h2 className="text-2xl font-black text-purple-900">
-            Próximo passo
-          </h2>
+          {error && (
+             <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-red-100 p-4 text-red-800">
+                <AlertCircle className="h-6 w-6" />
+                <span className="font-bold">Não foi possível carregar as lives: {error}</span>
+            </div>
+          )}
 
-          <p className="mt-3 text-sm font-bold leading-relaxed text-purple-900">
-            Depois vamos criar uma área para cadastrar lives, salvar o link do
-            YouTube Live, agendar data/hora e exibir a transmissão automaticamente
-            no site.
-          </p>
+          {!error && lives.length === 0 && (
+            <div className="mt-8 text-center">
+                <p className="font-bold text-gray-500">Nenhuma live cadastrada ainda.</p>
+                <p className="text-sm text-gray-400">Use o botão acima para adicionar a primeira.</p>
+            </div>
+          )}
+
+          {lives.length > 0 && (
+            <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {lives.map((live) => (
+                <LiveCard key={live.id} live={live} />
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>
