@@ -1,4 +1,4 @@
-// Em: src/app/admin/cotas-parcerias/CotasTable.tsx
+// Em: src/app/admin/cotas-parcerias/CotasTable.tsx (CORRETO)
 import Link from "next/link";
 import type { CotaParceria } from "@/types/parcerias";
 import { modalidadesLabels, opcoesPermutaLabels } from "@/config/parcerias";

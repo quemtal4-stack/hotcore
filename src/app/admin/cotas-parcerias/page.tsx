@@ -1,4 +1,4 @@
-// Em: src/app/admin/cotas-parcerias/page.tsx (Refatorado)
+// Em: src/app/admin/cotas-parcerias/page.tsx (CORRETO)
 "use client";
 
 import { AdminHeader } from "@/components/admin/AdminHeader";
