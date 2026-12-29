@@ -2,8 +2,8 @@
 
 // --- FUNÇÕES EXISTENTES ---
 
-export function formatarMoeda(valor: number): string {
-  const numero = Number(valor);
+export function formatarMoeda(valor: number | null | undefined): string { // <-- A MUDANÇA É AQUI
+  const numero = Number(valor); // Number(null) é convertido para 0, o que é seguro.
 
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -11,8 +11,8 @@ export function formatarMoeda(valor: number): string {
   }).format(Number.isFinite(numero) ? numero : 0);
 }
 
-export function formatarNumero(valor: number): string {
-  const numero = Number(valor);
+export function formatarNumero(valor: number | null | undefined): string { // <-- A MUDANÇA É AQUI
+  const numero = Number(valor); // Number(null) é convertido para 0, o que é seguro.
 
   return new Intl.NumberFormat("pt-BR").format(
     Number.isFinite(numero) ? numero : 0,
