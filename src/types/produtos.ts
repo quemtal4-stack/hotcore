@@ -1,19 +1,24 @@
-export type TipoProduto =
-  | "ingresso"
-  | "livro"
-  | "kit"
-  | "clube"
-  | "camisa"
-  | "produto-loja";
+// Em: src/types/produtos.ts (VERSÃO CORRETA E ÚNICA)
 
-export type Produto = {
-  id: string;
-  titulo: string;
-  descricao: string;
-  valor: number;
-  valorMembro?: number;
-  imagem?: string;
+// Garantimos que todos os status usados no config sejam válidos.
+export type ProdutoStatus = "Ativo" | "Em preparação" | "Planejado";
+
+// A lista completa e correta de tipos de produto.
+export type TipoProduto =
+  | "Loja Solidária"
+  | "Livro / Produto Solidário"
+  | "Área do Colecionador"
+  | "Doação Solidária"
+  | "Doação Animal"
+  | "Assinatura"
+  | "Assinatura Empresarial"
+  | "Campanha Permanente";
+
+// A interface completa e correta do Produto.
+export interface Produto {
+  nome: string;
   tipo: TipoProduto;
-  bloqueado?: boolean;
-  disponivel?: boolean;
-};
+  status: ProdutoStatus;
+  observacao: string;
+  destaque: string;
+}
