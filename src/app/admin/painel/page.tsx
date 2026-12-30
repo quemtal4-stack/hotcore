@@ -1,20 +1,35 @@
-// Em: src/app/admin/painel/page.tsx (Refatorado v2)
+// Em: src/app/admin/painel/page.tsx (Refatorado v2 - CORRIGIDO)
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { PainelCard } from "@/components/admin/PainelCard";
 import { QuickLinkCard } from "@/components/admin/QuickLinkCard";
 import { AtividadeRecenteItem, type Atividade } from "@/components/admin/AtividadeRecenteItem";
-import { formatarMoeda } from "@/lib/formatters";
+import { formatarMoeda, formatarNumero } from "@/lib/formatters"; // Adicionado formatarNumero
 
 import {
   Users,
   Package,
   HeartHandshake,
-  Ticket,
   ShoppingCart,
   PlusCircle,
   Tv,
   Users2,
 } from "lucide-react";
+
+// --- Tipagem para as respostas do Supabase ---
+type PedidoRecente = {
+  id: string;
+  created_at: string;
+  valor_total: number | null;
+  pessoas: { nome: string | null }[] | null; // AQUI A CORREÇÃO: é um array
+};
+
+type MembroRecente = {
+  id: string;
+  created_at: string;
+  plano: string;
+  pessoas: { nome: string | null }[] | null; // AQUI A CORREÇÃO: é um array
+};
+
 
 // Função para buscar os totais para os cards de resumo
 async function getPainelStats() {
@@ -41,18 +56,24 @@ async function getAtividadeRecente(): Promise<Atividade[]> {
       .limit(5),
   ]);
 
-  const atividadesPedidos: Atividade[] = (pedidosRes.data || []).map((p) => ({
+  // Usando a tipagem correta para segurança
+  const dadosPedidos = (pedidosRes.data as PedidoRecente[]) || [];
+  const dadosMembros = (membrosRes.data as MembroRecente[]) || [];
+
+  const atividadesPedidos: Atividade[] = dadosPedidos.map((p) => ({
     id: `p-${p.id}`,
     tipo: "pedido",
-    titulo: `Novo pedido de ${p.pessoas?.nome || "Cliente"}`,
+    // CORREÇÃO AQUI: Acessando o primeiro item do array 'pessoas'
+    titulo: `Novo pedido de ${p.pessoas?.[0]?.nome || "Cliente"}`,
     descricao: `Valor: ${formatarMoeda(p.valor_total || 0)}`,
     data: p.created_at,
   }));
 
-  const atividadesMembros: Atividade[] = (membrosRes.data || []).map((m) => ({
+  const atividadesMembros: Atividade[] = dadosMembros.map((m) => ({
     id: `m-${m.id}`,
     tipo: "membro",
-    titulo: `${m.pessoas?.nome || "Novo membro"} entrou para o clube`,
+    // CORREÇÃO AQUI: Acessando o primeiro item do array 'pessoas'
+    titulo: `${m.pessoas?.[0]?.nome || "Novo membro"} entrou para o clube`,
     descricao: `Plano: ${m.plano}`,
     data: m.created_at,
   }));
@@ -64,7 +85,6 @@ async function getAtividadeRecente(): Promise<Atividade[]> {
 }
 
 export default async function AdminPainelPage() {
-  // A busca de dados agora é mais organizada
   const { pedidos, produtos, membros, voluntarios } = await getPainelStats();
   const atividades = await getAtividadeRecente();
 
@@ -72,18 +92,19 @@ export default async function AdminPainelPage() {
     <div className="space-y-8">
       {/* Seção 1: Resumo de Métricas */}
       <section>
-        <h2 className="text-xl font-black text-gray-800 mb-4">Resumo Geral</h2>
+        <h2 className="mb-4 text-xl font-black text-gray-800">Resumo Geral</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <PainelCard icone={<ShoppingCart />} titulo="Pedidos" valor={pedidos ?? 0} tema="blue" />
-          <PainelCard icone={<Package />} titulo="Produtos" valor={produtos ?? 0} tema="orange" />
-          <PainelCard icone={<HeartHandshake />} titulo="Membros Ativos" valor={membros ?? 0} tema="green" />
-          <PainelCard icone={<Users />} titulo="Voluntários" valor={voluntarios ?? 0} tema="purple" />
+          {/* CORREÇÃO AQUI: Usando formatarNumero para passar string para o PainelCard */}
+          <PainelCard icone={<ShoppingCart />} titulo="Pedidos" valor={formatarNumero(pedidos)} tema="blue" />
+          <PainelCard icone={<Package />} titulo="Produtos" valor={formatarNumero(produtos)} tema="orange" />
+          <PainelCard icone={<HeartHandshake />} titulo="Membros Ativos" valor={formatarNumero(membros)} tema="green" />
+          <PainelCard icone={<Users />} titulo="Voluntários" valor={formatarNumero(voluntarios)} tema="purple" />
         </div>
       </section>
 
       {/* Seção 2: Acesso Rápido */}
       <section>
-        <h2 className="text-xl font-black text-gray-800 mb-4">Acesso Rápido</h2>
+        <h2 className="mb-4 text-xl font-black text-gray-800">Acesso Rápido</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickLinkCard href="/admin/pedidos" icone={<ShoppingCart />} titulo="Gerenciar Pedidos" descricao="Visualize e atualize o status dos pedidos." />
           <QuickLinkCard href="/admin/produtos" icone={<PlusCircle />} titulo="Gerenciar Produtos" descricao="Adicione ou edite produtos da loja." />
@@ -94,7 +115,7 @@ export default async function AdminPainelPage() {
       
       {/* Seção 3: Atividade Recente */}
       <section>
-        <h2 className="text-xl font-black text-gray-800 mb-4">Atividade Recente</h2>
+        <h2 className="mb-4 text-xl font-black text-gray-800">Atividade Recente</h2>
         <div className="rounded-[2rem] bg-white p-6 shadow-xl">
           {atividades.length > 0 ? (
             <ul className="space-y-4">
