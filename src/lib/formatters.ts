@@ -98,3 +98,26 @@ export function formatarDataHora(data: string | Date | null | undefined): string
     return String(data);
   }
 }
+
+/**
+ * Formata uma data para um formato curto de atualização ("dd/mm/aa hh:mm").
+ * Retorna "Aguardando..." se a data for inválida.
+ */
+export function formatarAtualizacao(data: string | Date | null | undefined): string {
+  if (!data) return "Aguardando...";
+  try {
+    const dateObj = new Date(data);
+    if (isNaN(dateObj.getTime())) return "inválida";
+
+    return new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "America/Sao_Paulo",
+    }).format(dateObj);
+  } catch {
+    return "inválida";
+  }
+}
