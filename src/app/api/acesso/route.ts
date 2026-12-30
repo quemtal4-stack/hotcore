@@ -1,16 +1,93 @@
-// Em: src/app/api/acesso/route.ts (Versão de Teste)
+// Em: src/app/api/acesso/route.ts (Versão Correta e Completa)
 
 import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import {
+  AcessoPostSchema,
+  AcessoGetSchema,
+  createSuccessResponse,
+  createErrorResponse,
+  getContadorVazio,
+  isCertError,
+} from "@/lib/api-helpers";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Este é um handler GET super simples sem nenhuma dependência.
-export async function GET(request: Request) {
-  console.log("✅ Rota /api/acesso foi chamada com sucesso! (Versão de Teste)");
+// --- Handler POST: Registra um novo acesso ---
+export async function POST(request: Request) {
+  try {
+    const body = await request.json().catch(() => ({}));
+    const referer = request.headers.get("referer");
 
-  // Ele simplesmente retorna uma mensagem de sucesso.
-  return NextResponse.json({
-    message: "A rota de teste /api/acesso está funcionando!",
-    status: "ok",
-  });
+    const validation = AcessoPostSchema.safeParse(body);
+    if (!validation.success) {
+      return createErrorResponse("Dados de entrada inválidos.", validation.error.message, 400);
+    }
+    const input = validation.data;
+
+    const path = input.path || input.pathname || (referer ? new URL(referer).pathname : "/");
+    const titulo = input.titulo || input.title || null;
+    const visitorId = input.visitorId || input.visitor_id || null;
+
+    try {
+      const { data, error } = await supabaseAdmin.rpc("registrar_acesso_pagina", {
+        p_path: path,
+        p_titulo: titulo,
+        p_visitante_id: visitorId,
+      });
+
+      if (error) {
+        return createErrorResponse("Erro ao registrar acesso no Supabase.", error.message);
+      }
+
+      const contador = Array.isArray(data) ? data[0] : data;
+      return createSuccessResponse({ contador: contador || getContadorVazio(path) });
+
+    } catch (networkError) {
+      const message = networkError instanceof Error ? networkError.message : String(networkError);
+      const detail = isCertError(networkError)
+        ? "Certificado SSL do Supabase pode ter expirado."
+        : message;
+
+      console.error("[api/acesso] Falha de comunicação com Supabase:", networkError);
+      return createSuccessResponse({
+        contador: getContadorVazio(path),
+        aviso: "Contador de acessos temporariamente indisponível.",
+        detalhe: detail,
+      });
+    }
+
+  } catch (error) {
+    return createErrorResponse("Erro inesperado no servidor.", error instanceof Error ? error.message : null);
+  }
+}
+
+// --- Handler GET: Busca o contador de uma página ---
+export async function GET(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const path = url.searchParams.get("path");
+
+    const validation = AcessoGetSchema.safeParse({ path });
+    if (!validation.success) {
+      return createErrorResponse("Parâmetro 'path' inválido.", validation.error.message, 400);
+    }
+    const safePath = validation.data.path;
+
+    const { data, error } = await supabaseAdmin
+      .from("contador_paginas")
+      .select("path, titulo, total_acessos, visitantes_unicos, updated_at")
+      .eq("path", safePath)
+      .maybeSingle();
+
+    if (error) {
+      return createErrorResponse("Erro ao consultar contador no Supabase.", error.message);
+    }
+
+    return createSuccessResponse({ contador: data || getContadorVazio(safePath) });
+
+  } catch (error) {
+    return createErrorResponse("Erro inesperado ao consultar contador.", error instanceof Error ? error.message : null);
+  }
 }
