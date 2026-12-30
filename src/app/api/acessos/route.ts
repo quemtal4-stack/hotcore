@@ -1,29 +1,69 @@
-// Em: src/app/api/acesso/route.ts (Com Cache de 60s no GET)
+// Em: src/app/api/acesso/route.ts
 
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import {
-  AcessoPostSchema,
-  AcessoGetSchema,
-  createSuccessResponse,
-  createErrorResponse,
-  getContadorVazio,
-  isCertError,
-} from "@/lib/api-helpers";
+import { z } from "zod";
 
-export const runtime = "nodejs";
-// Removido: export const dynamic = "force-dynamic";
-// Adicionado: Define um cache de 60 segundos como padrão para o método GET.
-// O método POST continuará dinâmico por natureza.
-export const revalidate = 60;
+// --- Funções de Resposta ---
+// (Movidas para cá temporariamente para garantir que a rota funcione)
+
+function createSuccessResponse(data: object, status: number = 200) {
+  return NextResponse.json(data, { status });
+}
+
+function createErrorResponse(
+  message: string,
+  details: string | null = null,
+  status: number = 500
+) {
+  console.error(`[API Error] ${message}`, details || "");
+  return NextResponse.json({ error: message, details }, { status });
+}
+
+// --- Esquemas de Validação com Zod ---
+
+const AcessoPostSchema = z.object({
+  path: z.string().optional(),
+  pathname: z.string().optional(),
+  titulo: z.string().optional(),
+  title: z.string().optional(),
+  visitorId: z.string().optional(),
+  visitor_id: z.string().optional(),
+});
+
+const AcessoGetSchema = z.object({
+  path: z.string().min(1, "O parâmetro 'path' não pode ser vazio."),
+});
+
+
+// --- Funções Auxiliares Específicas ---
+
+function getContadorVazio(path: string) {
+  return {
+    path: path,
+    titulo: null,
+    total_acessos: 0,
+    visitantes_unicos: 0,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function isCertError(error: unknown): boolean {
+  if (error instanceof Error && 'code' in error) {
+    const errorCode = (error as any).code;
+    return errorCode === 'CERT_HAS_EXPIRED' || errorCode === 'ERR_TLS_CERT_ALTNAME_INVALID';
+  }
+  return false;
+}
+
 
 // --- Handler POST ---
-// Este handler permanecerá dinâmico porque é um método POST.
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const referer = request.headers.get("referer");
 
+    // Validação e normalização centralizada com Zod
     const validation = AcessoPostSchema.safeParse(body);
     if (!validation.success) {
       return createErrorResponse("Dados de entrada inválidos.", validation.error.message, 400);
@@ -42,11 +82,6 @@ export async function POST(request: Request) {
       });
 
       if (error) {
-        // Importante: Limpar o cache da página específica após um novo acesso ser registrado.
-        // Isso garante que a próxima leitura (GET) busque o valor atualizado.
-        // A função revalidatePath está disponível em 'next/cache'.
-        // No entanto, para APIs, a estratégia de revalidação por tempo no GET é mais simples.
-        // Vamos manter assim por enquanto e observar.
         return createErrorResponse("Erro ao registrar acesso no Supabase.", error.message);
       }
 
@@ -54,13 +89,13 @@ export async function POST(request: Request) {
       return createSuccessResponse({ contador: contador || getContadorVazio(path) });
 
     } catch (networkError) {
+      // Tratamento de erro de rede/SSL mais limpo
       const message = networkError instanceof Error ? networkError.message : String(networkError);
       const detail = isCertError(networkError)
         ? "Certificado SSL do Supabase pode ter expirado."
         : message;
 
       console.error("[api/acesso] Falha de comunicação com Supabase:", networkError);
-      
       return createSuccessResponse({
         contador: getContadorVazio(path),
         aviso: "Contador de acessos temporariamente indisponível.",
@@ -74,12 +109,12 @@ export async function POST(request: Request) {
 }
 
 // --- Handler GET ---
-// Este handler agora usará o cache com revalidação de 60 segundos.
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const path = url.searchParams.get("path");
 
+    // Validação com Zod
     const validation = AcessoGetSchema.safeParse({ path });
     if (!validation.success) {
       return createErrorResponse("Parâmetro 'path' inválido.", validation.error.message, 400);
