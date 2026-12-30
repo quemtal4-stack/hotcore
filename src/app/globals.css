@@ -1,5 +1,11 @@
-﻿@import "tailwindcss";
+﻿/* Em: src/app/globals.css (Versão Corrigida e Estruturada) */
 
+/* 1. Diretivas do Tailwind (O jeito certo de importar) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 2. Suas variáveis customizadas (continuam aqui, perfeito!) */
 :root {
   /* Paleta suave extraída da logo do ecossistema */
   --eco-vermelho: #D94A3C;
@@ -15,6 +21,7 @@
   --eco-texto-claro: #FFF9F0;
 }
 
+/* 3. Seus estilos globais (também continuam aqui) */
 html,
 body {
   margin: 0;
@@ -33,4 +40,30 @@ body {
 
 * {
   box-sizing: border-box;
+}
+
+/* 4. As regras de impressão que você adicionou (no lugar certo!) */
+@media print {
+  /* Esconde tudo por padrão na impressão */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Define a área que DEVE ser impressa e a torna visível */
+  #area-do-relatorio, #area-do-relatorio * {
+    visibility: visible;
+  }
+
+  /* Posiciona a área do relatório no topo da página de impressão */
+  #area-do-relatorio {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  /* Opcional: Esconde elementos específicos pelo nome da classe */
+  .no-print {
+    display: none !important;
+  }
 }

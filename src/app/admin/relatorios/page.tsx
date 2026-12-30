@@ -1,154 +1,62 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import AdminHeader from "../_components/AdminHeader";
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import { verificarAdmin } from "../lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import BotaoImprimirRelatorio from "./BotaoImprimirRelatorio";
+import { formatarMoeda, formatarNumero, formatarKg, nomeMes, formatarMesAno } from "@/lib/formatters";
+import type { 
+  AdminResumoVendasMensal, 
+  AdminRelatorioVendasMensal,
+  AdminResumoVendasAnual,
+  AdminRelatorioVendasAnual
+} from "@/types/relatorios";
 
 type SearchParams = {
   ano?: string | string[];
   mes?: string | string[];
 };
 
-type AdminResumoVendasMensal = {
-  mes_referencia: string;
-  ano_referencia: number;
-  numero_mes: number;
-  itens_vendidos: number;
-  pedidos_aprovados: number;
-  valor_total_produtos: number;
-  valor_total_frete: number;
-  valor_total_geral: number;
-  kg_alimentos_total: number;
-  ingressos_simbolicos_total: number;
-  ingressos_comuns_total: number;
-  ingressos_eternizados_total: number;
-  clube_membros_total: number;
-  camisas_membros_total: number;
-  camisas_nao_membros_total: number;
-};
-
-type AdminRelatorioVendasMensal = {
-  mes_referencia: string;
-  ano_referencia: number;
-  numero_mes: number;
-  grupo_produto: string;
-  produto_relatorio: string;
-  quantidade_vendida: number;
-  valor_unitario_medio: number;
-  valor_total: number;
-  valor_frete_total: number;
-  total_pedido_com_frete: number;
-  kg_alimentos_total: number;
-  ingressos_simbolicos_total: number;
-  total_pedidos: number;
-};
-
-type AdminResumoVendasAnual = {
-  ano_referencia: number;
-  itens_vendidos: number;
-  pedidos_aprovados: number;
-  valor_total_produtos: number;
-  valor_total_frete: number;
-  valor_total_geral: number;
-  kg_alimentos_total: number;
-  ingressos_simbolicos_total: number;
-  ingressos_comuns_total: number;
-  ingressos_eternizados_total: number;
-  clube_membros_total: number;
-  camisas_membros_total: number;
-  camisas_nao_membros_total: number;
-};
-
-type AdminRelatorioVendasAnual = {
-  ano_referencia: number;
-  grupo_produto: string;
-  produto_relatorio: string;
-  quantidade_vendida: number;
-  valor_unitario_medio: number;
-  valor_total: number;
-  valor_frete_total: number;
-  total_pedido_com_frete: number;
-  kg_alimentos_total: number;
-  ingressos_simbolicos_total: number;
-  total_pedidos: number;
-};
-
 type AdminRelatoriosPageProps = {
   searchParams?: Promise<SearchParams>;
 };
 
+// As funções de validação e helpers específicos desta página continuam aqui.
 function pegarPrimeiroValor(valor?: string | string[]) {
   if (Array.isArray(valor)) {
     return valor[0];
   }
-
   return valor;
 }
 
 function obterAno(valor?: string | string[]) {
   const ano = Number(pegarPrimeiroValor(valor));
-
   if (Number.isFinite(ano) && ano >= 2024 && ano <= 2100) {
     return ano;
   }
-
   return new Date().getFullYear();
 }
 
 function obterMes(valor?: string | string[]) {
   const mes = Number(pegarPrimeiroValor(valor));
-
   if (Number.isFinite(mes) && mes >= 1 && mes <= 12) {
     return mes;
   }
-
   return new Date().getMonth() + 1;
-}
-
-function formatarMoeda(valor: number | null | undefined) {
-  return Number(valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
-function formatarNumero(valor: number | null | undefined) {
-  return Number(valor || 0).toLocaleString("pt-BR");
-}
-
-function formatarKg(valor: number | null | undefined) {
-  return `${formatarNumero(valor)} kg`;
-}
-
-function nomeMes(mes: number) {
-  const data = new Date(2026, mes - 1, 1);
-
-  return data.toLocaleDateString("pt-BR", {
-    month: "long",
-  });
-}
-
-function formatarMesAno(ano: number, mes: number) {
-  const nome = nomeMes(mes);
-
-  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
 }
 
 function getAnosFiltro(anoAtual: number) {
   const anos = new Set<number>();
-
   for (let ano = anoAtual - 2; ano <= anoAtual + 2; ano++) {
     anos.add(ano);
   }
-
   anos.add(2026);
   anos.add(2027);
-
   return Array.from(anos).sort((a, b) => b - a);
 }
 
+// Os componentes internos também permanecem, por enquanto.
 function CardIndicador({
   label,
   valor,
@@ -165,9 +73,7 @@ function CardIndicador({
       <p className="text-xs font-black uppercase tracking-[0.2em] text-gray-500">
         {label}
       </p>
-
       <p className={`mt-3 text-3xl font-black ${cor}`}>{valor}</p>
-
       <p className="mt-2 text-sm font-bold leading-relaxed text-gray-600">
         {descricao}
       </p>
@@ -185,7 +91,6 @@ function LinhaResumo({
   return (
     <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-3 last:border-b-0">
       <span className="text-sm font-bold text-gray-600">{label}</span>
-
       <strong className="text-right text-sm font-black text-gray-950">
         {valor}
       </strong>
@@ -193,25 +98,21 @@ function LinhaResumo({
   );
 }
 
+// A lógica de acesso a dados também permanece, por enquanto.
 async function carregarResumoMensal(ano: number, mes: number) {
   const mesReferencia = `${ano}-${String(mes).padStart(2, "0")}-01`;
-
   const { data, error } = await supabaseAdmin
     .from("admin_resumo_vendas_mensal")
     .select("*")
     .eq("mes_referencia", mesReferencia)
     .maybeSingle();
 
-  if (error) {
-    throw new Error(`Erro ao carregar resumo mensal: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Erro ao carregar resumo mensal: ${error.message}`);
   return data as AdminResumoVendasMensal | null;
 }
 
 async function carregarRelatorioMensal(ano: number, mes: number) {
   const mesReferencia = `${ano}-${String(mes).padStart(2, "0")}-01`;
-
   const { data, error } = await supabaseAdmin
     .from("admin_relatorio_vendas_mensal")
     .select("*")
@@ -219,10 +120,7 @@ async function carregarRelatorioMensal(ano: number, mes: number) {
     .order("grupo_produto", { ascending: true })
     .order("produto_relatorio", { ascending: true });
 
-  if (error) {
-    throw new Error(`Erro ao carregar relatório mensal: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Erro ao carregar relatório mensal: ${error.message}`);
   return (data || []) as AdminRelatorioVendasMensal[];
 }
 
@@ -233,10 +131,7 @@ async function carregarResumoAnual(ano: number) {
     .eq("ano_referencia", ano)
     .maybeSingle();
 
-  if (error) {
-    throw new Error(`Erro ao carregar resumo anual: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Erro ao carregar resumo anual: ${error.message}`);
   return data as AdminResumoVendasAnual | null;
 }
 
@@ -248,12 +143,10 @@ async function carregarRelatorioAnual(ano: number) {
     .order("grupo_produto", { ascending: true })
     .order("produto_relatorio", { ascending: true });
 
-  if (error) {
-    throw new Error(`Erro ao carregar relatório anual: ${error.message}`);
-  }
-
+  if (error) throw new Error(`Erro ao carregar relatório anual: ${error.message}`);
   return (data || []) as AdminRelatorioVendasAnual[];
 }
+
 
 export default async function AdminRelatoriosPage({
   searchParams,
@@ -273,6 +166,7 @@ export default async function AdminRelatoriosPage({
       carregarRelatorioAnual(ano),
     ]);
 
+  // O JSX permanece o mesmo. Apenas os imports e as definições no topo mudaram.
   return (
     <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
       <div className="mx-auto max-w-7xl">
