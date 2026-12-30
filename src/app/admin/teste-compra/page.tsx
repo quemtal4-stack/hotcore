@@ -1,19 +1,40 @@
+// Em: src/app/admin/teste-compra/page.tsx (Refatorado)
 export const dynamic = "force-dynamic";
 
-import Image from "next/image";
-import Link from "next/link";
-import AdminHeader from "@/app/admin/_components/AdminHeader";
-import { produtos } from "@/data/produtos";
-import { gerarUrlCheckout } from "@/lib/checkout";
+import { AlertTriangle } from "lucide-react";
 import { verificarAdmin } from "@/app/admin/lib/auth";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { ProdutoTesteCard } from "./ProdutoTesteCard";
+import type { Produto } from "@/types/produtos";
+
+// Função dedicada para buscar os produtos reais do banco de dados
+async function getProdutosFromDB(): Promise<Produto[]> {
+  const { data: produtos, error } = await supabaseAdmin
+    .from("produtos")
+    .select("*")
+    .order("ordem", { ascending: true })
+    .order("titulo", { ascending: true });
+
+  if (error) {
+    console.error("Erro ao buscar produtos para teste:", error.message);
+    // Retorna um array vazio em caso de erro para a página não quebrar
+    return [];
+  }
+
+  // O Supabase pode retornar tipos diferentes, garantimos a consistência aqui
+  return (produtos as Produto[]) || [];
+}
 
 export default async function TestesCompraAdminPage() {
   const usuario = await verificarAdmin("/admin/teste-compra");
+  const produtosDoBanco = await getProdutosFromDB();
 
-  const produtosTesteAdmin = produtos.map((produto) => ({
+  // A lógica de aplicar o valor de teste agora opera sobre os dados "ao vivo"
+  const produtosTesteAdmin = produtosDoBanco.map((produto) => ({
     ...produto,
-    valor: 1,
-    valorMembro: produto.valorMembro ? 1 : undefined,
+    valor: 1, // Valor fixo de teste
+    valor_membro: typeof produto.valor_membro === 'number' ? 1 : undefined,
   }));
 
   return (
@@ -21,104 +42,38 @@ export default async function TestesCompraAdminPage() {
       <section className="mx-auto max-w-6xl">
         <AdminHeader
           titulo="Teste de Compra"
-          descricao="Área exclusiva para testar compras no site. Todos os produtos nesta tela estão com valor de teste de R$ 1,00."
+          subtitulo="Área para simular compras com valor de R$ 1,00, usando os produtos reais do site."
           usuario={usuario}
         />
 
-        <div className="mb-8 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5">
-          <p className="text-zinc-300">
-            Todos os produtos abaixo estão com valor de teste de{" "}
-            <strong>R$ 1,00</strong>.
-          </p>
-
-          <p className="mt-2 text-sm text-zinc-400">
-            Essa alteração vale somente para esta página administrativa e não
-            altera os valores reais exibidos no site.
-          </p>
+        <div className="mb-8 flex items-start gap-4 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-5">
+          <AlertTriangle className="h-6 w-6 flex-shrink-0 text-yellow-400" />
+          <div>
+            <p className="font-bold text-yellow-300">
+              Atenção: Modo de Teste Ativado
+            </p>
+            <p className="mt-1 text-sm text-zinc-400">
+              Todos os produtos abaixo estão com valor de <strong>R$ 1,00</strong>.
+              Esta alteração é exclusiva desta página e não afeta os valores reais do site.
+            </p>
+          </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {produtosTesteAdmin.map((produto) => {
-            const urlCompraNormal = gerarUrlCheckout({
-              produto,
-              membro: false,
-              modoAdmin: true,
-            });
-
-            const urlCompraMembro = gerarUrlCheckout({
-              produto,
-              membro: true,
-              modoAdmin: true,
-            });
-
-            return (
-              <div
-                key={produto.id}
-                className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-lg"
-              >
-                {produto.imagem && (
-                  <div className="relative mb-4 h-56 w-full overflow-hidden rounded-xl bg-white p-2">
-                    <Image
-                      src={produto.imagem}
-                      alt={produto.titulo}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-contain p-2"
-                      unoptimized
-                    />
-                  </div>
-                )}
-
-                <span className="mb-2 inline-block rounded-full bg-yellow-500 px-3 py-1 text-xs font-bold uppercase text-black">
-                  {produto.tipo}
-                </span>
-
-                <h2 className="text-xl font-bold">{produto.titulo}</h2>
-
-                {produto.descricao && (
-                  <p className="mt-2 text-sm text-zinc-400">
-                    {produto.descricao}
-                  </p>
-                )}
-
-                <div className="mt-4 rounded-xl bg-zinc-950 p-4">
-                  <p className="text-sm text-zinc-400">Valor de teste:</p>
-
-                  <p className="text-2xl font-bold text-yellow-400">
-                    R$ {produto.valor.toFixed(2).replace(".", ",")}
-                  </p>
-
-                  {produto.valorMembro && (
-                    <p className="mt-2 text-sm text-zinc-300">
-                      Valor membro teste:{" "}
-                      <strong>
-                        R$ {produto.valorMembro.toFixed(2).replace(".", ",")}
-                      </strong>
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-5 flex flex-col gap-3">
-                  <Link
-                    href={urlCompraNormal}
-                    className="rounded-xl bg-white px-4 py-3 text-center font-bold text-black transition hover:bg-zinc-200"
-                  >
-                    Testar compra normal por R$ 1,00
-                  </Link>
-
-                  {produto.valorMembro && (
-                    <Link
-                      href={urlCompraMembro}
-                      className="rounded-xl bg-yellow-500 px-4 py-3 text-center font-bold text-black transition hover:bg-yellow-400"
-                    >
-                      Testar compra membro por R$ 1,00
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {produtosTesteAdmin.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {/* O render agora é limpo, apenas mapeando e chamando o componente especializado */}
+            {produtosTesteAdmin.map((produto) => (
+              <ProdutoTesteCard key={produto.id} produto={produto} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center rounded-2xl border border-dashed border-zinc-700 bg-zinc-900 p-12">
+            <h3 className="text-lg font-bold text-zinc-300">Nenhum produto encontrado</h3>
+            <p className="mt-2 text-sm text-zinc-500">
+              Não foi possível carregar os produtos do banco de dados. Verifique a conexão ou se há produtos cadastrados.
+            </p>
+          </div>
+        )}
       </section>
     </main>
   );
