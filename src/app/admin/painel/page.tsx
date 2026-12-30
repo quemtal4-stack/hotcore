@@ -1,94 +1,112 @@
-// Em: src/app/admin/painel/page.tsx (Refatorado)
-export const dynamic = "force-dynamic";
-
-import Link from "next/link";
+// Em: src/app/admin/painel/page.tsx (Refatorado v2)
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { verificarAdmin } from "../lib/auth";
-import { AdminHeader } from "@/components/admin/AdminHeader"; 
-// Ajustei o caminho para o padrão com "@" e usei as chaves {}.
- // O Header já é dinâmico
 import { PainelCard } from "@/components/admin/PainelCard";
-import { FileText, Users, Heart, User, Package } from "lucide-react";
+import { QuickLinkCard } from "@/components/admin/QuickLinkCard";
+import { AtividadeRecenteItem, type Atividade } from "@/components/admin/AtividadeRecenteItem";
+import { formatarMoeda } from "@/lib/formatters";
 
-// Lista de cards de navegação (continua estática, o que está correto)
-const cardsNavegacao = [
-  { href: "/admin/pedidos", titulo: "Pedidos", cor: "bg-red-600" },
-  { href: "/admin/relatorios", titulo: "Relatórios", cor: "bg-blue-700" },
-  { href: "/admin/produtos", titulo: "Produtos", cor: "bg-yellow-500" },
-  { href: "/admin/impacto-social", titulo: "Impacto Social", cor: "bg-green-600" },
-  { href: "/admin/lives", titulo: "Lives", cor: "bg-purple-600" },
-  { href: "/admin/teste-compra", titulo: "Teste Compra", cor: "bg-gray-950" },
-];
+import {
+  Users,
+  Package,
+  HeartHandshake,
+  Ticket,
+  ShoppingCart,
+  PlusCircle,
+  Tv,
+  Users2,
+} from "lucide-react";
 
-async function getIndicadores() {
-  // Buscamos os dados em paralelo para otimizar o carregamento
-  const [
-    { count: pedidos },
-    { count: membros },
-    { count: voluntarios },
-    { count: parceiros },
-  ] = await Promise.all([
-    supabaseAdmin.from("pedidos").select("*", { count: "exact", head: true }),
-    supabaseAdmin.from("clube_membros").select("*", { count: "exact", head: true }),
-    supabaseAdmin.from("voluntarios").select("*", { count: "exact", head: true }),
-    supabaseAdmin.from("parceiros_empresas").select("*", { count: "exact", head: true }),
+// Função para buscar os totais para os cards de resumo
+async function getPainelStats() {
+  const { count: pedidos } = await supabaseAdmin.from("pedidos").select("*", { count: "exact", head: true });
+  const { count: produtos } = await supabaseAdmin.from("produtos").select("*", { count: "exact", head: true });
+  const { count: membros } = await supabaseAdmin.from("clube_membros").select("*", { count: "exact", head: true }).eq("status", "ativo");
+  const { count: voluntarios } = await supabaseAdmin.from("voluntarios").select("*", { count: "exact", head: true });
+
+  return { pedidos, produtos, membros, voluntarios };
+}
+
+// Função para buscar a atividade recente
+async function getAtividadeRecente(): Promise<Atividade[]> {
+  const [pedidosRes, membrosRes] = await Promise.all([
+    supabaseAdmin
+      .from("pedidos")
+      .select("id, created_at, valor_total, pessoas(nome)")
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabaseAdmin
+      .from("clube_membros")
+      .select("id, created_at, plano, pessoas(nome)")
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
-  return {
-    pedidos: pedidos ?? 0,
-    membros: membros ?? 0,
-    voluntarios: voluntarios ?? 0,
-    parceiros: parceiros ?? 0,
-  };
+  const atividadesPedidos: Atividade[] = (pedidosRes.data || []).map((p) => ({
+    id: `p-${p.id}`,
+    tipo: "pedido",
+    titulo: `Novo pedido de ${p.pessoas?.nome || "Cliente"}`,
+    descricao: `Valor: ${formatarMoeda(p.valor_total || 0)}`,
+    data: p.created_at,
+  }));
+
+  const atividadesMembros: Atividade[] = (membrosRes.data || []).map((m) => ({
+    id: `m-${m.id}`,
+    tipo: "membro",
+    titulo: `${m.pessoas?.nome || "Novo membro"} entrou para o clube`,
+    descricao: `Plano: ${m.plano}`,
+    data: m.created_at,
+  }));
+
+  // Junta, ordena e pega os 5 mais recentes no geral
+  return [...atividadesPedidos, ...atividadesMembros]
+    .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime())
+    .slice(0, 5);
 }
 
 export default async function AdminPainelPage() {
-  const usuario = await verificarAdmin("/admin/painel");
-  const indicadores = await getIndicadores();
+  // A busca de dados agora é mais organizada
+  const { pedidos, produtos, membros, voluntarios } = await getPainelStats();
+  const atividades = await getAtividadeRecente();
 
   return (
-    <main className="min-h-screen bg-[#FFF8E7] px-4 py-8 text-gray-950 md:px-8">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <AdminHeader
-          titulo="Painel Administrativo"
-          descricao="Visão geral da Hot Dogueres: pedidos, produtos, relatórios, impacto social, lives, clube de membros e programas mensais."
-          usuario={usuario}
-        />
+    <div className="space-y-8">
+      {/* Seção 1: Resumo de Métricas */}
+      <section>
+        <h2 className="text-xl font-black text-gray-800 mb-4">Resumo Geral</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <PainelCard icone={<ShoppingCart />} titulo="Pedidos" valor={pedidos ?? 0} tema="blue" />
+          <PainelCard icone={<Package />} titulo="Produtos" valor={produtos ?? 0} tema="orange" />
+          <PainelCard icone={<HeartHandshake />} titulo="Membros Ativos" valor={membros ?? 0} tema="green" />
+          <PainelCard icone={<Users />} titulo="Voluntários" valor={voluntarios ?? 0} tema="purple" />
+        </div>
+      </section>
 
-        {/* Indicadores agora dinâmicos */}
-        <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <PainelCard icone={<FileText />} titulo="Pedidos" valor={indicadores.pedidos} tema="red" />
-          <PainelCard icone={<Heart />} titulo="Membros Clube" valor={indicadores.membros} tema="blue" />
-          <PainelCard icone={<Users />} titulo="Voluntários" valor={indicadores.voluntarios} tema="green" />
-          <PainelCard icone={<User />} titulo="Parceiros" valor={indicadores.parceiros} tema="yellow" />
-        </section>
-
-        {/* Navegação */}
-        <section>
-            <h2 className="mb-4 text-2xl font-black text-gray-950">Acessar áreas</h2>
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {cardsNavegacao.map((card) => (
-                <Link key={card.href} href={card.href}
-                    className={`group rounded-3xl p-6 shadow-xl transition hover:-translate-y-1 hover:shadow-2xl ${card.cor}`}
-                >
-                    <h3 className="text-2xl font-black text-white">{card.titulo}</h3>
-                    <p className="mt-6 font-black text-white text-opacity-80 group-hover:text-opacity-100">
-                        Acessar área →
-                    </p>
-                </Link>
-            ))}
-            </div>
-        </section>
-
-        <section className="rounded-3xl border-4 border-yellow-300 bg-yellow-50 p-6 shadow-xl">
-          <h2 className="text-2xl font-black text-yellow-900">Organização recomendada</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl bg-white p-5"><h3 className="font-black text-gray-950">1. Produtos</h3><p className="mt-2 text-sm font-bold text-gray-600">Cadastrar livros, ingressos, camisas, kits, clube de membros, programa de parceiros e plano de ração.</p></div>
-            <div className="rounded-2xl bg-white p-5"><h3 className="font-black text-gray-950">2. Teste de compra</h3><p className="mt-2 text-sm font-bold text-gray-600">Simular compra dos principais produtos antes de liberar o fluxo oficial.</p></div>
-            <div className="rounded-2xl bg-white p-5"><h3 className="font-black text-gray-950">3. Relatórios</h3><p className="mt-2 text-sm font-bold text-gray-600">Conferir vendas mensais e anuais, produtos vendidos, ingressos, camisas, alimentos e clube de membros.</p></div>
-          </div>
-        </section>
-      </div>
-    </main>
+      {/* Seção 2: Acesso Rápido */}
+      <section>
+        <h2 className="text-xl font-black text-gray-800 mb-4">Acesso Rápido</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <QuickLinkCard href="/admin/pedidos" icone={<ShoppingCart />} titulo="Gerenciar Pedidos" descricao="Visualize e atualize o status dos pedidos." />
+          <QuickLinkCard href="/admin/produtos" icone={<PlusCircle />} titulo="Gerenciar Produtos" descricao="Adicione ou edite produtos da loja." />
+          <QuickLinkCard href="/admin/clube/membros" icone={<Users2 />} titulo="Ver Membros" descricao="Consulte os assinantes do clube." />
+          <QuickLinkCard href="/admin/lives" icone={<Tv />} titulo="Administrar Lives" descricao="Crie e gerencie as transmissões ao vivo." />
+        </div>
+      </section>
+      
+      {/* Seção 3: Atividade Recente */}
+      <section>
+        <h2 className="text-xl font-black text-gray-800 mb-4">Atividade Recente</h2>
+        <div className="rounded-[2rem] bg-white p-6 shadow-xl">
+          {atividades.length > 0 ? (
+            <ul className="space-y-4">
+              {atividades.map((item) => (
+                <AtividadeRecenteItem key={item.id} item={item} />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-center text-sm font-bold text-gray-500">Nenhuma atividade recente encontrada.</p>
+          )}
+        </div>
+      </section>
+    </div>
   );
 }
