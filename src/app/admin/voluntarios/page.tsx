@@ -1,11 +1,13 @@
+// Em: src/app/admin/voluntarios/page.tsx (Refatorado)
 "use client";
 
-// 1. Importamos o nosso novo hook e outros componentes que serão separados
-import { AdminHeader } from "@/app/admin/AdminHeader";
+// 1. Importações ajustadas e centralizadas
+import { AdminHeader } from "@/components/admin/AdminHeader"; // Caminho padronizado
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useVoluntariosAdmin, Voluntario } from "@/hooks/useVoluntariosAdmin";
 import { PainelCard } from "@/components/admin/PainelCard";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { formatarData } from "@/lib/formatters"; // Função importada
 import {
   Search,
   Phone,
@@ -20,21 +22,9 @@ import {
   Users,
   CheckCircle,
 } from "lucide-react";
-import { Toaster } from "sonner"; // Componente para exibir os toasts
+import { Toaster } from "sonner";
 
-// Funções utilitárias puras podem continuar aqui ou ir para um /lib/formatters
-function formatarData(data: string | null | undefined) {
-  if (!data) return "—";
-  try {
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(new Date(data));
-  } catch {
-    return data;
-  }
-}
+// A função local foi removida, pois agora usamos a versão de /lib/formatters
 
 function contarPorStatus(voluntarios: Voluntario[]) {
     // Esta função agora recebe a lista completa, não a filtrada.
