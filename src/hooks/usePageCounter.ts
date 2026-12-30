@@ -1,9 +1,7 @@
-// Em: src/hooks/usePage-counter.ts (Corrigido)
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
 
-// Tipagem para os dados do contador, para maior segurança.
 type ContadorData = {
   path: string;
   titulo: string | null;
@@ -12,7 +10,6 @@ type ContadorData = {
   updated_at: string;
 };
 
-// Objeto para armazenar os contadores em cache na memória do cliente.
 const contadorCache = new Map<string, ContadorData>();
 
 export function usePageCounter(path: string) {
@@ -23,8 +20,7 @@ export function usePageCounter(path: string) {
   const [error, setError] = useState<string | null>(null);
 
   const fetchContador = useCallback(async () => {
-    // Se já estiver carregando, não faz nada.
-    if (loading) return;
+    if (loading && contadorCache.has(path)) return;
 
     setLoading(true);
     setError(null);
@@ -32,24 +28,26 @@ export function usePageCounter(path: string) {
     try {
       const response = await fetch(`/api/acesso?path=${encodeURIComponent(path)}`);
 
-      // --- INÍCIO DA CORREÇÃO ---
-      // 1. Verifica se a requisição HTTP foi bem-sucedida (ex: 200 OK).
-      // Se a resposta for 404, 500, etc., a API retornou uma página HTML de erro.
       if (!response.ok) {
-        throw new Error(
-          `Falha na requisição à API: Status ${response.status} ${response.statusText}`,
-        );
+        throw new Error(`Falha na requisição: Status ${response.status}`);
       }
-
-      // 2. Verifica se a resposta é realmente do tipo JSON antes de tentar processá-la.
-      // Isso previne o erro "Unexpected token '<'" se a API retornar HTML por engano.
+      
       const contentType = response.headers.get("content-type");
       if (!contentType || !contentType.includes("application/json")) {
-        throw new TypeError("A resposta da API não é um JSON válido.");
+        throw new TypeError(`Resposta inesperada do servidor (não é JSON), tipo recebido: ${contentType}`);
       }
-      // --- FIM DA CORREÇÃO ---
 
-      const data = await response.json();
+      // --- BLINDAGEM FINAL ---
+      // Mesmo que o servidor minta nos cabeçalhos, este bloco try/catch
+      // vai pegar qualquer erro de parsing do JSON.
+      let data;
+      try {
+        data = await response.json();
+      } catch (jsonError) {
+        // Isso acontece se o corpo da resposta for HTML ou qualquer outra coisa inválida.
+        throw new Error("O servidor respondeu com JSON inválido.");
+      }
+      // --- FIM DA BLINDAGEM ---
 
       if (data.error) {
         throw new Error(data.error);
@@ -57,7 +55,7 @@ export function usePageCounter(path: string) {
 
       if (data.contador) {
         setContador(data.contador);
-        contadorCache.set(path, data.contador); // Atualiza o cache
+        contadorCache.set(path, data.contador);
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
@@ -67,18 +65,15 @@ export function usePageCounter(path: string) {
       );
       setError(errorMessage);
     } finally {
-      // Garante que o loading seja desativado após a primeira busca.
       setLoading(false);
     }
-  }, [path, loading]); // Adicionado 'loading' às dependências para evitar buscas simultâneas
+  }, [path, loading]);
 
   useEffect(() => {
-    // Roda o fetch apenas se não houver dados em cache.
     if (!contadorCache.has(path)) {
       fetchContador();
     }
-  }, [path, fetchContador]); // O useEffect depende do path e da função de busca.
+  }, [path, fetchContador]);
 
-  // Retorna a função para que ela possa ser chamada manualmente se necessário (ex: botão de atualizar).
   return { contador, loading, error, refetch: fetchContador };
 }
