@@ -3,84 +3,72 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-// --- Validação e Normalização com Zod ---
-
-// Normaliza um path, garantindo que comece com "/"
-const pathNormalizer = z
-  .string()
-  .trim()
-  .transform((val) => {
-    if (!val || val === "/") return "/";
-    try {
-      if (val.startsWith("http")) {
-        const url = new URL(val);
-        return url.pathname || "/";
-      }
-    } catch {
-      return "/";
-    }
-    return val.startsWith("/") ? val : `/${val}`;
-  })
-  .default("/");
-
-// Schema para o corpo do POST
-export const AcessoPostSchema = z.object({
-  path: pathNormalizer.optional(),
-  pathname: pathNormalizer.optional(),
-  titulo: z.string().trim().optional(),
-  title: z.string().trim().optional(),
-  // Usando .max() do Zod, que é a forma correta de validar o tamanho.
-  visitorId: z.string().trim().max(160).optional(),
-  visitor_id: z.string().trim().max(160).optional(),
-});
-
-// Schema para a query do GET
-export const AcessoGetSchema = z.object({
-  path: pathNormalizer,
-});
-
-// --- Respostas de API Padronizadas ---
-
 /**
- * Cria uma resposta de sucesso padronizada.
- * O payload é espalhado no corpo da resposta.
- * Ex: createSuccessResponse({ contador: 5 }) => { ok: true, contador: 5 }
+ * Cria uma resposta de sucesso padronizada para a API.
+ * @param data - Os dados a serem incluídos na resposta.
+ * @param status - O código de status HTTP (padrão 200).
+ * @returns Um objeto NextResponse com a resposta JSON.
  */
-export function createSuccessResponse(payload: object, status = 200) {
-  return NextResponse.json({ ok: true, ...payload }, { status });
+export function createSuccessResponse(data: Record<string, any>, status: number = 200) {
+  return NextResponse.json(data, { status });
 }
 
 /**
- * Cria uma resposta de erro padronizada e loga o erro no servidor.
- * O parâmetro 'details' agora é 'any' para aceitar objetos de erro do Zod.
+ * Cria uma resposta de erro padronizada para a API.
+ * @param message - A mensagem de erro principal.
+ * @param details - Detalhes adicionais do erro (opcional).
+ * @param status - O código de status HTTP (padrão 500).
+ * @returns Um objeto NextResponse com a resposta JSON de erro.
  */
 export function createErrorResponse(
   message: string,
-  details: any = null,
-  status = 500,
+  details: string | null = null,
+  status: number = 500,
 ) {
-  console.error(`[API Error] ${message}`, details);
-  return NextResponse.json({ ok: false, error: message, details }, { status });
+  console.error(`[API Error] ${message}`, details ? { details } : "");
+  return NextResponse.json({ error: message, details }, { status });
 }
 
-// --- Funções Utilitárias Específicas ---
+// --- Esquemas de Validação (Zod) ---
 
+// Esquema para o método POST da API de acesso
+export const AcessoPostSchema = z.object({
+  path: z.string().optional(),
+  pathname: z.string().optional(), // Alias para path
+  titulo: z.string().optional(),
+  title: z.string().optional(), // Alias para titulo
+  visitorId: z.string().optional(),
+  visitor_id: z.string().optional(), // Alias para visitorId
+});
+
+// Esquema para o método GET da API de acesso
+export const AcessoGetSchema = z.object({
+  path: z.string().min(1, "O parâmetro 'path' não pode ser vazio."),
+});
+
+
+/**
+ * Retorna um objeto de contador padrão quando nenhum dado é encontrado.
+ * @param path - O caminho da página.
+ * @returns Um objeto de contador com valores zerados.
+ */
 export function getContadorVazio(path: string) {
-  return {
-    path,
-    titulo: null,
-    total_acessos: 0,
-    visitantes_unicos: 0,
-    updated_at: null,
-  };
+    return {
+        path,
+        titulo: "N/A",
+        total_acessos: 0,
+        visitantes_unicos: 0,
+        updated_at: new Date().toISOString(),
+    };
 }
 
-export function isCertError(error: unknown): boolean {
-  const message = String(error);
-  return (
-    message.includes("CERT_HAS_EXPIRED") ||
-    message.includes("certificate has expired") ||
-    message.includes("unable to verify the first certificate") ||
-    message.includes("UNABLE_TO_VERIFY_LEAF_SIGNATURE")
-  );
+
+/**
+ * Verifica se um erro é relacionado a um certificado SSL.
+ * @param error - O objeto de erro.
+ * @returns `true` se a mensagem de erro indicar um problema de certificado.
+ */
+export function isCertError(error: any): boolean {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes("self-signed certificate") || message.includes("CERT_HAS_EXPIRED");
 }
