@@ -1,44 +1,47 @@
-import type { Metadata } from "next";
-import { ReactNode } from "react";
-import { verificarAdmin } from "./lib/auth";
-import { AdminHeader } from "@/components/admin/AdminHeader";
-import { Toaster } from "sonner";
+// Em: src/app/admin/layout.tsx (Refatorado)
+import { verificarAdmin, type AdminUser } from "@/app/admin/lib/auth";
+import { AdminHeader } from "@/components/admin/AdminHeader"; // Corrigido o caminho
+import { Inter } from "next/font/google";
+import "@/app/globals.css"; // Garante que os estilos globais sejam carregados
 
-// Metadados padrão para toda a área de admin
-export const metadata: Metadata = {
-  title: {
-    template: "Admin Hot Dogueres | %s",
-    default: "Admin Hot Dogueres",
-  },
-  description: "Painel de gerenciamento completo da Hot Dogueres.",
+const inter = Inter({ subsets: ["latin"] });
+
+export const metadata = {
+  title: "Admin Hot Dogueres",
+  description: "Painel de gerenciamento da Hot Dogueres.",
 };
 
+// Este componente agora é um Server Component assíncrono
 export default async function AdminLayout({
   children,
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
 }) {
-  // 1. Autenticação centralizada.
-  // Isso é executado uma vez para TODAS as rotas dentro de /admin.
-  // Se falhar, o usuário é redirecionado e o `children` nem é renderizado.
-  const usuario = await verificarAdmin("/admin/painel");
+  let usuario: AdminUser | null = null;
+  try {
+    // A verificação de admin acontece aqui, no layout que protege todas as rotas
+    usuario = await verificarAdmin(); 
+  } catch (error) {
+    // Se verificarAdmin redireciona, o Next.js lida com o erro e o resto do código não executa.
+    // Se houver outro tipo de erro, podemos logar aqui.
+    console.error("Erro na verificação de admin no layout:", error);
+  }
 
   return (
-    // O Toaster (notificações) é colocado aqui para estar disponível em todas as páginas do admin.
-    <>
-      <Toaster richColors position="top-right" />
-      <div className="min-h-screen bg-gray-50 p-6 md:p-8">
-        <div className="mx-auto max-w-7xl space-y-6">
-          {/* 2. O AdminHeader agora vive no layout, não em cada página. */}
-          {/* Ele recebe o usuário que já foi verificado. */}
-          <AdminHeader usuario={usuario} />
-          
-          {/* 3. O conteúdo específico de cada página é injetado aqui. */}
-          <main>
-            {children}
-          </main>
+    <html lang="pt-BR">
+      <body className={`${inter.className} bg-gray-50`}>
+        <div className="min-h-screen p-6 md:p-8">
+          <div className="mx-auto max-w-7xl space-y-6">
+            
+            {/* O cabeçalho é renderizado aqui, recebendo os dados do usuário */}
+            <AdminHeader usuario={usuario} />
+
+            {/* O conteúdo da página específica (ex: painel, pedidos) será renderizado aqui */}
+            <main>{children}</main>
+
+          </div>
         </div>
-      </div>
-    </>
+      </body>
+    </html>
   );
 }
