@@ -1,50 +1,46 @@
 // Em: src/components/admin/AtividadeRecenteItem.tsx
-import { ShoppingCart, HeartHandshake } from "lucide-react";
-import { formatarData } from "@/lib/formatters";
+import { ShoppingCart, Heart } from "lucide-react";
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
-// Tipo compartilhado para os dados de atividade, importado pela página do painel
-export type Atividade = {
+export interface Atividade {
   id: string;
-  tipo: "pedido" | "membro";
+  tipo: 'pedido' | 'membro';
   titulo: string;
   descricao: string;
   data: string;
-};
-
-interface AtividadeRecenteItemProps {
-  item: Atividade;
 }
 
-const config = {
-  pedido: {
-    icon: ShoppingCart,
-    bgColor: "bg-blue-100",
-    textColor: "text-blue-700",
-  },
-  membro: {
-    icon: HeartHandshake,
-    bgColor: "bg-green-100",
-    textColor: "text-green-700",
-  },
+interface IconMap {
+  [key: string]: {
+    icon: React.ElementType;
+    className: string;
+  };
+}
+
+const iconMap: IconMap = {
+  pedido: { icon: ShoppingCart, className: "bg-blue-100 text-blue-600" },
+  membro: { icon: Heart, className: "bg-green-100 text-green-600" },
 };
 
-export function AtividadeRecenteItem({ item }: AtividadeRecenteItemProps) {
-  const Icon = config[item.tipo].icon;
-  const bgColor = config[item.tipo].bgColor;
-  const textColor = config[item.tipo].textColor;
-  
+export function AtividadeRecenteItem({ item }: { item: Atividade }) {
+  const { icon: Icone, className } = iconMap[item.tipo] || iconMap.pedido;
+
+  const tempoAtras = formatDistanceToNow(new Date(item.data), {
+    addSuffix: true,
+    locale: ptBR,
+  });
+
   return (
-    <li className="flex items-start gap-4 border-b border-gray-100 pb-4 last:border-b-0 last:pb-0">
-      <div className={`mt-1 flex-shrink-0 rounded-full p-2.5 ${bgColor} ${textColor}`}>
-        <Icon size={20} />
+    <li className="flex items-start gap-4">
+      <div className={`mt-1 flex-shrink-0 rounded-full p-2.5 ${className}`}>
+        <Icone size={20} />
       </div>
       <div className="flex-grow">
-        <p className="font-bold text-gray-800">{item.titulo}</p>
-        <p className="text-sm text-gray-500">{item.descricao}</p>
+        <p className="font-bold text-slate-800">{item.titulo}</p>
+        <p className="text-sm text-slate-500">{item.descricao}</p>
       </div>
-      <div className="flex-shrink-0 text-right">
-        <p className="text-xs font-bold text-gray-500">{formatarData(item.data, "curto")}</p>
-      </div>
+      <p className="flex-shrink-0 text-xs font-medium text-slate-500">{tempoAtras}</p>
     </li>
   );
 }

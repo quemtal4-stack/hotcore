@@ -1,60 +1,45 @@
-// Em: src/components/admin/AdminHeader.tsx (Refatorado)
-import Link from "next/link";
+// Em: src/components/admin/AdminHeader.tsx
+import { type AdminUser } from "@/app/admin/lib/auth";
 import { AdminHeaderClient } from "./AdminHeaderClient";
-import type { AdminUser } from "@/app/admin/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase-admin";
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+async function getContador() {
+  const { data, error } = await supabaseAdmin
+    .from('analytics_page_views')
+    .select('total_acessos, visitantes_unicos, updated_at')
+    .eq('path', '/')
+    .single();
+
+  if (error || !data) {
+    console.error("Erro ao buscar contador:", error?.message);
+    return {
+      acessos: 0,
+      unicos: 0,
+      dataAtualizacao: "N/A"
+    };
+  }
+
+  const dataFormatada = format(new Date(data.updated_at), "dd/MM/yy, HH:mm", { locale: ptBR });
+  
+  return {
+    acessos: data.total_acessos,
+    unicos: data.visitantes_unicos,
+    dataAtualizacao: dataFormatada,
+  };
+}
 
 interface AdminHeaderProps {
-  titulo?: string;
-  subtitulo?: string;
-  descricao?: string;
   usuario: AdminUser | null;
 }
 
-// Este é um Server Component por padrão. Ele renderiza a parte estática no servidor.
-export function AdminHeader({
-  titulo = "Painel Administrativo",
-  subtitulo,
-  descricao,
-  usuario,
-}: AdminHeaderProps) {
+export async function AdminHeader({ usuario }: AdminHeaderProps) {
+  const contador = await getContador();
   
-  const textoSubtitulo =
-    descricao ??
-    subtitulo ??
-    "Gerencie pedidos, produtos, impacto social, cotas de parceria, voluntários e lives da Hot Dogueres.";
-
   return (
-    <header className="rounded-[2rem] bg-white p-6 shadow-xl">
-      <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-        
-        {/* Parte estática, renderizada no servidor */}
-        <div>
-          <Link
-            href="/"
-            className="inline-flex rounded-full bg-yellow-200 px-5 py-3 text-sm font-black text-gray-950 transition hover:bg-yellow-300"
-          >
-            ← Voltar para o site
-          </Link>
-
-          <p className="mt-6 text-sm font-black uppercase tracking-[0.25em] text-red-700">
-            Admin Hot Dogueres
-          </p>
-
-          <h1 className="mt-3 text-3xl font-black text-gray-950 md:text-5xl">
-            {titulo}
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-sm font-bold leading-relaxed text-gray-600 md:text-base">
-            {textoSubtitulo}
-          </p>
-        </div>
-
-        {/* 
-          Delegamos toda a parte interativa (botões, menu, contador, estado) 
-          para o Client Component, passando apenas os dados necessários.
-        */}
-        <AdminHeaderClient usuario={usuario} />
-      </div>
+    <header className="rounded-2xl bg-white p-6 lg:p-8 shadow-sm border border-slate-100">
+        <AdminHeaderClient usuario={usuario} contador={contador} />
     </header>
   );
 }

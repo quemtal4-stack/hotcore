@@ -29,10 +29,10 @@
     "date-fns": "^4.2.1",
     "dotenv": "^17.4.2",
     "jsonwebtoken": "^9.0.3",
-"lucide-react": "^0.400.0",
-
+    "lucide-react": "^0.400.0",
     "mercadopago": "^3.7.0",
     "next": "^16.5.3",
+    "next-auth": "^4.24.15",
     "pg": "8.23.1",
     "prisma": "^8.0.1",
     "react": "19.2.4",

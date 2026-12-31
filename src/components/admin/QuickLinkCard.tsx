@@ -13,17 +13,17 @@ export function QuickLinkCard({ href, title, description, icon: Icon }: QuickLin
   return (
     <Link
       href={href}
-      className="group flex items-center gap-5 rounded-2xl bg-white p-5 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md hover:ring-2 hover:ring-red-500"
+      className="group flex items-center gap-5 rounded-2xl bg-white p-5 shadow-sm transition-all hover:bg-slate-50 hover:shadow-md"
     >
-      <div className="flex-shrink-0 rounded-full bg-gray-100 p-3 text-gray-600 transition group-hover:bg-red-100 group-hover:text-red-700">
-        <Icon size={24} />
+      <div className="flex-shrink-0 rounded-xl bg-slate-100 p-3 text-slate-500 transition-colors group-hover:bg-red-100 group-hover:text-red-600">
+        <Icon size={20} strokeWidth={2.5} />
       </div>
       <div className="flex-grow">
-        <h3 className="font-bold text-gray-900">{title}</h3>
-        <p className="text-sm text-gray-500">{description}</p>
+        <h3 className="font-bold text-slate-800">{title}</h3>
+        <p className="text-sm text-slate-500">{description}</p>
       </div>
-      <div className="flex-shrink-0 text-gray-300 transition group-hover:translate-x-1 group-hover:text-gray-500">
-        <ChevronRight size={20} />
+      <div className="flex-shrink-0 text-slate-300 transition-transform group-hover:translate-x-1 group-hover:text-slate-500">
+        <ChevronRight size={20} strokeWidth={2.5} />
       </div>
     </Link>
   );
