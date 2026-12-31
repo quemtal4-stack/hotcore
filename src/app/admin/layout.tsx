@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { Inter } from "next/font/google"; // 1. Importado a fonte
 import RegistrarAcessoPagina from "@/components/RegistrarAcessoPagina";
-import "./globals.css";
+
 
 // 2. Instanciado a fonte fora do componente para ser global
 const inter = Inter({ subsets: ["latin"] });
