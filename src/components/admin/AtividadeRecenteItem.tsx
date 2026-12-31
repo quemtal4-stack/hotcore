@@ -2,7 +2,7 @@
 import { ShoppingCart, HeartHandshake } from "lucide-react";
 import { formatarData } from "@/lib/formatters";
 
-// Tipo compartilhado para os dados de atividade
+// Tipo compartilhado para os dados de atividade, importado pela página do painel
 export type Atividade = {
   id: string;
   tipo: "pedido" | "membro";

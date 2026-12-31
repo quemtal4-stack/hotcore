@@ -1,47 +1,35 @@
-// Em: src/app/admin/layout.tsx (Refatorado)
-import { verificarAdmin, type AdminUser } from "@/app/admin/lib/auth";
-import { AdminHeader } from "@/components/admin/AdminHeader"; // Corrigido o caminho
-import { Inter } from "next/font/google";
-import "@/app/globals.css"; // Garante que os estilos globais sejam carregados
+// Em: src/app/layout.tsx (Corrigido)
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { Suspense } from "react";
+import { Inter } from "next/font/google"; // 1. Importado a fonte
+import RegistrarAcessoPagina from "@/components/RegistrarAcessoPagina";
+import "./globals.css";
 
+// 2. Instanciado a fonte fora do componente para ser global
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata = {
-  title: "Admin Hot Dogueres",
-  description: "Painel de gerenciamento da Hot Dogueres.",
+export const metadata: Metadata = {
+  title: "Hot Dogueres",
+  description: "Sistema Hot Dogueres",
 };
 
-// Este componente agora é um Server Component assíncrono
-export default async function AdminLayout({
+export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  let usuario: AdminUser | null = null;
-  try {
-    // A verificação de admin acontece aqui, no layout que protege todas as rotas
-    usuario = await verificarAdmin(); 
-  } catch (error) {
-    // Se verificarAdmin redireciona, o Next.js lida com o erro e o resto do código não executa.
-    // Se houver outro tipo de erro, podemos logar aqui.
-    console.error("Erro na verificação de admin no layout:", error);
-  }
-
   return (
     <html lang="pt-BR">
-      <body className={`${inter.className} bg-gray-50`}>
-        <div className="min-h-screen p-6 md:p-8">
-          <div className="mx-auto max-w-7xl space-y-6">
-            
-            {/* O cabeçalho é renderizado aqui, recebendo os dados do usuário */}
-            <AdminHeader usuario={usuario} />
+      {/* 3. Aplicado a classe da fonte globalmente ao body */}
+      <body className={inter.className}>
+        <Suspense fallback={null}>
+          <RegistrarAcessoPagina />
+        </Suspense>
 
-            {/* O conteúdo da página específica (ex: painel, pedidos) será renderizado aqui */}
-            <main>{children}</main>
-
-          </div>
-        </div>
+        {children}
       </body>
     </html>
   );
 }
+  
